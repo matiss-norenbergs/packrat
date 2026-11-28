@@ -79,7 +79,7 @@ func newAtomicEnv(t *testing.T) *atomicEnv {
 	e.events = repository.NewSystemEventsRepo(conn)
 	e.router = gin.New()
 	e.router.Use(eventsMiddleware(sysevents.New(e.events, e.settings)))
-	e.router.PATCH("/settings", UpdateSettings(e.settings, e.mgr, e.ytdlp, nil, e.onSubsEnabled))
+	e.router.PATCH("/settings", UpdateSettings(e.settings, e.mgr, e.ytdlp, nil, e.onSubsEnabled, nil))
 	e.router.POST("/import/settings", ImportSettings(e.settings, e.mgr, e.ytdlp, e.onSubsEnabled))
 	e.router.POST("/import/full", ImportFullBackup(conn, e.settings, e.collections, e.tags, e.artists, e.library, e.mgr, e.ytdlp, e.onSubsEnabled))
 	e.router.POST("/history/:id/restore", RestoreFullBackup(e.backupsRoot, e.history, conn, e.settings, e.collections, e.tags, e.artists, e.library, e.mgr, e.ytdlp, e.onSubsEnabled))

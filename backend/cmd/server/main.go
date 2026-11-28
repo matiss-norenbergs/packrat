@@ -365,6 +365,14 @@ func run() error {
 		})
 	})
 
+	// Live value of image_cache_long; read per image request without touching the DB.
+	imageCacheLong, err := api.ImageCacheLong(context.Background(), settingsRepo)
+	if err != nil {
+		log.Printf("reading image_cache_long failed, caching images aggressively (default): %v", err)
+		imageCacheLong = true
+	}
+	imageCache := api.NewImageCachePolicy(imageCacheLong)
+
 	router := api.SetupRouter(api.Deps{
 		DB:                                conn,
 		Manager:                           mgr,
@@ -394,6 +402,7 @@ func run() error {
 		ImagesRoot:                        cfg.ImagesRoot,
 		BackupsRoot:                       cfg.BackupsRoot,
 		ImageResizer:                      imageResizer,
+		ImageCache:                        imageCache,
 		FFProbePath:                       cfg.FFProbePath,
 		WSHandler:                         hub.GinHandler(),
 		Broadcaster:                       hub,

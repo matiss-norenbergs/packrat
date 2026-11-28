@@ -17,10 +17,10 @@ import (
 
 // GetResizedImage serves GET /api/image — a stored image resized to a
 // whitelisted width (and optional whitelisted max height) as WebP, cached
-// under CACHE_ROOT. The base files it reads are overwritten in place, so the
-// response revalidates (no-cache + ETag + Last-Modified) rather than being
-// treated as immutable.
-func GetResizedImage(mediaRoot, imagesRoot string, resizer *imageproc.Resizer) gin.HandlerFunc {
+// under CACHE_ROOT. Most base files it reads (sidecar thumbnails) are overwritten
+// in place, so the response revalidates (no-cache + ETag + Last-Modified); only
+// resizes of derivative tier files (see image_cache.go) are immutable.
+func GetResizedImage(mediaRoot, imagesRoot string, resizer *imageproc.Resizer, cachePolicy *ImageCachePolicy) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var root string
 		switch c.Query("root") {
@@ -96,7 +96,15 @@ func GetResizedImage(mediaRoot, imagesRoot string, resizer *imageproc.Resizer) g
 		}
 		defer f.Close()
 
-		c.Header("Cache-Control", "no-cache")
+		// A tier derivative (root=images, <kind>/<id>/<tier>/<uuid>.webp) never changes
+		// content at its path, so its resizes are immutable too (the key also carries
+		// mtime and size). Every other source revalidates. Headers are set here, after
+		// all the 4xx/5xx returns, so errors are never cached.
+		if cachePolicy.Enabled() && c.Query("root") == "images" && isImmutableDerivative(rel) {
+			c.Header("Cache-Control", immutableImageCacheControl)
+		} else {
+			c.Header("Cache-Control", "no-cache")
+		}
 		c.Header("ETag", `"`+req.Key()+`"`)
 		c.Header("Content-Type", "image/webp")
 		// ServeContent handles If-None-Match / If-Modified-Since -> 304 and

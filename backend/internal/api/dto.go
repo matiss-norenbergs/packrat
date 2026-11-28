@@ -1094,6 +1094,7 @@ type SettingsResponse struct {
 	JellyfinAPIKey              string   `json:"jellyfinApiKey"`
 	JellyfinRefreshMode         string   `json:"jellyfinRefreshMode"`
 	LibraryAutoplay             bool     `json:"libraryAutoplay"`
+	ImageCacheLong              bool     `json:"imageCacheLong"`
 	YtdlpCookiesBrowser         string   `json:"ytdlpCookiesBrowser"`
 	YtdlpCookiesProfile         string   `json:"ytdlpCookiesProfile"`
 	YtdlpCookiesFile            string   `json:"ytdlpCookiesFile"`
@@ -1165,6 +1166,7 @@ type UpdateSettingsRequest struct {
 	JellyfinAPIKey              *string   `json:"jellyfinApiKey"`
 	JellyfinRefreshMode         *string   `json:"jellyfinRefreshMode"`
 	LibraryAutoplay             *bool     `json:"libraryAutoplay"`
+	ImageCacheLong              *bool     `json:"imageCacheLong"`
 	YtdlpCookiesBrowser         *string   `json:"ytdlpCookiesBrowser"`
 	YtdlpCookiesProfile         *string   `json:"ytdlpCookiesProfile"`
 	YtdlpCookiesFile            *string   `json:"ytdlpCookiesFile"`

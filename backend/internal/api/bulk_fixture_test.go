@@ -47,6 +47,7 @@ type bkEnv struct {
 	mediaRoot   string
 	imagesRoot  string
 	backupsRoot string
+	imageCache  *ImageCachePolicy // the live image_cache_long value the router reads
 	// embedLog records one line per ffmpeg metadata embed (a fake ffmpeg
 	// script appends its arguments), so tests can count embeds per item.
 	embedLog string
@@ -74,6 +75,7 @@ func newBkEnv(t *testing.T) *bkEnv {
 		mediaRoot:   t.TempDir(),
 		imagesRoot:  t.TempDir(),
 		backupsRoot: t.TempDir(),
+		imageCache:  NewImageCachePolicy(true),
 	}
 	collections := repository.NewCollectionsRepo(conn)
 
@@ -106,6 +108,7 @@ func newBkEnv(t *testing.T) *bkEnv {
 		YtDlp:                             ytdlp,
 		MediaRoot:                         e.mediaRoot, ImagesRoot: e.imagesRoot, BackupsRoot: e.backupsRoot,
 		Broadcaster: ws.NoopBroadcaster{},
+		ImageCache:  e.imageCache,
 		Auth:        NewAuthDeps(users, twofactor.NewCrypto([]byte("test-key")), time.Now),
 	}
 	e.r = SetupRouter(deps)
