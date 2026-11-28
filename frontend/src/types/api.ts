@@ -695,6 +695,7 @@ export interface Settings {
   jellyfinApiKey: string
   jellyfinRefreshMode: string
   libraryAutoplay: boolean
+  imageCacheLong: boolean
   ytdlpCookiesBrowser: string
   ytdlpCookiesProfile: string
   ytdlpCookiesFile: string
@@ -859,6 +860,7 @@ export interface UpdateSettingsRequest {
   jellyfinApiKey?: string
   jellyfinRefreshMode?: string
   libraryAutoplay?: boolean
+  imageCacheLong?: boolean
   ytdlpCookiesBrowser?: string
   ytdlpCookiesProfile?: string
   ytdlpCookiesFile?: string

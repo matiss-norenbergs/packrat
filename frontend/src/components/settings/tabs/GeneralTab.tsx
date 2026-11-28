@@ -1,5 +1,6 @@
-import { HardDrive, SlidersHorizontal } from "lucide-react"
-import { FieldLabel } from "@/components/ui/info-popover"
+import { HardDrive, ImageIcon, SlidersHorizontal } from "lucide-react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { FieldLabel, InfoPopover } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { SettingsCard } from "@/components/settings/SettingsCard"
 import { Label } from "@/components/ui/label"
@@ -17,6 +18,7 @@ function toForm(s: Settings) {
     maxConcurrent: String(s.maxConcurrentDownloads),
     maxConcurrentTranscodes: String(s.maxConcurrentTranscodes),
     downloadTimeout: String(s.downloadTimeoutMinutes),
+    imageCacheLong: s.imageCacheLong,
   }
 }
 
@@ -34,6 +36,7 @@ function GeneralTabBody({ settings }: { settings: Settings }) {
   const [maxConcurrent, setMaxConcurrent] = field("maxConcurrent")
   const [maxConcurrentTranscodes, setMaxConcurrentTranscodes] = field("maxConcurrentTranscodes")
   const [downloadTimeout, setDownloadTimeout] = field("downloadTimeout")
+  const [imageCacheLong, setImageCacheLong] = field("imageCacheLong")
 
   const payload: UpdateSettingsRequest = {}
   const n = Number(maxConcurrent)
@@ -43,6 +46,7 @@ function GeneralTabBody({ settings }: { settings: Settings }) {
   if (nTranscodes > 0 && nTranscodes !== settings.maxConcurrentTranscodes) payload.maxConcurrentTranscodes = nTranscodes
   const timeout = Number(downloadTimeout)
   if (timeout >= 0 && timeout !== settings.downloadTimeoutMinutes) payload.downloadTimeoutMinutes = timeout
+  if (imageCacheLong !== settings.imageCacheLong) payload.imageCacheLong = imageCacheLong
   const dirty = Object.keys(payload).length > 0
 
   return (
@@ -111,6 +115,23 @@ function GeneralTabBody({ settings }: { settings: Settings }) {
                 onChange={(e) => setDownloadTimeout(e.target.value)}
               />
             </div>
+          </div>
+        </SettingsCard>
+
+        <SettingsCard icon={ImageIcon} title="Images">
+          <div className="flex items-center gap-1.5">
+            <Checkbox id="image-cache-long" checked={imageCacheLong} onCheckedChange={(v) => setImageCacheLong(v === true)} />
+            <Label htmlFor="image-cache-long" className="font-normal">
+              Cache images aggressively
+            </Label>
+            <InfoPopover>
+              Lets browsers keep thumbnails and cover images for a year without asking the server again,
+              which makes pages with many images load noticeably faster. Only images whose address changes
+              whenever their content does are cached this way; anything else still revalidates. Turn it off
+              if a proxy or another tool in front of Packrat misbehaves with long-lived images — browsers
+              then check with the server on every load, as before. Images already cached stay until they
+              expire or the browser cache is cleared.
+            </InfoPopover>
           </div>
         </SettingsCard>
       </div>

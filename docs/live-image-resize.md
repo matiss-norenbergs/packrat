@@ -43,7 +43,8 @@ Library item images:
 - Collection covers have small / medium / `original` (1920 px) tiers; artist images have a single
   400 px tier.
 - Static serving: `/media-files` (`MediaRoot`) and `/local-images` (`ImagesRoot`), both
-  `StaticFS` behind `RequireAuth` with `Cache-Control: no-cache`.
+  `StaticFS` behind `RequireAuth` with `Cache-Control: no-cache` (derivative tier files under `/local-images` are
+  long-cached since the image-caching change, see `architecture.md` → Image caching).
 - Frontend helpers `librarySmallThumbnailUrl` / `libraryMediumThumbnailUrl` fall back to the base
   file for items without derivatives.
 
@@ -260,7 +261,9 @@ lg+, i.e. `(100vw - 32px - (cols-1)*12px) / cols`). 720w is included because a 6
 resize drops the srcset (same fallback as the hero). The viewer, "Set as thumbnail", save/remove are
 untouched.
 
-**Caching decision:** gallery tiles use the endpoint exactly as it behaves (`no-cache` + ETag /
+**Update:** `/api/image` now answers `private, max-age=31536000, immutable` for `root=images` + a derivative
+tier path (the gallery tiles' source is the gallery file, not a tier, so they are unchanged).
+Original decision: gallery tiles use the endpoint exactly as it behaves (`no-cache` + ETag /
 `Last-Modified`, revalidated with a 304), not `immutable`. Reason: simpler (no new parameter or
 backend change) and consistent with every other image in the app.
 

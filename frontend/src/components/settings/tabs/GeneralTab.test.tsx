@@ -17,6 +17,7 @@ function fakeServer() {
     maxConcurrentDownloads: 2,
     maxConcurrentTranscodes: 2,
     downloadTimeoutMinutes: 0,
+    imageCacheLong: true,
   } as Settings
   const fn = mockFetch((url, init) => {
     if (!url.endsWith("/settings")) return { status: 404 }
@@ -67,6 +68,38 @@ describe("GeneralTab", () => {
     // The server stored 8, not what was typed.
     expect(screen.getByLabelText("Max Concurrent Downloads")).toHaveValue(8)
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+  })
+
+  it("shows 'Cache images aggressively' from the stored value and saves only that field when toggled", async () => {
+    const fetchMock = fakeServer()
+    renderWithProviders(<GeneralTab />)
+    const user = userEvent.setup()
+
+    const box = await screen.findByRole("checkbox", { name: "Cache images aggressively" })
+    expect(box).toBeChecked()
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+
+    await user.click(box)
+    expect(box).not.toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.getByText("Saved")).toBeInTheDocument())
+    const patches = callsTo(fetchMock, "/settings").filter(([, init]) => (init as RequestInit).method === "PATCH")
+    expect(patches).toHaveLength(1)
+    expect(bodyOf(patches[0])).toEqual({ imageCacheLong: false })
+    expect(screen.getByRole("checkbox", { name: "Cache images aggressively" })).not.toBeChecked()
+
+    // Back on: saves true again.
+    await user.click(screen.getByRole("checkbox", { name: "Cache images aggressively" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(callsTo(fetchMock, "/settings").filter(([, init]) => (init as RequestInit).method === "PATCH")).toHaveLength(2))
+    const second = callsTo(fetchMock, "/settings").filter(([, init]) => (init as RequestInit).method === "PATCH")[1]
+    expect(bodyOf(second)).toEqual({ imageCacheLong: true })
+  })
+
+  it("shows the checkbox unchecked when the server reports it off", async () => {
+    mockFetch(() => ({ status: 200, body: { downloadDirectory: "/media", maxConcurrentDownloads: 2, maxConcurrentTranscodes: 2, downloadTimeoutMinutes: 0, imageCacheLong: false } }))
+    renderWithProviders(<GeneralTab />)
+    expect(await screen.findByRole("checkbox", { name: "Cache images aggressively" })).not.toBeChecked()
   })
 
   it("does not offer to save a Max Concurrent Downloads above the limit of 16", async () => {
