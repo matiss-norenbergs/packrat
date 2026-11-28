@@ -174,7 +174,13 @@ isn't wired up yet.
   thread, in one small `unsafe` block (Windows-only code and the `windows-sys` dependency). It runs on
   every icon change and once at startup right after the window is built. The previous handle is freed only
   after the new one is installed, and only if we created it (never the exe's resource icon); every Win32
-  failure is logged and ignored, so the small icon and the tray still update. A taskbar button that is
+  failure is logged and ignored, so the small icon and the tray still update. In the *installed* app that
+  alone is not enough: the NSIS Start-menu shortcut carries the app identifier as its AppUserModelID, and
+  a window with that ID gets its taskbar button drawn from the shortcut's icon (the exe resource), not
+  from `ICON_BIG` (checked with `WM_GETICON`: the window held the colored icon while the button stayed
+  purple). So the first `apply` also gives the window its own ID, `<identifier>.window`, through its
+  property store (`SHGetPropertyStoreForWindow`, the `windows` crate), which no shortcut has. Side effect (not yet
+  checked on Windows, see W-38): the running window may no longer group under a pinned Packrat shortcut. A taskbar button that is
   pinned keeps the shortcut's static icon (checked on Windows 11: the running window of a pinned app
   shows the bundled icon, and stays that way after unpinning until the app restarts).
 - **Launch at login** — Settings → Desktop → Startup ("Don't start at login" by default); the page calls the

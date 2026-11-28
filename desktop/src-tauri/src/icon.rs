@@ -135,12 +135,49 @@ mod taskbar_icon {
     mod win {
         use std::sync::Mutex;
 
-        use tauri::{image::Image, Runtime, WebviewWindow};
+        use tauri::{image::Image, Manager, Runtime, WebviewWindow};
         use windows_sys::Win32::UI::WindowsAndMessaging::{
             CreateIcon, DestroyIcon, SendMessageW, ICON_BIG, WM_SETICON,
         };
 
         static INSTALLED: Mutex<super::Installed> = Mutex::new(super::Installed(None));
+
+        /// Gives the window its own AppUserModelID, once. The installer's Start-menu shortcut
+        /// carries the app's identifier as its AppUserModelID, and the taskbar draws the button of a
+        /// window with that ID from the *shortcut's* icon (the exe's resource) instead of the
+        /// window's `ICON_BIG`; with an ID no shortcut has, it uses the window's own icons.
+        fn set_window_app_id(hwnd: *mut core::ffi::c_void, aumid: &str) {
+            static DONE: std::sync::Once = std::sync::Once::new();
+            DONE.call_once(|| {
+                if let Err(err) = try_set_window_app_id(hwnd, aumid) {
+                    eprintln!("taskbar icon: setting the window AppUserModelID failed: {err}");
+                }
+            });
+        }
+
+        fn try_set_window_app_id(
+            hwnd: *mut core::ffi::c_void,
+            aumid: &str,
+        ) -> windows::core::Result<()> {
+            use windows::core::GUID;
+            use windows::Win32::Foundation::{HWND, PROPERTYKEY};
+            use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+            use windows::Win32::UI::Shell::PropertiesSystem::{
+                IPropertyStore, SHGetPropertyStoreForWindow,
+            };
+            // PKEY_AppUserModel_ID: {9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3}, 5.
+            const PKEY_APP_USER_MODEL_ID: PROPERTYKEY = PROPERTYKEY {
+                fmtid: GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3),
+                pid: 5,
+            };
+            // SAFETY: `hwnd` is the live main window, and this runs on its (COM-initialised)
+            // thread; the store and the PROPVARIANT are owned values released on drop.
+            unsafe {
+                let store: IPropertyStore = SHGetPropertyStoreForWindow(HWND(hwnd))?;
+                store.SetValue(&PKEY_APP_USER_MODEL_ID, &PROPVARIANT::from(aumid))?;
+                store.Commit()
+            }
+        }
 
         /// Sets the taskbar icon of `window` from `image`; every failure is logged and ignored (the
         /// small icon and the tray are already updated by the caller).
@@ -149,6 +186,7 @@ mod taskbar_icon {
             let bgra = super::rgba_to_bgra(image.rgba());
             let mask = super::and_mask(width, height);
             let target = window.clone();
+            let aumid = format!("{}.window", window.app_handle().config().identifier);
             let work = move || {
                 let hwnd = match target.hwnd() {
                     Ok(hwnd) => hwnd.0,
@@ -173,6 +211,7 @@ mod taskbar_icon {
                     if hicon.is_null() {
                         return eprintln!("taskbar icon: CreateIcon failed");
                     }
+                    set_window_app_id(hwnd, &aumid);
                     let mut installed = INSTALLED.lock().unwrap_or_else(|e| e.into_inner());
                     let previous =
                         SendMessageW(hwnd, WM_SETICON, ICON_BIG as usize, hicon as isize);
