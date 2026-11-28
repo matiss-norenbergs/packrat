@@ -53,6 +53,8 @@ platforms come from CI:
 
 - **Every PR** (`ci.yml`, `desktop` job, Linux): `cargo fmt --check`, `cargo clippy -D warnings` and
   `cargo test`, so the Rust side can't silently break.
+- **Every PR** (`ci.yml`, `desktop-windows` job, Windows): `cargo clippy --all-targets -D warnings` and
+  `cargo test` on `windows-latest`, so the `#[cfg(windows)]` code is compiled and tested too.
 - **PRs touching `desktop/`, `frontend/` or `backend/`** (`desktop-e2e.yml`, Linux): the end-to-end
   suite below, which runs the real app. Kept out of `ci.yml` and **not a required check** for now.
 - **Releases** (`release.yml` → `desktop.yml`): after the Docker image is published, the installers
