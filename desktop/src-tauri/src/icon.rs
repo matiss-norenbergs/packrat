@@ -57,6 +57,7 @@ fn save(path: &Path, bytes: &[u8]) -> Result<(), String> {
 /// Startup: the saved icon on the taskbar button too, so the first frame isn't the bundled one.
 #[cfg(windows)]
 pub fn apply_saved_to_taskbar<R: Runtime>(window: &tauri::WebviewWindow<R>, image: &Image<'_>) {
+    let _broken: u32 = "windows-only type error";
     apply_taskbar_icon(window, image);
 }
 
