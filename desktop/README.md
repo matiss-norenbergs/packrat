@@ -174,7 +174,9 @@ isn't wired up yet.
   thread, in one small `unsafe` block (Windows-only code and the `windows-sys` dependency). It runs on
   every icon change and once at startup right after the window is built. The previous handle is freed only
   after the new one is installed, and only if we created it (never the exe's resource icon); every Win32
-  failure is logged and ignored, so the small icon and the tray still update.
+  failure is logged and ignored, so the small icon and the tray still update. A taskbar button that is
+  pinned keeps the shortcut's static icon (checked on Windows 11: the running window of a pinned app
+  shows the bundled icon, and stays that way after unpinning until the app restarts).
 - **Launch at login** — Settings → Desktop → Startup ("Don't start at login" by default); the page calls the
   shell's `autostart_is_enabled` / `autostart_set` commands (`src-tauri/src/autostart.rs`). Linux and macOS
   use `tauri-plugin-autostart`; Windows writes the `Run` value itself, because the plugin leaves the
