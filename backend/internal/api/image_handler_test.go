@@ -21,6 +21,7 @@ import (
 type imageTestEnv struct {
 	media, images, cache string
 	router               *gin.Engine
+	policy               *ImageCachePolicy // image_cache_long; on by default, tests flip it
 }
 
 func newImageTestEnv(t *testing.T) *imageTestEnv {
@@ -30,9 +31,9 @@ func newImageTestEnv(t *testing.T) *imageTestEnv {
 		t.Skip("ffmpeg not available")
 	}
 	gin.SetMode(gin.TestMode)
-	env := &imageTestEnv{media: t.TempDir(), images: t.TempDir(), cache: t.TempDir()}
+	env := &imageTestEnv{media: t.TempDir(), images: t.TempDir(), cache: t.TempDir(), policy: NewImageCachePolicy(true)}
 	r := gin.New()
-	r.GET("/api/image", GetResizedImage(env.media, env.images, imageproc.NewResizer(ffmpeg, env.cache)))
+	r.GET("/api/image", GetResizedImage(env.media, env.images, imageproc.NewResizer(ffmpeg, env.cache), env.policy))
 	env.router = r
 	return env
 }
@@ -220,5 +221,44 @@ func TestImageHandlerCacheAndRevalidation(t *testing.T) {
 	}
 	if count() != 2 {
 		t.Fatalf("cache files = %d, want 2 after invalidation", count())
+	}
+}
+
+// Resizes of derivative tier files (root=images) are immutable when the
+// setting is on; every other source, errors and the off state revalidate.
+func TestImageHandlerCachePolicy(t *testing.T) {
+	env := newImageTestEnv(t)
+	tier := "library/1/medium/" + testUUID + ".webp"
+	writeJPEG(t, filepath.Join(env.images, filepath.FromSlash(tier)), 400, 300) // content type is irrelevant to the source
+	writeJPEG(t, filepath.Join(env.images, "library", "1", "thumb.jpg"), 400, 300)
+	writeJPEG(t, filepath.Join(env.media, "m.jpg"), 400, 300)
+
+	cc := func(w *httptest.ResponseRecorder) string { return w.Header().Get("Cache-Control") }
+	w := env.get("root=images&path=" + tier + "&w=320")
+	if w.Code != 200 || cc(w) != immutableC {
+		t.Fatalf("tier: status %d, Cache-Control %q", w.Code, cc(w))
+	}
+	if w2 := env.get("root=images&path="+tier+"&w=320", "If-None-Match", w.Header().Get("ETag")); w2.Code != 304 || cc(w2) != immutableC {
+		t.Errorf("tier 304: status %d, Cache-Control %q", w2.Code, cc(w2))
+	}
+	for _, q := range []string{
+		"root=images&path=library/1/thumb.jpg&w=320", // in-place file
+		"root=media&path=m.jpg&w=320",
+	} {
+		if w := env.get(q); w.Code != 200 || cc(w) != "no-cache" {
+			t.Errorf("%s: status %d, Cache-Control %q", q, w.Code, cc(w))
+		}
+	}
+	// A tier-shaped path that does not exist is a 404 and never cached.
+	missing := "library/1/small/ffffffff-4e5f-4a6b-8c7d-9e0f1a2b3c4d.webp"
+	if w := env.get("root=images&path=" + missing + "&w=320"); w.Code != 404 || cc(w) == immutableC {
+		t.Errorf("missing tier: status %d, Cache-Control %q", w.Code, cc(w))
+	}
+	if w := env.get("root=images&path=" + tier + "&w=999"); w.Code != 400 || cc(w) == immutableC {
+		t.Errorf("bad width: status %d, Cache-Control %q", w.Code, cc(w))
+	}
+	env.policy.Set(false)
+	if w := env.get("root=images&path=" + tier + "&w=320"); w.Code != 200 || cc(w) != "no-cache" {
+		t.Errorf("setting off: status %d, Cache-Control %q", w.Code, cc(w))
 	}
 }

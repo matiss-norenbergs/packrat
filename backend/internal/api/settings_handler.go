@@ -797,6 +797,20 @@ func LibraryAutoplay(ctx context.Context, repo *repository.SettingsRepo) (bool, 
 	return strconv.ParseBool(raw)
 }
 
+// ImageCacheLong reads the image_cache_long setting, defaulting to true if it's
+// never been set (no migration seeds this key). Shared by GetSettings and the
+// startup load of ImageCachePolicy.
+func ImageCacheLong(ctx context.Context, repo *repository.SettingsRepo) (bool, error) {
+	raw, err := repo.Get(ctx, models.SettingImageCacheLong)
+	if errors.Is(err, repository.ErrNotFound) {
+		return true, nil
+	}
+	if err != nil {
+		return true, err
+	}
+	return strconv.ParseBool(raw)
+}
+
 // YtdlpCookiesBrowser reads the ytdlp_cookies_browser setting, defaulting to
 // "" (disabled) if it's never been set. Shared by GetSettings.
 func YtdlpCookiesBrowser(ctx context.Context, repo *repository.SettingsRepo) (string, error) {
@@ -1047,6 +1061,11 @@ func GetSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, ytdl
 			writeServerError(c, err)
 			return
 		}
+		imageCacheLong, err := ImageCacheLong(c.Request.Context(), repo)
+		if err != nil {
+			writeServerError(c, err)
+			return
+		}
 		libraryAutoplay, err := LibraryAutoplay(c.Request.Context(), repo)
 		if err != nil {
 			writeServerError(c, err)
@@ -1221,6 +1240,7 @@ func GetSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, ytdl
 			JellyfinAPIKey:              jellyfinAPIKey,
 			JellyfinRefreshMode:         jellyfinRefreshMode,
 			LibraryAutoplay:             libraryAutoplay,
+			ImageCacheLong:              imageCacheLong,
 			YtdlpCookiesBrowser:         ytdlpCookiesBrowser,
 			YtdlpCookiesProfile:         ytdlpCookiesProfile,
 			YtdlpCookiesFile:            ytdlpCookiesFile,
@@ -1267,7 +1287,7 @@ func GetSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, ytdl
 // onSubscriptionsEnabled, if non-nil, is called after the Subscriptions feature
 // goes from off to on, so subscriptions that came due while it was off run
 // straight away instead of waiting for the next hourly sweep.
-func UpdateSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, ytdlp *downloader.YtDlpService, eventsRepo *repository.SystemEventsRepo, onSubscriptionsEnabled func()) gin.HandlerFunc {
+func UpdateSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, ytdlp *downloader.YtDlpService, eventsRepo *repository.SystemEventsRepo, onSubscriptionsEnabled func(), imageCache *ImageCachePolicy) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req UpdateSettingsRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -1412,6 +1432,9 @@ func UpdateSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, y
 		if req.JellyfinAPIKey != nil {
 			pending[models.SettingJellyfinAPIKey] = *req.JellyfinAPIKey
 		}
+		if req.ImageCacheLong != nil {
+			pending[models.SettingImageCacheLong] = strconv.FormatBool(*req.ImageCacheLong)
+		}
 		if req.LibraryAutoplay != nil {
 			pending[models.SettingLibraryAutoplay] = strconv.FormatBool(*req.LibraryAutoplay)
 		}
@@ -1507,6 +1530,9 @@ func UpdateSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, y
 
 		// Phase 3: the write is committed, so apply the live side effects.
 		applySettingsSideEffects(pending, mgr, ytdlp)
+		if raw, ok := pending[models.SettingImageCacheLong]; ok {
+			imageCache.Set(raw == "true")
+		}
 		if _, ok := pending[models.SettingYtdlpCookiesFile]; ok {
 			if _, err := SyncCookiesFile(c.Request.Context(), repo, ytdlp); err != nil {
 				writeServerError(c, err)

@@ -1475,7 +1475,11 @@ Notifications tab is a per-device preference and Appearance is saved to your acc
 immediately).
 If the settings can't be loaded, a tab shows an error with a **Retry** button instead of its form.
 
-- **General** — max concurrent downloads (1 to 16; applies to the live worker pool immediately, no
+- **General** — an **Images** card with **Cache images aggressively** (on by default): thumbnails and
+  covers made by Packrat are kept by the browser for a year without asking the server again (pages with
+  many images load faster; replacing an image still shows the new one at once, because its address
+  changes). Turn it off if a proxy in front of Packrat misbehaves with long-lived images; browsers then
+  revalidate every image as before (what they already cached stays until it expires). Max concurrent downloads (1 to 16; applies to the live worker pool immediately, no
   restart needed; the field shows the range and Save stays off above 16; a settings import or
   backup restore that carries a larger value is clamped to 16 rather than refused; other settings with a hard upper limit are clamped the same way, see Backup), max concurrent transcodes (how many Trim previews ffmpeg may generate at once;
   also applies immediately, and both limits survive a restart — the `MAX_CONCURRENT_DOWNLOADS` /

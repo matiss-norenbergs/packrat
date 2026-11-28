@@ -1407,7 +1407,7 @@ list.
   "privacyEnabled": false, "privacyBlurStrength": "default", "browseIgnorePrivacy": false,
   "skipDownloadPreview": false,
   "jellyfinEnabled": false, "jellyfinUrl": "", "jellyfinApiKey": "", "jellyfinRefreshMode": "none",
-  "libraryAutoplay": true,
+  "libraryAutoplay": true, "imageCacheLong": true,
   "ytdlpCookiesBrowser": "", "ytdlpCookiesProfile": "", "ytdlpCookiesFile": "", "ytdlpProxy": "",
   "ytdlpRateLimit": "", "ytdlpRetries": 0,
   "autoBackupIntervalHours": 0, "backupRetentionCount": 14,
@@ -2493,8 +2493,17 @@ Range/`206`, `ETag`/`Last-Modified`/`304` and `Cache-Control` behave as before. 
 Static file server rooted at `IMAGES_ROOT` (generated thumbnails, artist images, collection covers and the
 AI-enhancement originals; registered only when that folder is configured).
 Same rules as `/media-files`: requires a valid session cookie but no CSRF header (GET-only), directories
-are not listed (`404`), responses carry `Cache-Control: no-cache` because a replaced cover or selected
-image can reuse its filename. The response headers described under Media files apply here too.
+are not listed (`404`). The response headers described under Media files apply here too.
+
+**Caching.** Responses carry `Cache-Control: no-cache`, except the generated derivative tiers, whose path
+is `<kind>/<id>/<tier>/<uuid>.webp` with `kind`/`tier` one of `library/{small,medium}`,
+`collections/{small,medium,original}` or `artists/image`, a numeric `id` and a canonical lower-case `uuid`
+(nothing else matches: other extensions, other tier names, `..` segments, upper-case uuids). Those get
+`Cache-Control: private, max-age=31536000, immutable` on `200`, `206` and `304` only — never on `401`,
+`404` or any other status — while the `imageCacheLong` setting is on (default). Every generation writes
+new uuid-named files, so a tier URL never changes content; `private` because the bytes are behind the
+session (shared caches must not store them). `Last-Modified` and the headers above are unchanged. With
+the setting off, everything is `no-cache` again. Details: [`architecture.md` → Image caching](architecture.md#image-caching).
 
 ## Resized images
 
@@ -2516,7 +2525,10 @@ Output is scaled to fit inside `w × h` preserving aspect ratio and is never ups
 `400` (bad `root`/`path`/extension, `w`/`h` outside the whitelist — never rounded), `404` (source
 missing), `500` (ffmpeg failure). Response headers: `Content-Type: image/webp`,
 `Cache-Control: no-cache`, `ETag` (the cache key, which includes the source mtime/size),
-`Last-Modified` (source mtime); `If-None-Match` / `If-Modified-Since` yield `304`. Not `immutable`.
+`Last-Modified` (source mtime); `If-None-Match` / `If-Modified-Since` yield `304`. Not `immutable`,
+except for `root=images` with a derivative tier `path` (see Local images → Caching) while the
+`imageCacheLong` setting is on: `Cache-Control: private, max-age=31536000, immutable` on `200` and `304`
+(never on a `400`/`404`/`500`).
 
 ## WebSocket
 

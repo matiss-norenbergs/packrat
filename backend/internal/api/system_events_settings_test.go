@@ -12,7 +12,7 @@ import (
 )
 
 func (e *atomicEnv) withEventsRoute(events *repository.SystemEventsRepo) {
-	e.router.PATCH("/settings-ev", UpdateSettings(e.settings, e.mgr, e.ytdlp, events, nil))
+	e.router.PATCH("/settings-ev", UpdateSettings(e.settings, e.mgr, e.ytdlp, events, nil, nil))
 }
 
 func TestSystemEventsSettings_PatchValidatesAndStores(t *testing.T) {

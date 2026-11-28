@@ -47,6 +47,7 @@ type bkEnv struct {
 	mediaRoot   string
 	imagesRoot  string
 	backupsRoot string
+	imageCache  *ImageCachePolicy // the live image_cache_long value the router reads
 	// embedLog records one line per ffmpeg metadata embed (a fake ffmpeg
 	// script appends its arguments), so tests can count embeds per item.
 	embedLog string
@@ -74,6 +75,7 @@ func newBkEnv(t *testing.T) *bkEnv {
 		mediaRoot:   t.TempDir(),
 		imagesRoot:  t.TempDir(),
 		backupsRoot: t.TempDir(),
+		imageCache:  NewImageCachePolicy(true),
 	}
 	collections := repository.NewCollectionsRepo(conn)
 
@@ -85,7 +87,9 @@ func newBkEnv(t *testing.T) *bkEnv {
 	if err := os.WriteFile(ffmpeg, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ytdlp := &downloader.YtDlpService{BinPath: "/bin/false", FFmpegPath: ffmpeg, SettingsRepo: e.settings}
+	// The real constructor: a bare literal leaves the transcode limiter nil, and GET /api/settings
+	// (MaxConcurrentTranscodes) would panic.
+	ytdlp := downloader.NewYtDlpService("/bin/false", ffmpeg, "", e.settings, 1)
 
 	// Not started: enqueued downloads just land in the queue.
 	e.mgr = queue.NewDownloadManager(e.mediaRoot, e.imagesRoot, "", ytdlp, e.downloads, e.library, collections, e.history, nil, nil, e.settings, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
@@ -106,6 +110,7 @@ func newBkEnv(t *testing.T) *bkEnv {
 		YtDlp:                             ytdlp,
 		MediaRoot:                         e.mediaRoot, ImagesRoot: e.imagesRoot, BackupsRoot: e.backupsRoot,
 		Broadcaster: ws.NoopBroadcaster{},
+		ImageCache:  e.imageCache,
 		Auth:        NewAuthDeps(users, twofactor.NewCrypto([]byte("test-key")), time.Now),
 	}
 	e.r = SetupRouter(deps)

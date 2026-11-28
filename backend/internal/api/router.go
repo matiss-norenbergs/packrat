@@ -56,6 +56,7 @@ type Deps struct {
 	ImagesRoot                        string
 	BackupsRoot                       string
 	ImageResizer                      *imageproc.Resizer // nil disables GET /api/image
+	ImageCache                        *ImageCachePolicy  // nil = long image caching off (see image_cache.go)
 	FFProbePath                       string
 	WSHandler                         gin.HandlerFunc // set once the WS hub exists; nil is fine (no /ws route)
 	Broadcaster                       ws.Broadcaster
@@ -81,6 +82,13 @@ type Deps struct {
 func noCacheHeaders(c *gin.Context) {
 	c.Header("Cache-Control", "no-cache")
 	c.Next()
+}
+
+// registerLocalImages mounts /local-images. Everything revalidates (no-cache)
+// except derivative tier files, which LongCacheDerivatives upgrades to a long
+// immutable cache when the image_cache_long setting is on (see image_cache.go).
+func registerLocalImages(r gin.IRouter, auth gin.HandlerFunc, imagesRoot string, policy *ImageCachePolicy) {
+	r.Group("/local-images", ServedFileHeaders, auth, noCacheHeaders, LongCacheDerivatives(policy)).StaticFS("/", noDirListingFS{http.Dir(imagesRoot)})
 }
 
 // maxRequestBodyBytes bounds any single request body — generous enough for
@@ -210,7 +218,7 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.POST("/actions/:id/run", RunHostAction(deps.HostActions))
 
 		if deps.ImageResizer != nil {
-			api.GET("/image", GetResizedImage(deps.MediaRoot, deps.ImagesRoot, deps.ImageResizer))
+			api.GET("/image", GetResizedImage(deps.MediaRoot, deps.ImagesRoot, deps.ImageResizer, deps.ImageCache))
 		}
 
 		api.POST("/downloads", CreateDownload(deps.Manager, deps.CollectionsRepo, deps.SettingsRepo))
@@ -304,7 +312,7 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.DELETE("/artists/:id/selected-image", ClearArtistSelectedImage(deps.ArtistsRepo))
 
 		api.GET("/settings", GetSettings(deps.SettingsRepo, deps.Manager, deps.YtDlp, deps.MediaRoot))
-		api.PATCH("/settings", UpdateSettings(deps.SettingsRepo, deps.Manager, deps.YtDlp, deps.SystemEventsRepo, onSubscriptionsEnabled))
+		api.PATCH("/settings", UpdateSettings(deps.SettingsRepo, deps.Manager, deps.YtDlp, deps.SystemEventsRepo, onSubscriptionsEnabled, deps.ImageCache))
 		api.POST("/settings/backfill-images", StartImageBackfill(deps.ImageBackfillManager))
 		api.GET("/settings/backfill-images", GetImageBackfillStatus(deps.ImageBackfillManager))
 		api.GET("/proxy/status", GetProxyStatus(deps.SettingsRepo))
@@ -405,10 +413,12 @@ func SetupRouter(deps Deps) *gin.Engine {
 	if deps.ImagesRoot != "" {
 		// Artist/collection images Packrat itself copied in — same no-cache
 		// rationale as /media-files: a replaced cover/selected-image can
-		// land at a reused filename (e.g. collections/<id>/cover.jpg is
-		// always overwritten in place), so a browser that cached the old
-		// bytes as heuristically fresh would keep showing them after reload.
-		r.Group("/local-images", ServedFileHeaders, RequireAuth(deps.UsersRepo), noCacheHeaders).StaticFS("/", noDirListingFS{http.Dir(deps.ImagesRoot)})
+		// land at a reused filename (e.g. a frame-match snapshot is rewritten
+		// in place), so a browser that cached the old bytes as heuristically
+		// fresh would keep showing them after reload. The exception is the
+		// uuid-named derivative tiers, which never change at their path
+		// (LongCacheDerivatives, image_cache.go).
+		registerLocalImages(r, RequireAuth(deps.UsersRepo), deps.ImagesRoot, deps.ImageCache)
 	}
 
 	if deps.WSHandler != nil {

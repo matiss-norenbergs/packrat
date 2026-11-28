@@ -41,6 +41,7 @@ const (
 	SettingJellyfinURL             = "jellyfin_url"
 	SettingJellyfinAPIKey          = "jellyfin_api_key"
 	SettingJellyfinRefreshMode     = "jellyfin_refresh_mode"      // "entire" | "specific" | "none"; default "none"
+	SettingImageCacheLong          = "image_cache_long"           // bool, default true — long browser caching for immutable derivative images (see api.ImageCachePolicy)
 	SettingLibraryAutoplay         = "library_autoplay"           // bool, default true — matches the player's pre-existing hardcoded behavior
 	SettingYtdlpCookiesBrowser     = "ytdlp_cookies_browser"      // "" | one of yt-dlp's supported browser names; "" = disabled. Only works when yt-dlp can see a real browser profile on its own filesystem — never true in the Docker image, see SettingYtdlpCookiesFile
 	SettingYtdlpCookiesProfile     = "ytdlp_cookies_profile"      // optional profile name, only meaningful when CookiesBrowser is set

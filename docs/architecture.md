@@ -96,6 +96,60 @@ them `public, max-age=31536000, immutable`; `index.html` (including the SPA fall
 `no-cache`. There is deliberately no build-time precompression yet — the JS bundle is re-gzipped
 per request.
 
+## Image caching
+
+Browsers revalidate most images on every page load (`Cache-Control: no-cache` plus `Last-Modified`
+→ one conditional request per image). Only images whose URL changes whenever their content does can
+be cached for a long time:
+
+| Route | Header |
+|---|---|
+| `/assets/*` (Vite, content-hashed) | `public, max-age=31536000, immutable` |
+| `/local-images/<kind>/<id>/<tier>/<uuid>.webp` (derivative tiers), on `200`/`206`/`304` | `private, max-age=31536000, immutable` while `image_cache_long` is on |
+| `/api/image?root=images&path=<a derivative tier>`, on `200`/`304` | same |
+| every other `/local-images` and `/media-files` path, `/api/image` of any other source, any error | `no-cache` (revalidates via `Last-Modified` / ETag) |
+| `/api/downloads/preview-image` (remote thumbnail proxy) | `private, max-age=3600` |
+
+**Why the tiers are safe.** `imageproc.GenerateTiers*` writes `<imagesRoot>/<kind>/<entityID>/<tier>/<uuid>.webp`
+with a fresh uuid on every generation, and `thumbwrite.Replace` writes the new tiers before deleting
+the old ones, so the content at a tier path never changes; replacing an image changes the URL stored in
+the library/collection/artist row, and the API hands the browser the new one. `LongCacheDerivatives`
+(`api/image_cache.go`) matches the path with a strict regex (known kind, numeric id, tier name valid
+for that kind, canonical lower-case uuid, `.webp`), so a near-miss — `..`, another extension, an upper-case uuid —
+keeps `no-cache`. `private` because the bytes sit behind the session; a shared cache must not store them.
+The header is set when the status becomes known (a small `gin.ResponseWriter` wrapper), not before:
+`http.FileServer` flushes the headers inside the handler, and a header set before it would also mark `404`s.
+
+**Why in-place files are not.** These are rewritten at the same path while their URL stays the same,
+so a year-long cache would show the old image after a replace:
+
+- the sidecar thumbnail under `MEDIA_ROOT` (`item.thumbnail`; `thumbwrite.Replace`, redownload, quick grab,
+  AI enhancement/revert, frame match, gallery apply), also the source of `/api/image` resizes (the Browse hero);
+- `frame-match/<queueId>/{found,reference}.jpg` (fixed names, written when a queue row completes);
+- imported/downloaded media files under `MEDIA_ROOT` in general (a redownload overwrites).
+
+The uuid-named files that are not tiers — gallery images (`thumbnail-gallery/<id>/<uuid>.<ext>`) and the
+enhancement backup (`library/<id>/original/<uuid>.jpg`) — are never rewritten either, but they are not
+generated derivatives and keep `no-cache` for now (`docs/TODO.md`). Artist images are tiers
+(`artists/<id>/image/<uuid>.webp`). There is no `collections/<id>/cover.jpg`: collection covers are tiers too.
+
+**The setting.** `image_cache_long` ("Cache images aggressively" in Settings → General, default on) lives in
+an `atomic.Bool` (`ImageCachePolicy`) that is loaded from the settings table at startup and updated by
+`PATCH /api/settings`; the file routes read the atomic, so an image request never queries the database.
+Turning it off takes effect for the next request, but a browser keeps what it already cached for up to a
+year (clearing the browser cache, or a hard reload of that image, drops it). The desktop shell and the
+Android app load images cross-origin from the server with the same `<img>` requests as before (`serverUrl()`
+appends `?token=<session token>`, which the header decision ignores: it looks at the path only); `private` and
+`max-age` do not change what credentials or CORS headers are sent. Their cache key includes the token, so a new
+login fetches each image once more, and an already-cached image stays viewable after the token is revoked
+(it is bytes the user already saw).
+
+**Browser behavior to know.** An image cached before the setting existed (stored `no-cache`) is revalidated on
+its next visit; most entries then pick up the long lifetime from the `304`, but in testing a few kept
+revalidating on every visit until evicted, so the gain shows fully for images first loaded after the upgrade. A
+page reload (F5) still revalidates some images that are requested while the page loads, even if they are
+`immutable`; ordinary navigation does not.
+
 ## Frontend bundle is split per route
 
 `frontend/src/routes/index.tsx` loads every page through react-router's route-level `lazy`
