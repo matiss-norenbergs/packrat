@@ -81,6 +81,35 @@ Effort is a rough guess: **S** = under an hour of agent work, **M** = a few hour
     far rows are measured; tests need `src/test/layoutMock.ts`. Step 4 (DataTable) has the same costs, with
     `aria-rowcount` / `aria-rowindex` kept on the real table.
 
+## Image caching leftovers
+
+Left over from the long-cache work (`architecture.md` → Image caching). Measured in the dev container (a 300-item
+library, Chromium; numbers in that PR): with the setting on, the tier images of the Library grid, Folders, the
+Browse home and show pages, the item page and the Collections detail come from the browser cache on a normal
+visit. What still revalidates is a small part of the image traffic on those pages, so versioned URLs for the
+in-place files (below) were **not built**:
+
+- **Browse hero** — `/api/image?root=media&path=<sidecar>.jpg` (and its hidden preload): 2 of the 42 image
+  requests on the Browse home (about 5%); the sidecar is overwritten in place, and `ResizeRequest.Key` already
+  includes mtime and size, so a version in the URL would be safe.
+- **Sidecar fallback** — `/media-files/<name>.jpg` shown for an item without tiers (a ghost with a failed
+  thumbnail fetch, or a library not yet backfilled); one image per such item.
+- **Thumbnail gallery dialog** — 14 of 14 images revalidate on every open. The files are uuid-named and never
+  rewritten (`thumbnail-gallery/<id>/<uuid>.<ext>`), and so are the AI-enhancement backups
+  (`library/<id>/original/<uuid>.jpg`), so both could join the tier rule (and `/api/image` resizes of them)
+  with a one-line regex change. Not done: they are not generated derivatives, and the dialog is opened rarely.
+- **Frame-match snapshots** — `frame-match/<queueId>/{found,reference}.jpg`, fixed names written when a queue
+  row completes; stay `no-cache`.
+
+If the sidecar/hero revalidations ever matter (a Browse-heavy library), Part B of the original design applies:
+return an `mtime`-based `?v=` from the API only while `image_cache_long` is on, centralize it in `lib/api.ts`
+(`mediaFileUrl`, `resizedImageUrl`, `resizedImageSrcSet`, `BrowseHero`, `ThumbnailGalleryTile`, `urlToBase64`
+callers), and give `/media-files`, `/local-images` and `/api/image` the immutable header only for requests that
+carry `?v=`.
+
+The remote-thumbnail proxy (`/api/downloads/preview-image`) answers `private, max-age=3600` — an hour is
+deliberate (the remote image can change); not worth lengthening.
+
 ## Desktop app
 
 - **Code signing (M, costs money).** Windows builds are unsigned. Windows Smart App Control can block a

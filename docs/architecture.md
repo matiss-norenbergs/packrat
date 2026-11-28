@@ -138,8 +138,17 @@ an `atomic.Bool` (`ImageCachePolicy`) that is loaded from the settings table at 
 `PATCH /api/settings`; the file routes read the atomic, so an image request never queries the database.
 Turning it off takes effect for the next request, but a browser keeps what it already cached for up to a
 year (clearing the browser cache, or a hard reload of that image, drops it). The desktop shell and the
-Android app load images cross-origin from the server with the same `<img>` requests as before; `private` and
-`max-age` do not change what credentials or CORS headers are sent.
+Android app load images cross-origin from the server with the same `<img>` requests as before (`serverUrl()`
+appends `?token=<session token>`, which the header decision ignores: it looks at the path only); `private` and
+`max-age` do not change what credentials or CORS headers are sent. Their cache key includes the token, so a new
+login fetches each image once more, and an already-cached image stays viewable after the token is revoked
+(it is bytes the user already saw).
+
+**Browser behavior to know.** An image cached before the setting existed (stored `no-cache`) is revalidated on
+its next visit; most entries then pick up the long lifetime from the `304`, but in testing a few kept
+revalidating on every visit until evicted, so the gain shows fully for images first loaded after the upgrade. A
+page reload (F5) still revalidates some images that are requested while the page loads, even if they are
+`immutable`; ordinary navigation does not.
 
 ## Frontend bundle is split per route
 

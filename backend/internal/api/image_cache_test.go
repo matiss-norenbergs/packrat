@@ -155,6 +155,12 @@ func TestLocalImages_DerivativeIsImmutableOnSuccessOnly(t *testing.T) {
 		t.Error("304 lost Last-Modified")
 	}
 
+	// The desktop/Android apps authenticate <img> loads with ?token=<session>: the query must not
+	// change the decision (the long cache is keyed by the full URL, so a new login refetches once).
+	if w = getLocal(r, http.MethodGet, url+"?token=abc", true, nil); w.Code != http.StatusOK || w.Header().Get("Cache-Control") != immutableC {
+		t.Errorf("?token=: status %d, Cache-Control %q", w.Code, w.Header().Get("Cache-Control"))
+	}
+
 	// 404 on a derivative-shaped path whose file does not exist: never long-cached.
 	missing := "/local-images/library/1/small/ffffffff-4e5f-4a6b-8c7d-9e0f1a2b3c4d.webp"
 	w = getLocal(r, http.MethodGet, missing, true, nil)
