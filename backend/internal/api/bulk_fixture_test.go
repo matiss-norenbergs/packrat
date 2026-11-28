@@ -87,7 +87,9 @@ func newBkEnv(t *testing.T) *bkEnv {
 	if err := os.WriteFile(ffmpeg, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ytdlp := &downloader.YtDlpService{BinPath: "/bin/false", FFmpegPath: ffmpeg, SettingsRepo: e.settings}
+	// The real constructor: a bare literal leaves the transcode limiter nil, and GET /api/settings
+	// (MaxConcurrentTranscodes) would panic.
+	ytdlp := downloader.NewYtDlpService("/bin/false", ffmpeg, "", e.settings, 1)
 
 	// Not started: enqueued downloads just land in the queue.
 	e.mgr = queue.NewDownloadManager(e.mediaRoot, e.imagesRoot, "", ytdlp, e.downloads, e.library, collections, e.history, nil, nil, e.settings, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
