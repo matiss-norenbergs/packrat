@@ -2,6 +2,8 @@
 //! (frontend/src/lib/appIcon.ts) and sends it here; the last one is kept in the config directory so
 //! the next start builds the window and tray with it instead of flashing the bundled icon.
 //! macOS has no per-window icon, so only the tray changes there.
+//! Windows needs one more step: `set_icon` only sets the small icon (title bar, Alt-Tab), while the
+//! taskbar button uses the big one, so `taskbar_icon` sets that itself (see its docs).
 
 use std::path::{Path, PathBuf};
 
@@ -52,6 +54,12 @@ fn save(path: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
+/// Startup: the saved icon on the taskbar button too, so the first frame isn't the bundled one.
+#[cfg(windows)]
+pub fn apply_saved_to_taskbar<R: Runtime>(window: &tauri::WebviewWindow<R>, image: &Image<'_>) {
+    apply_taskbar_icon(window, image);
+}
+
 /// Called by the frontend whenever the primary color is known or changes.
 #[tauri::command]
 pub fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
@@ -61,6 +69,10 @@ pub fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
         if let Err(err) = window.set_icon(image.clone()) {
             eprintln!("window icon update failed: {err}");
         }
+    }
+    #[cfg(windows)]
+    if let Some(window) = app.get_webview_window("main") {
+        apply_taskbar_icon(&window, &image);
     }
     // No tray (it failed to build, or not yet) is not an error.
     if let Some(tray) = app.tray_by_id(crate::tray::TRAY_ID) {
@@ -76,6 +88,114 @@ pub fn set_app_icon(app: AppHandle, png: Vec<u8>) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// The big (taskbar) icon of the main window, Windows only. Tauri's `set_icon` reaches tao's
+/// `set_window_icon`, which sends `WM_SETICON` with `ICON_SMALL` only; the taskbar button reads
+/// `ICON_BIG`, which tao sets through `set_taskbar_icon` and Tauri does not expose (tauri 2.12 /
+/// tao 0.37), so it would keep the executable's resource icon. Hence the one small unsafe call here.
+mod taskbar_icon {
+    /// Straight-alpha RGBA (what `Image` holds) to the BGRA byte order Win32 icon bitmaps use.
+    /// Alpha is not premultiplied: `CreateIcon` takes 32-bit icon pixels as straight alpha (as the
+    /// `.ico` format does), unlike `AlphaBlend` surfaces.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn rgba_to_bgra(rgba: &[u8]) -> Vec<u8> {
+        let mut out = rgba.to_vec();
+        for px in out.as_chunks_mut::<4>().0 {
+            px.swap(0, 2);
+        }
+        out
+    }
+
+    /// The all-zero AND mask for a 32-bit icon (the alpha channel does the masking): 1 bit per
+    /// pixel, each row padded to a 16-bit boundary.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn and_mask(width: u32, height: u32) -> Vec<u8> {
+        vec![0; width.div_ceil(16) as usize * 2 * height as usize]
+    }
+
+    /// Remembers the one icon handle we created and installed, so the next one can replace and
+    /// free it. Handles are `isize` so this stays testable without Win32.
+    #[derive(Default)]
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub struct Installed(Option<isize>);
+
+    impl Installed {
+        /// Records `new` as the installed handle and returns the one it replaces, which the caller
+        /// must free once the window no longer uses it.
+        #[cfg_attr(not(windows), allow(dead_code))]
+        pub fn replace(&mut self, new: isize) -> Option<isize> {
+            self.0.replace(new)
+        }
+    }
+
+    #[cfg(windows)]
+    pub use win::apply;
+
+    #[cfg(windows)]
+    mod win {
+        use std::sync::Mutex;
+
+        use tauri::{image::Image, Runtime, WebviewWindow};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateIcon, DestroyIcon, SendMessageW, ICON_BIG, WM_SETICON,
+        };
+
+        static INSTALLED: Mutex<super::Installed> = Mutex::new(super::Installed(None));
+
+        /// Sets the taskbar icon of `window` from `image`; every failure is logged and ignored (the
+        /// small icon and the tray are already updated by the caller).
+        pub fn apply<R: Runtime>(window: &WebviewWindow<R>, image: &Image<'_>) {
+            let (width, height) = (image.width(), image.height());
+            let bgra = super::rgba_to_bgra(image.rgba());
+            let mask = super::and_mask(width, height);
+            let target = window.clone();
+            let work = move || {
+                let hwnd = match target.hwnd() {
+                    Ok(hwnd) => hwnd.0,
+                    Err(err) => return eprintln!("taskbar icon: no window handle: {err}"),
+                };
+                // SAFETY: `bgra` and `mask` outlive the call and are sized as `CreateIcon` reads
+                // them (`width*height*4` bytes; `mask` rows padded to 16 bits), and `CreateIcon`
+                // copies them. `hwnd` belongs to the live main window and this runs on its
+                // thread. The returned HICON is ours: it is freed only after `WM_SETICON` has
+                // replaced it, and the previous handle `WM_SETICON` returns is never freed unless
+                // it is the one we created before (the first one is the exe's resource icon).
+                unsafe {
+                    let hicon = CreateIcon(
+                        std::ptr::null_mut(),
+                        width as i32,
+                        height as i32,
+                        1,
+                        32,
+                        mask.as_ptr(),
+                        bgra.as_ptr(),
+                    );
+                    if hicon.is_null() {
+                        return eprintln!("taskbar icon: CreateIcon failed");
+                    }
+                    let mut installed = INSTALLED.lock().unwrap_or_else(|e| e.into_inner());
+                    let previous =
+                        SendMessageW(hwnd, WM_SETICON, ICON_BIG as usize, hicon as isize);
+                    if let Some(old) = installed.replace(hicon as isize) {
+                        if previous != old {
+                            eprintln!("taskbar icon: window held another icon than ours");
+                        }
+                        // Ours, and no longer installed: free it.
+                        if DestroyIcon(old as _) == 0 {
+                            eprintln!("taskbar icon: DestroyIcon failed");
+                        }
+                    }
+                }
+            };
+            if let Err(err) = window.run_on_main_thread(work) {
+                eprintln!("taskbar icon: main thread unavailable: {err}");
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+use taskbar_icon::apply as apply_taskbar_icon;
 
 #[cfg(test)]
 mod tests {
@@ -122,5 +242,31 @@ mod tests {
         save(&file, PIXEL).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), PIXEL);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn rgba_becomes_bgra_with_alpha_untouched() {
+        let rgba = [1, 2, 3, 4, 250, 128, 0, 255];
+        assert_eq!(
+            taskbar_icon::rgba_to_bgra(&rgba),
+            [3, 2, 1, 4, 0, 128, 250, 255]
+        );
+        assert!(taskbar_icon::rgba_to_bgra(&[]).is_empty());
+    }
+
+    #[test]
+    fn and_mask_rows_are_padded_to_16_bits() {
+        assert_eq!(taskbar_icon::and_mask(256, 256).len(), 32 * 256);
+        assert_eq!(taskbar_icon::and_mask(17, 3).len(), 4 * 3);
+        assert_eq!(taskbar_icon::and_mask(1, 1).len(), 2);
+        assert!(taskbar_icon::and_mask(32, 32).iter().all(|&b| b == 0));
+    }
+
+    #[test]
+    fn a_new_handle_returns_the_one_to_free() {
+        let mut installed = taskbar_icon::Installed::default();
+        assert_eq!(installed.replace(10), None);
+        assert_eq!(installed.replace(11), Some(10));
+        assert_eq!(installed.replace(12), Some(11));
     }
 }

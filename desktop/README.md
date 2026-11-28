@@ -167,6 +167,14 @@ isn't wired up yet.
   by `tray_set_servers`. Limits: the installed icon (exe, Start menu, a pinned taskbar shortcut) stays
   the static brand icon; macOS has no per-window icon, so only the tray changes there; on Linux the
   window icon works and the tray follows wherever the tray works.
+  **Windows taskbar button:** Tauri's `set_icon` (and the builder's `.icon`) only set the *small* window
+  icon (title bar, Alt-Tab), while the taskbar button shows the *big* one, which tao sets through a
+  `set_taskbar_icon` that Tauri 2.12 does not expose. So `icon.rs` builds an `HICON` from the same PNG
+  (`CreateIcon`, 32-bit straight-alpha BGRA) and sends `WM_SETICON`/`ICON_BIG` itself, on the main
+  thread, in one small `unsafe` block (Windows-only code and the `windows-sys` dependency). It runs on
+  every icon change and once at startup right after the window is built. The previous handle is freed only
+  after the new one is installed, and only if we created it (never the exe's resource icon); every Win32
+  failure is logged and ignored, so the small icon and the tray still update.
 - **Launch at login** — Settings → Desktop → Startup ("Don't start at login" by default); the page calls the
   shell's `autostart_is_enabled` / `autostart_set` commands (`src-tauri/src/autostart.rs`). Linux and macOS
   use `tauri-plugin-autostart`; Windows writes the `Run` value itself, because the plugin leaves the

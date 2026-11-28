@@ -169,10 +169,18 @@ fn setup_desktop(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         .visible(!hidden)
         .on_download(downloads::on_download(app.handle().clone()));
     // The accent-colored icon of the last run, so the first frame doesn't show the bundled one.
+    #[cfg(windows)]
+    let taskbar_icon = saved_icon.clone();
     if let Some(icon) = saved_icon {
         window = window.icon(icon)?;
     }
-    window.build()?;
+    #[allow(unused_variables)] // only the Windows block below uses it
+    let main_window = window.build()?;
+    // The builder's `.icon` is the small one; the taskbar button needs its own call (icon.rs).
+    #[cfg(windows)]
+    if let Some(icon) = taskbar_icon {
+        icon::apply_saved_to_taskbar(&main_window, &icon);
+    }
     Ok(())
 }
 
