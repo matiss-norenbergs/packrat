@@ -6,11 +6,12 @@ Platform summary: **Windows** is the primary target and is tested **manually** (
 in CI but is **untested**; **Android** is an experimental spike whose debug APK is built in CI
 (`android.yml`) and checked by hand ([section 4](#4-android-checklist-experimental)).
 
-## 1. What CI covers (Linux only)
+## 1. What CI covers (Linux, plus a Windows compile and unit-test job)
 
 | Where | What | Catches |
 | --- | --- | --- |
 | `ci.yml` → `desktop` job (every PR) | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, the update-manifest generator's tests | Rust that doesn't compile or lint, logic regressions in `prefs`/`token`/`downloads`/`match_update` |
+| `ci.yml` → `desktop-windows` job (every PR, `windows-latest`) | `cargo clippy --all-targets -D warnings`, `cargo test` | `#[cfg(windows)]` code that doesn't compile or lint (icon, autostart, AppUserModelID), a Tauri/`windows-sys` bump that breaks the Windows build. Nothing is run as a GUI |
 | `ci.yml` → `frontend` job (every PR) | `tsc`, ESLint, Vitest | Frontend logic and component behavior with the Tauri APIs mocked |
 | [`desktop-e2e.yml`](../.github/workflows/desktop-e2e.yml) (PRs touching `desktop/`, `frontend/`, `backend/`, `database/`, or the workflow; manual dispatch) | The real shell — a debug build — against a real Packrat server, under Xvfb, driven with `tauri-driver` + WebKitWebDriver. Suite: [`e2e/`](e2e/) | Missing capability permissions, startup panics, shell ⇄ server problems (CORS, bearer-token login), regressions in the profile/Settings flows |
 | [`android.yml`](../.github/workflows/android.yml) (PRs touching `desktop/` or the workflow; manual dispatch, also for frontend-only changes; experimental, not required) | `tauri android build --debug --apk --target aarch64`, the APK uploaded as an artifact | Rust that doesn't compile for Android (desktop-only code not gated), capability files naming compiled-out plugins, Gradle/Android project breakage. Nothing is run on a device or emulator |
