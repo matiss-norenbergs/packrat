@@ -794,6 +794,27 @@ does not protect a query from it, so where a query sits in the key tree decides 
   queries on screen refetch, the rest are marked stale and refetch when next used. While the tab is
   hidden nothing refetches; the pending keys are flushed once when it becomes visible. Direct cache
   patches (`progress`, AI-enhancement progress) and notifications are not delayed.
+- **The first socket open of a page does not re-download what was just fetched.** The socket starts
+  on mount, in the same tick as the Library/collections queries, so refetching them on its `open`
+  downloaded the same body twice (about 7 MB for 10,000 items, 16 MB for 20,000, plus the parse). The
+  first `open` per `QueryClient` therefore schedules the library/collections refresh with
+  `schedule(keys, { staleBefore })` (`invalidateLibraryContent(qc, { coalesce: true,
+  skipFresherThanMs })`): only queries whose data is older than `FIRST_OPEN_SKIP_FRESHER_THAN_MS`
+  (10 s, measured at the open, evaluated when the coalescing window flushes), missing or failed are
+  refetched; one fetching right now is left alone (invalidating it would cancel and restart it). The
+  cutoff is 10 s so a slow handshake through a proxy still counts as "just fetched" while the events a
+  page could have missed before its socket was up stay bounded. **Every later open refetches
+  everything, whatever its age** (reconnect, server restart, sleep/wake): the first-open flag is a
+  module-level `WeakSet` of clients, not effect state, so StrictMode's double mount (the retired socket
+  never opens for real) cannot make a later open count as the first, and a wake sets it too. An
+  unconditional request for a key in the same window wins over a conditional one. Downloads and the
+  progress-map reset are small and stay unconditional.
+- **Big list queries are not held after you leave them.** `useLibraryQuery` (every folder, search and
+  grid page is its own entry, thousands of items each, about 0.6 KB of heap per item) uses
+  `gcTime: LIBRARY_LIST_GC_TIME_MS` (60 s) instead of the 5-minute default: going to an item and back,
+  or between two folders, still hits the cache (and `useLibraryItem`'s placeholder still finds the
+  item in a cached list), but a 10,000-item list is collected a minute after its last observer left.
+  Other queries keep the default; the collections tree is small.
 - **Library content changes refresh collections too.** `invalidateLibraryContent` invalidates
   `["library"]` and `["collections"]` together (folder tile counts and Browse rows derive from them).
   The socket events use the coalesced path; the user's own mutations (delete, move, edit, ghost
