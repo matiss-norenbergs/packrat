@@ -962,6 +962,21 @@ with no yt-dlp at all, so the flow is built to never do that:
   (same lock, same detached-context and timeout rules, same `--break-system-packages` retry) and the
   error says what happened: "...the update failed and yt-dlp was reinstalled" or "...the update
   failed and yt-dlp could not be repaired: ...". Both are still `502`.
+- **curl_cffi re-check.** yt-dlp's impersonation accepts only a window of curl_cffi versions and reports
+  every target unavailable, silently, outside it, so a later yt-dlp that raises the lower bound would
+  break impersonation on an old volume that the upgrade alone cannot fix. After a *successful* upgrade,
+  when `YtDlpService.CurlCffiSpec` is set, `Update` runs one more bounded
+  `pip install [--break-system-packages] "<spec>"` through the same `runPip` (same lock, detached context,
+  `updateTimeout`, SIGINT-then-kill, `no such option` retry). No `--upgrade`: pip leaves a curl_cffi that
+  already satisfies the requirement untouched and only replaces one outside the window. Its failure never
+  fails the update (yt-dlp stays updated): `Update` returns `UpdateResult{Version, Warning}`, the handler
+  answers `200 {"version", "warning"}`, records a *warning*-level system event, and the Settings page shows
+  a warning toast. The self-heal path does not run this step. **One definition of the spec:** the
+  Dockerfile's `ENV YTDLP_CURL_CFFI_SPEC` (with the note on how the window was verified) is read by
+  `entrypoint.sh` for the venv bootstrap and by the server (`config.YtDlpCurlCffiSpec` →
+  `YtDlpService.CurlCffiSpec`), so the two cannot drift; an env var rather than a baked file so a native
+  install simply leaves it unset (no curl_cffi step, exactly the old behavior) and the range stays
+  overridable in compose.
 
 ### The yt-dlp venv guard (`docker/entrypoint.sh`)
 
@@ -982,9 +997,10 @@ needs network once.
   (yt-dlp errors show in the UI, the next start retries) rather than crash-looping; a failed first install
   still fails loudly. Offline, pip's retries make the failure take about two minutes.
 - **Tested** by `docker/entrypoint.test.sh` (stub python/pip, no network; run in CI's `docker` job).
-- **curl_cffi** is installed only when the venv is (re)built, with the range yt-dlp's impersonation module
-  accepts (`curl_cffi>=0.10,<0.18`; see the comment in `entrypoint.sh`). "Update yt-dlp" upgrades only
-  yt-dlp (see [TODO](TODO.md)).
+- **curl_cffi** is installed when the venv is (re)built, with the requirement in `YTDLP_CURL_CFFI_SPEC`
+  (`curl_cffi>=0.10,<0.18`, defined once in the Dockerfile with the note on the window yt-dlp's
+  impersonation module accepts; unset, the step is skipped). "Update yt-dlp" re-applies the same
+  requirement after upgrading yt-dlp (above).
 
 ## Renaming and moving an item's files (`fsutil.RenameAll`)
 

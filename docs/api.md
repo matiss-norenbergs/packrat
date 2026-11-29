@@ -2295,6 +2295,10 @@ fails, `204` on success.
 request). `POST /api/ytdlp/update` — no body, `502` on failure (the message says whether yt-dlp was
 reinstalled or could not be repaired after the failed update), `409` `{"error": "yt-dlp is already being
 updated. Try again in a moment."}` while another update is running, else `200 {"version": "2024.09.27"}`.
+When the server has a curl_cffi requirement (`YTDLP_CURL_CFFI_SPEC`, set in the Docker image) it re-applies
+it after a successful upgrade; if that step fails the update still counts: the response is
+`200 {"version": "...", "warning": "yt-dlp was updated, but curl_cffi could not be brought to ..."}` and a
+warning-level system event is recorded (`warning` is absent otherwise).
 The update runs detached from the request: a client that disconnects does not stop it.
 
 ## Proxy

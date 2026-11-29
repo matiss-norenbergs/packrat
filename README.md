@@ -78,6 +78,7 @@ Environment variables (set them in `.env` natively, or under `environment:` in
 | `MAX_CONCURRENT_DOWNLOADS` | `2` | Parallel downloads, 1 to 16 (a larger value is capped at 16). Only seeds a fresh database; Settings → General wins afterwards. |
 | `MAX_CONCURRENT_FFMPEG_TRANSCODES` | `2` | Parallel Trim previews. Same: seeds a fresh database. |
 | `YTDLP_PATH`, `FFMPEG_PATH`, `FFPROBE_PATH`, `PIP_PATH` | `yt-dlp`, `ffmpeg`, `ffprobe`, `pip` | Tool locations. The Docker image keeps yt-dlp in a venv under the data volume so "Update yt-dlp" survives restarts. |
+| `YTDLP_CURL_CFFI_SPEC` | unset (the Docker image sets `curl_cffi>=0.10,<0.18`) | pip requirement for curl_cffi (yt-dlp's browser impersonation). The image's first install and "Update yt-dlp" both apply it; unset (native installs) Update leaves curl_cffi alone. Rarely worth overriding. |
 | `STATIC_DIR` | empty | Built frontend to serve (the Docker image sets it; empty in dev, where Vite serves the UI). |
 | `MIGRATIONS_DIR` | `../database/migrations` | Database migrations (the Docker image sets it). |
 | `CORS_ALLOWED_ORIGINS` | the Tauri app origins | Origins allowed to call the API cross-origin (the desktop app). See [`docs/api.md`](docs/api.md#auth-and-csrf). |
