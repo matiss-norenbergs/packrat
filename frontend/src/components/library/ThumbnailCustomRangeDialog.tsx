@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import { useSeedOnOpen } from "@/hooks/useSeedOnOpen"
 import { Film } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -39,14 +40,12 @@ export function ThumbnailCustomRangeDialog({ open, onOpenChange, onConfirm, dura
 
   const duration = durationSeconds != null && durationSeconds > 0 ? durationSeconds : null
 
-  useEffect(() => {
-    if (!open) return
+  // Only re-seed on (re)open — a settings refetch mid-edit shouldn't clobber input.
+  useSeedOnOpen(open, undefined, () => {
     setCountText(String(settings?.thumbnailFrameCount ?? 4))
     setLow(settings?.thumbnailFrameRangeLow ?? 5)
     setHigh(settings?.thumbnailFrameRangeHigh ?? 100)
-    // Only re-seed on (re)open — a settings refetch mid-edit shouldn't clobber input.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed on (re)open only; a settings refetch mid-edit must not clobber input
-  }, [open])
+  })
 
   const count = Number(countText)
   const countValid = Number.isInteger(count) && count >= MIN_CUSTOM_FRAME_COUNT && count <= MAX_CUSTOM_FRAME_COUNT

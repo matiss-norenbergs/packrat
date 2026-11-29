@@ -515,9 +515,11 @@ export function LibraryToolbar() {
 
   // Keep the input in sync when "q" changes from outside this component
   // (e.g. browser back/forward) without fighting the debounce below.
-  useEffect(() => {
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
     setSearchInput(search)
-  }, [search])
+  }
 
   // Debounce pushing keystrokes into the URL param that actually drives
   // filtering — updating on every keystroke re-filters the whole grid each

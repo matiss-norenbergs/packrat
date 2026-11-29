@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type RefObject } from "react"
 
 const STORAGE_KEY = "packrat:player-volume"
 
@@ -14,8 +14,12 @@ const STORAGE_KEY = "packrat:player-volume"
 // exists, and volume would never sync. Callers whose owning component does
 // remount per item (LibraryItemDetail) can omit it; the default `undefined`
 // behaves like the old mount-once effect.
-export function usePersistedVolume<T extends HTMLMediaElement>(resyncKey?: unknown) {
-  const ref = useRef<T>(null)
+//
+// `externalRef` lets a caller that has to assign the element itself (a callback ref that also registers it
+// elsewhere) own the ref object; without it the hook creates its own and returns it.
+export function usePersistedVolume<T extends HTMLMediaElement>(resyncKey?: unknown, externalRef?: RefObject<T | null>) {
+  const ownRef = useRef<T>(null)
+  const ref = externalRef ?? ownRef
 
   useEffect(() => {
     const el = ref.current
@@ -42,7 +46,7 @@ export function usePersistedVolume<T extends HTMLMediaElement>(resyncKey?: unkno
     }
     el.addEventListener("volumechange", onVolumeChange)
     return () => el.removeEventListener("volumechange", onVolumeChange)
-  }, [resyncKey])
+  }, [resyncKey, ref])
 
   return ref
 }

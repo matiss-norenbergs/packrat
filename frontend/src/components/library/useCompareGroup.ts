@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   allMuted,
   globalSeekPercentTarget,
@@ -17,6 +17,32 @@ import { PLAYER_DEFAULT_SPEED, PLAYER_OSD_MS, PLAYER_SEEK_STEP_LARGE_S, PLAYER_S
 import type { GlobalCommand } from "@/components/player/playerKeys"
 
 const SUMMARY_EVENTS = ["play", "pause", "ended", "timeupdate", "durationchange", "loadedmetadata", "seeked", "emptied"] as const
+// DOM writes on the group's elements live out here, not in the hook body: the elements are external objects the
+// hook drives imperatively (the React lint rules treat anything derived from hook values as immutable).
+function seekElements(v: number, els: readonly HTMLMediaElement[], percent: boolean) {
+  for (const el of els) {
+    const target = percent ? globalSeekPercentTarget(v / PERCENT_SCALE, el.duration) : globalSeekTarget(v, el.duration)
+    if (target !== null) el.currentTime = target
+  }
+}
+function seekElementsBy(els: readonly HTMLMediaElement[], delta: number) {
+  for (const el of els) el.currentTime = seekBy(el.currentTime, delta, el.duration)
+}
+function setElementsVolume(els: readonly HTMLMediaElement[], volume: number) {
+  for (const el of els) {
+    el.volume = volume
+    if (volume > 0 && el.muted) el.muted = false
+  }
+}
+function setElementsMuted(els: readonly HTMLMediaElement[], muted: boolean) {
+  for (const el of els) el.muted = muted
+}
+function setElementsRate(els: readonly HTMLMediaElement[], rate: number) {
+  for (const el of els) {
+    el.defaultPlaybackRate = rate
+    el.playbackRate = rate
+  }
+}
 const EMPTY: GroupSummary = { anyPlaying: false, duration: 0, currentTime: 0, referenceDuration: 0 }
 // Mirrors a set of media elements as one group: "any playing", the longest duration and the reference position.
 function useGroupSummary(elements: readonly HTMLMediaElement[]): GroupSummary {
@@ -56,8 +82,9 @@ function useGroupSummary(elements: readonly HTMLMediaElement[]): GroupSummary {
  * length (scale: 0-100 points). The bar always works in `seekScale` units; `seekAll` takes the same units.
  */
 export function useCompareGroup(order: readonly number[], mode: SyncMode = "time") {
+  // Registration bookkeeping, read only inside the ref callbacks; `registered` is the snapshot render reads.
   const mediaRefs = useRef<Map<number, HTMLMediaElement>>(new Map())
-  const [version, setVersion] = useState(0)
+  const [registered, setRegistered] = useState<ReadonlyMap<number, HTMLMediaElement>>(() => new Map())
   const [rate, setRateState] = useState<number>(PLAYER_DEFAULT_SPEED)
   const [volume, setVolumeState] = useState(1)
   const [muted, setMutedState] = useState(false)
@@ -92,7 +119,7 @@ export function useCompareGroup(order: readonly number[], mode: SyncMode = "time
         } else {
           if (!map.delete(id)) return
         }
-        setVersion((v) => v + 1)
+        setRegistered(new Map(map))
       }
       registrars.current.set(id, fn)
     }
@@ -100,10 +127,14 @@ export function useCompareGroup(order: readonly number[], mode: SyncMode = "time
   }, [])
 
   const orderKey = order.join(",")
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- orderKey is order joined into a string and version bumps on registration; the order array and the ref map are not stable dependencies
-  const elements = useMemo(() => order.flatMap((id) => mediaRefs.current.get(id) ?? []), [orderKey, version])
-  const elementsRef = useRef(elements)
-  elementsRef.current = elements
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- orderKey is order joined into a string; the order array itself is a new identity every render
+  const elements = useMemo(() => order.flatMap((id) => registered.get(id) ?? []), [orderKey, registered])
+  // The handlers below read the latest elements/mode through refs so their identities stay stable; the refs are
+  // synced in a layout effect (before any event handler or passive effect of the same commit can run).
+  const elementsRef = useRef<readonly HTMLMediaElement[]>([])
+  useLayoutEffect(() => {
+    elementsRef.current = elements
+  }, [elements])
 
   const summary = useGroupSummary(elements)
 
@@ -115,20 +146,16 @@ export function useCompareGroup(order: readonly number[], mode: SyncMode = "time
   }, [])
 
   const modeRef = useRef(mode)
-  modeRef.current = mode
-  const applySeek = useCallback((v: number) => {
-    const percent = modeRef.current === "percent"
-    for (const el of elementsRef.current) {
-      const target = percent ? globalSeekPercentTarget(v / PERCENT_SCALE, el.duration) : globalSeekTarget(v, el.duration)
-      if (target !== null) el.currentTime = target
-    }
-  }, [])
-  const seekThrottle = useMemo(() => rafThrottle(applySeek), [applySeek])
+  useLayoutEffect(() => {
+    modeRef.current = mode
+  }, [mode])
+  // The throttle's arguments carry the elements and mode of the latest call (it fires with the latest arguments).
+  const seekThrottle = useMemo(() => rafThrottle(seekElements), [])
   useEffect(() => () => seekThrottle.cancel(), [seekThrottle])
   // A scrub still waiting for its frame was made in the other mode's units: drop it rather than apply it as the new mode.
   useEffect(() => seekThrottle.cancel(), [mode, seekThrottle])
   /** Scrub (units of `seekScale`): every cell to the same time (clamped per item) or to the same fraction of its own length, throttled to animation frames. */
-  const seekAll = seekThrottle.call
+  const seekAll = useCallback((v: number) => seekThrottle.call(v, elementsRef.current, modeRef.current === "percent"), [seekThrottle])
 
   /** What the global seek bar shows: time mode = the reference position over the longest duration; percent mode = the reference's fraction of its own length, 0-100. */
   const seekScale = useMemo(() => {
@@ -140,7 +167,7 @@ export function useCompareGroup(order: readonly number[], mode: SyncMode = "time
   const seekAllBy = useCallback(
     (direction: 1 | -1, shift: boolean) => {
       const delta = relativeSeekDelta(direction, shift, PLAYER_SEEK_STEP_S, PLAYER_SEEK_STEP_LARGE_S)
-      for (const el of elementsRef.current) el.currentTime = seekBy(el.currentTime, delta, el.duration)
+      seekElementsBy(elementsRef.current, delta)
       showOsd(`${delta > 0 ? "+" : "−"}${Math.abs(delta)}s`)
     },
     [showOsd],
@@ -152,10 +179,7 @@ export function useCompareGroup(order: readonly number[], mode: SyncMode = "time
     volumeRef.current = next
     setVolumeState(next)
     if (next > 0) setMutedState(false)
-    for (const el of elementsRef.current) {
-      el.volume = next
-      if (next > 0 && el.muted) el.muted = false
-    }
+    setElementsVolume(elementsRef.current, next)
     if (osdText) showOsd(next === 0 ? "Muted" : `Volume ${Math.round(next * 100)}%`)
   }, [showOsd])
   const stepVolumeAll = useCallback(
@@ -166,7 +190,7 @@ export function useCompareGroup(order: readonly number[], mode: SyncMode = "time
     const els = elementsRef.current
     const next = !(allMuted(els.map((e) => e.muted)) || muted)
     setMutedState(next)
-    for (const el of els) el.muted = next
+    setElementsMuted(els, next)
     showOsd(next ? "Muted" : `Volume ${Math.round(volume * 100)}%`)
   }, [muted, volume, showOsd])
 
@@ -174,10 +198,7 @@ export function useCompareGroup(order: readonly number[], mode: SyncMode = "time
     (r: number) => {
       rateRef.current = r
       setRateState(r)
-      for (const el of elementsRef.current) {
-        el.defaultPlaybackRate = r
-        el.playbackRate = r
-      }
+      setElementsRate(elementsRef.current, r)
       showOsd(formatSpeed(r))
     },
     [showOsd],

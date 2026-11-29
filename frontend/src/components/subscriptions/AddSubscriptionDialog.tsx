@@ -67,11 +67,10 @@ export function AddSubscriptionDialog({ open, onOpenChange }: AddSubscriptionDia
   const { data: preview, isLoading: previewLoading, isError: previewError } = useDownloadPreview(debouncedUrl, looksLikeUrl)
   const previewPending = looksLikeUrl && (!debouncedUrl || previewLoading)
 
+  // A value that stopped looking like a URL clears the debounced one at once (adjusted during render).
+  if (!looksLikeUrl && debouncedUrl !== "") setDebouncedUrl("")
   useEffect(() => {
-    if (!looksLikeUrl) {
-      setDebouncedUrl("")
-      return
-    }
+    if (!looksLikeUrl) return
     const timer = setTimeout(() => setDebouncedUrl(trimmedUrl), 500)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- trimmedUrl/looksLikeUrl are derived from url; the debounce restarts on url edits only
