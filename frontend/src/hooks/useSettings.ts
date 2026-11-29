@@ -84,7 +84,8 @@ export function useUpdateYtDlp() {
   return useMutation({
     mutationFn: () => updateYtDlp(),
     onSuccess: (data) => {
-      toast.success(`yt-dlp updated to ${data.version}`)
+      if (data.warning) toast.warning(`yt-dlp updated to ${data.version}, but: ${data.warning}`)
+      else toast.success(`yt-dlp updated to ${data.version}`)
       queryClient.invalidateQueries({ queryKey: ytdlpVersionQueryKey })
     },
     onError: (err: Error) => toast.error(`Update failed: ${err.message}`),

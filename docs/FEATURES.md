@@ -1133,7 +1133,8 @@ a logging framework — console logging is unchanged and only the events below a
 - `maintenance` — Scan for Missing Files (scanned / ghosted / unreadable; refused because the media folder
   looks unavailable, or stopped by the safety guard) [info/warning], stray files deleted (count) [info],
   image backfill that finished with failures and a failed scheduled thumbnail-enhancement sweep.
-- `ytdlp` — yt-dlp updated (version before and after) [info] or the update failed [error].
+- `ytdlp` — yt-dlp updated (version before and after) [info], yt-dlp updated but the follow-up curl_cffi
+  check failed [warning], or the update failed [error].
 - `security` — password changed, two-factor enabled / disabled / recovery codes regenerated, other sessions
   signed out, a password reset or 2FA removal by an admin command, and a login lockout starting (once per
   lockout, never per failed attempt; individual failed logins are not recorded). These carry the client IP
@@ -1535,7 +1536,9 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
 - **yt-dlp** — shows the installed version and whether a newer one is available on PyPI; one-click
   update. The update keeps running if you close the tab or reload (the result lands in the system log and
   the new version shows when you come back); a second click, or a second tab, while it runs answers
-  "yt-dlp is already being updated. Try again in a moment." If an update fails and leaves yt-dlp unusable,
+  "yt-dlp is already being updated. Try again in a moment." In the Docker image the update also makes sure
+  curl_cffi (browser impersonation) is in the version range yt-dlp accepts; if only that step fails you get a
+  warning toast ("yt-dlp updated to X, but: ...") and the new yt-dlp is kept. If an update fails and leaves yt-dlp unusable,
   Packrat reinstalls it once and the error says so ("the update failed and yt-dlp was reinstalled"), or
   that it could not be repaired; if yt-dlp still works after a failed update nothing else is touched.
   Also where the cookies, proxy, rate limit and retry count are set. **Cookies file** takes the

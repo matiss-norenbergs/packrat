@@ -41,7 +41,8 @@ func GetYtDlpVersion(ytdlp *downloader.YtDlpService) gin.HandlerFunc {
 	}
 }
 
-// UpdateYtDlp upgrades yt-dlp via pip and reports the resulting version. Unlike the debounced,
+// UpdateYtDlp upgrades yt-dlp via pip and reports the resulting version (plus a "warning" when the
+// follow-up curl_cffi check failed: the update itself still succeeded, so it is a 200). Unlike the debounced,
 // log-only Jellyfin auto-refresh, this is always a direct user action (a button click), so
 // failures are surfaced straight back to the caller rather than just logged.
 //
@@ -53,7 +54,7 @@ func UpdateYtDlp(ytdlp *downloader.YtDlpService) gin.HandlerFunc {
 		// Detached for the same reason as the update: a cancelled request must not drop the event.
 		ctx := context.WithoutCancel(c.Request.Context())
 		before, _ := ytdlp.Version(ctx)
-		version, err := ytdlp.Update(ctx)
+		res, err := ytdlp.Update(ctx)
 		if errors.Is(err, downloader.ErrUpdateInProgress) {
 			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 			return
@@ -64,8 +65,14 @@ func UpdateYtDlp(ytdlp *downloader.YtDlpService) gin.HandlerFunc {
 			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 			return
 		}
+		if res.Warning != "" {
+			eventsOf(c).Record(ctx, sysevents.LevelWarning, sysevents.CategoryYtdlp, "yt-dlp updated, but curl_cffi could not be updated",
+				map[string]any{"versionBefore": before, "versionAfter": res.Version, "warning": downloader.RedactText(res.Warning)})
+			c.JSON(http.StatusOK, gin.H{"version": res.Version, "warning": res.Warning})
+			return
+		}
 		eventsOf(c).Record(ctx, sysevents.LevelInfo, sysevents.CategoryYtdlp, "yt-dlp updated",
-			map[string]any{"versionBefore": before, "versionAfter": version})
-		c.JSON(http.StatusOK, gin.H{"version": version})
+			map[string]any{"versionBefore": before, "versionAfter": res.Version})
+		c.JSON(http.StatusOK, gin.H{"version": res.Version})
 	}
 }

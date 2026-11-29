@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"os/exec"
 	"strings"
@@ -86,8 +87,20 @@ var (
 // ErrUpdateInProgress is returned by Update when another update (or repair) is still running.
 var ErrUpdateInProgress = errors.New("yt-dlp is already being updated. Try again in a moment.")
 
+// UpdateResult is what a successful Update reports.
+type UpdateResult struct {
+	// Version is the yt-dlp version after the update.
+	Version string
+	// Warning is set when yt-dlp was updated but the follow-up curl_cffi check failed (see
+	// ensureCurlCffi). It never makes the update fail: the new yt-dlp is kept.
+	Warning string
+}
+
 // Update runs `pip install --upgrade --break-system-packages yt-dlp` and, on success, returns the
-// new version by calling Version again. If pip rejects --break-system-packages (older pip that
+// new version by calling Version again. When CurlCffiSpec is set it then makes sure curl_cffi
+// still satisfies that requirement (ensureCurlCffi), because a newer yt-dlp may move the window
+// of curl_cffi versions its impersonation accepts and an old volume would otherwise keep a
+// version that silently turns impersonation off. If pip rejects --break-system-packages (older pip that
 // predates PEP 668 support), retries once without that flag — so this also works for a non-Docker
 // pip that doesn't need or recognize it. Deliberately goes through pip (the tool that actually
 // installed yt-dlp here) rather than yt-dlp's own -U/--update, which is documented as unreliable
@@ -100,26 +113,57 @@ var ErrUpdateInProgress = errors.New("yt-dlp is already being updated. Try again
 //   - Stopping (timeout) sends SIGINT first so pip can roll back, and only kills after a grace.
 //   - After a failed or timed-out update, if yt-dlp no longer runs, one bounded
 //     `pip install --force-reinstall yt-dlp` is attempted, and the error says what happened.
-func (s *YtDlpService) Update(ctx context.Context) (string, error) {
+func (s *YtDlpService) Update(ctx context.Context) (UpdateResult, error) {
 	if !s.updateMu.TryLock() {
-		return "", ErrUpdateInProgress
+		return UpdateResult{}, ErrUpdateInProgress
 	}
 	defer s.updateMu.Unlock()
 
 	base := context.WithoutCancel(ctx)
 
 	upCtx, cancel := context.WithTimeout(base, updateTimeout)
-	out, err := s.runPip(upCtx, "--upgrade")
+	out, err := s.runPip(upCtx, "yt-dlp", "--upgrade")
 	cancel()
 	if err != nil {
 		upErr := fmt.Errorf("updating yt-dlp: %w: %s", err, strings.TrimSpace(out))
 		if _, verr := s.Version(base); verr == nil {
-			return "", upErr
+			return UpdateResult{}, upErr
 		}
-		return "", s.repair(base, upErr)
+		return UpdateResult{}, s.repair(base, upErr)
 	}
 
-	return s.Version(base)
+	version, err := s.Version(base)
+	if err != nil {
+		return UpdateResult{}, err
+	}
+	return UpdateResult{Version: version, Warning: s.ensureCurlCffi(base)}, nil
+}
+
+// ensureCurlCffi runs one bounded `pip install --break-system-packages "<CurlCffiSpec>"` (no
+// --upgrade: pip leaves a version that already satisfies the requirement alone and otherwise
+// installs the newest one in range). A failure is returned as a warning text, never as an error:
+// yt-dlp itself was updated successfully and stays. "" means nothing to report (not configured,
+// or curl_cffi is fine). The update lock is held by the caller.
+func (s *YtDlpService) ensureCurlCffi(base context.Context) string {
+	if s.CurlCffiSpec == "" {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(base, updateTimeout)
+	defer cancel()
+	out, err := s.runPip(ctx, s.CurlCffiSpec)
+	if err == nil {
+		return ""
+	}
+	tail := strings.TrimSpace(out)
+	if len(tail) > 300 {
+		tail = "..." + tail[len(tail)-300:]
+	}
+	warning := fmt.Sprintf("yt-dlp was updated, but curl_cffi could not be brought to %q (browser impersonation may be unavailable): %v", s.CurlCffiSpec, err)
+	if tail != "" {
+		warning += ": " + tail
+	}
+	log.Printf("ytdlp update: %s", warning)
+	return warning
 }
 
 // repair reinstalls yt-dlp after a failed update left it unusable, and returns upErr annotated
@@ -127,7 +171,7 @@ func (s *YtDlpService) Update(ctx context.Context) (string, error) {
 func (s *YtDlpService) repair(base context.Context, upErr error) error {
 	rCtx, cancel := context.WithTimeout(base, updateTimeout)
 	defer cancel()
-	out, err := s.runPip(rCtx, "--force-reinstall")
+	out, err := s.runPip(rCtx, "yt-dlp", "--force-reinstall")
 	if err == nil {
 		_, err = s.Version(base)
 	}
@@ -137,22 +181,22 @@ func (s *YtDlpService) repair(base context.Context, upErr error) error {
 	return fmt.Errorf("%w; the update failed and yt-dlp was reinstalled", upErr)
 }
 
-// runPip runs `pip install <mode> [--break-system-packages] yt-dlp`, retrying once without the
-// flag when pip does not know it.
-func (s *YtDlpService) runPip(ctx context.Context, mode string) (string, error) {
-	out, err := s.runPipOnce(ctx, mode, true)
+// runPip runs `pip install [flags...] [--break-system-packages] <requirement>`, retrying once
+// without the break flag when pip does not know it.
+func (s *YtDlpService) runPip(ctx context.Context, requirement string, flags ...string) (string, error) {
+	out, err := s.runPipOnce(ctx, requirement, flags, true)
 	if err != nil && strings.Contains(strings.ToLower(out), "no such option") {
-		out, err = s.runPipOnce(ctx, mode, false)
+		out, err = s.runPipOnce(ctx, requirement, flags, false)
 	}
 	return out, err
 }
 
-func (s *YtDlpService) runPipOnce(ctx context.Context, mode string, breakSystemPackages bool) (string, error) {
-	args := []string{"install", mode}
+func (s *YtDlpService) runPipOnce(ctx context.Context, requirement string, flags []string, breakSystemPackages bool) (string, error) {
+	args := append([]string{"install"}, flags...)
 	if breakSystemPackages {
 		args = append(args, "--break-system-packages")
 	}
-	args = append(args, "yt-dlp")
+	args = append(args, requirement)
 
 	cmd, done := newGracefulStopCmd(ctx, updateStopGrace, s.PipPath, args...)
 	defer done()

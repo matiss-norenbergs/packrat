@@ -14,16 +14,12 @@ set -e
 # the image's Python is never touched: a normal restart needs no network.
 VENV_DIR="${VENV_DIR:-/app/data/ytdlp-venv}"
 
-# curl_cffi enables yt-dlp's browser-impersonation mode, required by some
-# extractors (e.g. Dailymotion) to get past anti-bot checks. yt-dlp's
-# impersonation module (yt_dlp/networking/_curlcffi.py) accepts only a window
-# of curl_cffi versions and silently reports every impersonate target as
-# unavailable (no error) outside
-# it. The window is the check in that file: `curl_cffi == 0.5.10 or
-# 0.10 <= version < 0.18`. Checked 2026-11-29 against yt-dlp 2026.11.23 with
-# `yt-dlp --list-impersonate-targets` on curl_cffi 0.9.0 (unavailable), 0.10.0,
-# 0.15.0, 0.16.3 and 0.17.0 (all list targets). Re-check when bumping yt-dlp.
-CURL_CFFI_SPEC="curl_cffi>=0.10,<0.18"
+# curl_cffi enables yt-dlp's browser-impersonation mode (see the Dockerfile
+# for why and for the accepted version window). The requirement is defined once,
+# as YTDLP_CURL_CFFI_SPEC in the Dockerfile; the server's "Update yt-dlp" reads
+# the same variable, so the two cannot drift. Unset (not the image's own
+# entrypoint environment), the curl_cffi step is skipped.
+CURL_CFFI_SPEC="${YTDLP_CURL_CFFI_SPEC:-}"
 
 log() { echo "entrypoint: $*"; }
 
@@ -71,7 +67,7 @@ venv_check() {
 install_venv() {
     python3 -m venv "$1" &&
         "$1/bin/pip" install --no-cache-dir --upgrade pip yt-dlp &&
-        "$1/bin/pip" install --no-cache-dir "$CURL_CFFI_SPEC" &&
+        { [ -z "$CURL_CFFI_SPEC" ] || "$1/bin/pip" install --no-cache-dir "$CURL_CFFI_SPEC"; } &&
         "$1/bin/yt-dlp" --version >/dev/null
 }
 

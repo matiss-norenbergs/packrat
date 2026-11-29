@@ -53,3 +53,22 @@ func TestParseTrustedProxies(t *testing.T) {
 		}
 	}
 }
+
+func TestLoad_YtDlpCurlCffiSpec(t *testing.T) {
+	t.Setenv("MEDIA_ROOT", t.TempDir())
+	t.Setenv("IMAGES_ROOT", t.TempDir())
+	t.Setenv("BACKUPS_ROOT", t.TempDir())
+	t.Setenv("DB_PATH", t.TempDir()+"/db/packrat.db")
+
+	// Unset (native installs): empty, so "Update yt-dlp" leaves curl_cffi alone.
+	t.Setenv("YTDLP_CURL_CFFI_SPEC", "")
+	cfg, err := Load()
+	if err != nil || cfg.YtDlpCurlCffiSpec != "" {
+		t.Fatalf("default must be empty: %q %v", cfg.YtDlpCurlCffiSpec, err)
+	}
+	t.Setenv("YTDLP_CURL_CFFI_SPEC", " curl_cffi>=0.10,<0.18 ")
+	cfg, err = Load()
+	if err != nil || cfg.YtDlpCurlCffiSpec != "curl_cffi>=0.10,<0.18" {
+		t.Fatalf("got %q, %v", cfg.YtDlpCurlCffiSpec, err)
+	}
+}

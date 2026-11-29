@@ -32,6 +32,10 @@ type Config struct {
 	FFmpegPath              string
 	FFProbePath             string
 	PipPath                 string
+	// YtDlpCurlCffiSpec is YTDLP_CURL_CFFI_SPEC: the pip requirement curl_cffi must satisfy for
+	// yt-dlp's impersonation (set by the Docker image, shared with entrypoint.sh). Empty (default,
+	// native installs) means "Update yt-dlp" leaves curl_cffi alone.
+	YtDlpCurlCffiSpec string
 	// HostActions are the sidebar Actions menu entries, from PACKRAT_ACTION_<N>_* env vars.
 	HostActions []hostactions.Action
 	// CORSAllowedOrigins is CORS_ALLOWED_ORIGINS (comma-separated): origins besides the server's
@@ -63,6 +67,7 @@ func Load() (Config, error) {
 		FFmpegPath:              getEnv("FFMPEG_PATH", "ffmpeg"),
 		FFProbePath:             getEnv("FFPROBE_PATH", "ffprobe"),
 		PipPath:                 getEnv("PIP_PATH", "pip"),
+		YtDlpCurlCffiSpec:       strings.TrimSpace(os.Getenv("YTDLP_CURL_CFFI_SPEC")),
 	}
 
 	if raw := os.Getenv("MAX_CONCURRENT_DOWNLOADS"); raw != "" {

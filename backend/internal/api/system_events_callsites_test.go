@@ -4,8 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -320,6 +324,41 @@ func TestYtdlpUpdateFailureIsRecordedAsErrorWithoutURLs(t *testing.T) {
 	}
 	evs := storedEvents(t, e.events)
 	if len(evs) != 1 || evs[0].Level != "error" || evs[0].Category != "ytdlp" || evs[0].Message != "yt-dlp update failed" {
+		t.Fatalf("%+v", evs)
+	}
+	assertNoneOf(t, evs, "http://", "https://")
+}
+
+// The update succeeded but the curl_cffi follow-up failed: 200 with a warning, a warning-level
+// event, and the new version reported.
+func TestYtdlpUpdateCurlCffiFailureIsA200WithAWarning(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell-script fakes need a POSIX shell")
+	}
+	dir := t.TempDir()
+	must := func(err error) {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(os.WriteFile(filepath.Join(dir, "version"), []byte("1.0"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "yt-dlp"), []byte(fmt.Sprintf("#!/bin/sh\ncat %q/version\n", dir)), 0o755))
+	must(os.WriteFile(filepath.Join(dir, "pip"), []byte(fmt.Sprintf(`#!/bin/sh
+case "$*" in
+*curl_cffi*) echo "ERROR: could not fetch https://pypi.org/simple/curl-cffi/"; exit 1 ;;
+esac
+echo 2.0 > %q/version
+`, dir)), 0o755))
+	e := newAtomicEnv(t)
+	svc := downloader.NewYtDlpService(filepath.Join(dir, "yt-dlp"), "", filepath.Join(dir, "pip"), e.settings, 1)
+	svc.CurlCffiSpec = "curl_cffi>=0.10,<0.18"
+	e.router.POST("/ytdlp/update", UpdateYtDlp(svc))
+	w := e.do(http.MethodPost, "/ytdlp/update", map[string]any{})
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"version":"2.0"`) || !strings.Contains(w.Body.String(), `"warning":"yt-dlp was updated, but curl_cffi`) {
+		t.Fatalf("status %d %s", w.Code, w.Body)
+	}
+	evs := storedEvents(t, e.events)
+	if len(evs) != 1 || evs[0].Level != "warning" || evs[0].Category != "ytdlp" || !strings.Contains(evs[0].Message, "curl_cffi") {
 		t.Fatalf("%+v", evs)
 	}
 	assertNoneOf(t, evs, "http://", "https://")
