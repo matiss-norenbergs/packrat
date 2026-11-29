@@ -35,6 +35,12 @@ type YtDlpService struct {
 	// behaves exactly as if no cookies file were ever configured.
 	CookiesFilePath string
 
+	// CurlCffiSpec is the pip requirement curl_cffi must satisfy for yt-dlp's browser
+	// impersonation to work (YTDLP_CURL_CFFI_SPEC, set in the Docker image and shared with
+	// entrypoint.sh, e.g. "curl_cffi>=0.10,<0.18"). Update re-checks it after upgrading yt-dlp.
+	// Left "" (native installs) Update behaves exactly as if curl_cffi did not exist.
+	CurlCffiSpec string
+
 	transcodes *transcodeLimiter
 
 	// updateMu is held (via TryLock) for the whole of Update, repair included.

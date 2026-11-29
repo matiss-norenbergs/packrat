@@ -43,7 +43,16 @@ RUN mkdir -p /app/data/db /app/data/media /app/data/ytdlp-venv \
 
 USER packrat
 
-ENV PORT=50505 \
+# YTDLP_CURL_CFFI_SPEC: curl_cffi enables yt-dlp's browser-impersonation mode, required by some
+# extractors (e.g. Dailymotion) to get past anti-bot checks. yt-dlp's impersonation module
+# (yt_dlp/networking/_curlcffi.py) accepts only a window of curl_cffi versions and silently
+# reports every impersonate target as unavailable (no error) outside it. The window is the check
+# in that file: `curl_cffi == 0.5.10 or 0.10 <= version < 0.18`. Checked 2026-11-29 against
+# yt-dlp 2026.11.23 with `yt-dlp --list-impersonate-targets` on curl_cffi 0.9.0 (unavailable),
+# 0.10.0, 0.15.0, 0.16.3 and 0.17.0 (all list targets). Re-check when bumping yt-dlp. This is
+# the single definition: entrypoint.sh installs it when it (re)builds the venv, and the server's
+# "Update yt-dlp" re-applies it after upgrading yt-dlp (backend/internal/downloader/version.go).
+ENV PORT=50505     YTDLP_CURL_CFFI_SPEC="curl_cffi>=0.10,<0.18" \
     DB_PATH=/app/data/db/packrat.db \
     MEDIA_ROOT=/app/data/media \
     MAX_CONCURRENT_DOWNLOADS=2 \

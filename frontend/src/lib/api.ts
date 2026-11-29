@@ -971,8 +971,9 @@ export function fetchYtDlpVersion(): Promise<YtDlpVersionInfo> {
   return request<YtDlpVersionInfo>("/ytdlp/version")
 }
 
-export function updateYtDlp(): Promise<{ version: string }> {
-  return request<{ version: string }>("/ytdlp/update", { method: "POST" })
+/** `warning` is set when yt-dlp was updated but the follow-up curl_cffi check failed (the update still succeeded). */
+export function updateYtDlp(): Promise<{ version: string; warning?: string }> {
+  return request<{ version: string; warning?: string }>("/ytdlp/update", { method: "POST" })
 }
 
 export function fetchImageBackfillStatus(): Promise<ImageBackfillStatus> {

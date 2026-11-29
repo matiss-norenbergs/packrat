@@ -39,8 +39,10 @@ old_venv() {
 }
 
 # run_guard DIR IMAGE_PYVER PIP_FAIL: run ensure_venv, output in $OUT, status in $RC.
+# $SPEC is the YTDLP_CURL_CFFI_SPEC the image would provide (empty = unset).
+SPEC="curl_cffi>=0.10,<0.18"
 run_guard() {
-    OUT="$(PATH="$ROOT/stubs:$PATH" FAKE_PYVER="$2" FAKE_PIP_FAIL="$3" \
+    OUT="$(PATH="$ROOT/stubs:$PATH" FAKE_PYVER="$2" FAKE_PIP_FAIL="$3" YTDLP_CURL_CFFI_SPEC="$SPEC" \
         ENTRYPOINT_LIB=1 VENV_DIR="$1" sh -c ". '$HERE/entrypoint.sh'; ensure_venv" 2>&1)"
     RC=$?
 }
@@ -52,6 +54,7 @@ check() { # check NAME CONDITION...
 has_out() { printf '%s\n' "$OUT" | grep -q "$1"; }
 no_file() { [ ! -e "$1" ]; }
 is_file() { [ -e "$1" ]; }
+no_curl() { ! grep -q curl_cffi "$1"; }
 cfg_is() { grep -q "^version = $2" "$1/pyvenv.cfg"; }
 
 echo "# no venv (first install)"
@@ -114,6 +117,20 @@ run_guard "$V" 3.14 0
 check "exit 0" [ "$RC" = 0 ]
 check "rebuilt" cfg_is "$V" 3.14
 check "no .old left" no_file "$V/.old"
+
+echo "# curl_cffi requirement comes from YTDLP_CURL_CFFI_SPEC"
+V="$ROOT/t8"; mkdir -p "$V"
+run_guard "$V" 3.14 0
+check "exit 0" [ "$RC" = 0 ]
+check "curl_cffi installed with the shared spec" grep -qFx -- "install --no-cache-dir $SPEC" "$V/pip.log"
+check "yt-dlp installed first" grep -q -- "--upgrade pip yt-dlp" "$V/pip.log"
+
+echo "# no YTDLP_CURL_CFFI_SPEC: curl_cffi step skipped, rebuild still works"
+V="$ROOT/t9"; mkdir -p "$V"
+SPEC="" run_guard "$V" 3.14 0
+check "exit 0" [ "$RC" = 0 ]
+check "yt-dlp present" is_file "$V/bin/yt-dlp"
+check "no curl_cffi install" no_curl "$V/pip.log"
 
 echo
 if [ "$FAILS" = 0 ]; then echo "all passed"; else echo "$FAILS failed"; exit 1; fi

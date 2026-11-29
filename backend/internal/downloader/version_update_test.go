@@ -96,7 +96,7 @@ func TestUpdateSecondConcurrentCallIsRejectedAndFirstCompletes(t *testing.T) {
 	first := make(chan updateResult, 1)
 	go func() {
 		v, err := f.svc.Update(context.Background())
-		first <- updateResult{v, err}
+		first <- updateResult{v.Version, err}
 	}()
 	f.waitFor(t, "started")
 
@@ -122,7 +122,7 @@ func TestUpdateKeepsRunningWhenRequestContextIsCancelled(t *testing.T) {
 	done := make(chan updateResult, 1)
 	go func() {
 		v, err := f.svc.Update(ctx)
-		done <- updateResult{v, err}
+		done <- updateResult{v.Version, err}
 	}()
 	f.waitFor(t, "started")
 	cancel() // the tab was closed while pip is installing
@@ -234,10 +234,143 @@ func TestUpdateRetriesWithoutBreakSystemPackages(t *testing.T) {
 esac
 echo 2.0 > "$D/version"`)
 	v, err := f.svc.Update(context.Background())
-	if err != nil || v != "2.0" {
-		t.Fatalf("update = %q, %v", v, err)
+	if err != nil || v.Version != "2.0" {
+		t.Fatalf("update = %q, %v", v.Version, err)
 	}
 	if n := len(f.calls()); n != 2 {
 		t.Fatalf("calls = %v", f.calls())
+	}
+}
+
+// ---- curl_cffi re-check after a successful upgrade ----
+
+const testCurlSpec = "curl_cffi>=0.10,<0.18"
+
+// curlPip is a fake pip that upgrades yt-dlp to 2.0 and handles a curl_cffi install with curlBody.
+func curlPip(curlBody string) string {
+	return `case "$*" in
+*curl_cffi*) ` + curlBody + ` ;;
+*) echo 2.0 > "$D/version" ;;
+esac`
+}
+
+func TestUpdateInstallsCurlCffiSpecAfterSuccessfulUpgrade(t *testing.T) {
+	f := newUpdateFixture(t, "1.0", curlPip(`echo "Requirement already satisfied"`))
+	f.svc.CurlCffiSpec = testCurlSpec
+	res, err := f.svc.Update(context.Background())
+	if err != nil || res.Version != "2.0" || res.Warning != "" {
+		t.Fatalf("update = %+v, %v", res, err)
+	}
+	calls := f.calls()
+	if len(calls) != 2 {
+		t.Fatalf("calls = %v, want the upgrade then one curl_cffi install", calls)
+	}
+	if !strings.Contains(calls[0], "--upgrade") || !strings.HasSuffix(calls[0], "yt-dlp") {
+		t.Errorf("first call = %q, want the yt-dlp upgrade", calls[0])
+	}
+	// No --upgrade: pip leaves an in-range curl_cffi alone and only replaces one outside the window.
+	if calls[1] != "install --break-system-packages "+testCurlSpec {
+		t.Errorf("second call = %q", calls[1])
+	}
+}
+
+func TestUpdateWithoutCurlCffiSpecRunsOnlyTheUpgrade(t *testing.T) {
+	f := newUpdateFixture(t, "1.0", curlPip(`exit 1`))
+	res, err := f.svc.Update(context.Background())
+	if err != nil || res.Version != "2.0" || res.Warning != "" {
+		t.Fatalf("update = %+v, %v", res, err)
+	}
+	if n := len(f.calls()); n != 1 {
+		t.Fatalf("calls = %v, want only the upgrade (native installs keep today's behavior)", f.calls())
+	}
+}
+
+// A curl_cffi failure must not fail (or repair, or roll back) a successful yt-dlp update.
+func TestUpdateCurlCffiFailureIsAWarningAndKeepsTheNewYtDlp(t *testing.T) {
+	f := newUpdateFixture(t, "1.0", curlPip(`echo "ERROR: no matching distribution"; exit 1`))
+	f.svc.CurlCffiSpec = testCurlSpec
+	res, err := f.svc.Update(context.Background())
+	if err != nil {
+		t.Fatalf("update err = %v, want nil: the yt-dlp update succeeded", err)
+	}
+	if res.Version != "2.0" {
+		t.Errorf("version = %q, want the new yt-dlp kept", res.Version)
+	}
+	if !strings.Contains(res.Warning, testCurlSpec) || !strings.Contains(res.Warning, "no matching distribution") {
+		t.Errorf("warning = %q", res.Warning)
+	}
+	for _, c := range f.calls() {
+		if strings.Contains(c, "--force-reinstall") {
+			t.Errorf("a repair ran: %v", f.calls())
+		}
+	}
+	if len(f.calls()) != 2 {
+		t.Errorf("calls = %v", f.calls())
+	}
+}
+
+// A failed yt-dlp upgrade never reaches the curl_cffi step.
+func TestUpdateUpgradeFailureSkipsCurlCffi(t *testing.T) {
+	f := newUpdateFixture(t, "1.0", `echo "network down"; exit 1`)
+	f.svc.CurlCffiSpec = testCurlSpec
+	if _, err := f.svc.Update(context.Background()); err == nil {
+		t.Fatal("want the upgrade error")
+	}
+	if len(f.calls()) != 1 {
+		t.Fatalf("calls = %v", f.calls())
+	}
+}
+
+// Old pip without --break-system-packages: both commands retry without it.
+func TestUpdateCurlCffiStepRetriesWithoutBreakSystemPackages(t *testing.T) {
+	f := newUpdateFixture(t, "1.0", `case "$*" in
+*--break-system-packages*) echo "no such option: --break-system-packages"; exit 2 ;;
+esac
+case "$*" in
+*curl_cffi*) ;;
+*) echo 2.0 > "$D/version" ;;
+esac`)
+	f.svc.CurlCffiSpec = testCurlSpec
+	res, err := f.svc.Update(context.Background())
+	if err != nil || res.Version != "2.0" || res.Warning != "" {
+		t.Fatalf("update = %+v, %v", res, err)
+	}
+	calls := f.calls()
+	if len(calls) != 4 || strings.Contains(calls[3], "--break-system-packages") || calls[3] != "install "+testCurlSpec ||
+		!strings.Contains(calls[2], "--break-system-packages") {
+		t.Fatalf("calls = %v, want each command tried with the flag, then without", calls)
+	}
+}
+
+// The lock covers the curl_cffi step too: a second update during it is still rejected.
+func TestUpdateLockIsHeldDuringTheCurlCffiStep(t *testing.T) {
+	f := newUpdateFixture(t, "1.0", curlPip(`touch "$D/curl-started"; sleep 1`))
+	f.svc.CurlCffiSpec = testCurlSpec
+	first := make(chan updateResult, 1)
+	go func() {
+		v, err := f.svc.Update(context.Background())
+		first <- updateResult{v.Version, err}
+	}()
+	f.waitFor(t, "curl-started")
+	if _, err := f.svc.Update(context.Background()); !errors.Is(err, ErrUpdateInProgress) {
+		t.Fatalf("second update during the curl_cffi step: err = %v, want ErrUpdateInProgress", err)
+	}
+	if r := <-first; r.err != nil || r.version != "2.0" {
+		t.Fatalf("first update = %q, %v", r.version, r.err)
+	}
+}
+
+// The curl_cffi pip run is bounded like the upgrade and stopped with SIGINT first.
+func TestUpdateCurlCffiTimeoutIsAWarning(t *testing.T) {
+	setUpdateTimings(t, 400*time.Millisecond, 5*time.Second)
+	f := newUpdateFixture(t, "1.0", curlPip(`trap 'touch "$D/curl-interrupted"; exit 1' INT
+while true; do sleep 0.1; done`))
+	f.svc.CurlCffiSpec = testCurlSpec
+	res, err := f.svc.Update(context.Background())
+	if err != nil || res.Version != "2.0" || res.Warning == "" {
+		t.Fatalf("update = %+v, %v; want success with a warning", res, err)
+	}
+	if !f.exists("curl-interrupted") {
+		t.Error("the curl_cffi pip was not interrupted with SIGINT")
 	}
 }
