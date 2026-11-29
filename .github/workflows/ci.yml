@@ -179,4 +179,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # The image build below never runs entrypoint.sh; this does (stubbed python/pip, no network).
+      - run: sh docker/entrypoint.test.sh
+
       - run: docker build -f docker/Dockerfile -t packrat:ci .

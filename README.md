@@ -56,6 +56,11 @@ docker compose -f docker/docker-compose.yml up --build
 
 The app listens on `http://localhost:50505`.
 
+The image is based on `python:3.14-alpine`. yt-dlp lives in a venv on the data volume
+(`/app/data/ytdlp-venv`); when an image upgrade changes the Python version, the entrypoint rebuilds that venv
+on the next start (needs network once, installs the latest yt-dlp) and logs an `entrypoint:` line saying why.
+An up-to-date venv is never touched.
+
 ### Configuration
 
 Environment variables (set them in `.env` natively, or under `environment:` in

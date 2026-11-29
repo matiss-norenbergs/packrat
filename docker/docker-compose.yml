@@ -34,7 +34,8 @@ services:
       # yt-dlp lives in a venv here rather than baked into the image, so
       # clicking "Update yt-dlp" in Settings (or a fresh install on first
       # run) survives container recreation instead of reverting to whatever
-      # version the image was built with.
+      # version the image was built with. The entrypoint rebuilds it when an
+      # image upgrade changes the Python version (needs network once).
       - ./data/ytdlp-venv:/app/data/ytdlp-venv
     # Uncomment if your Jellyfin URL uses a bare LAN hostname (e.g. "mnx")
     # that isn't resolvable from inside the container — Docker's default
