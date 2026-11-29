@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-11-29
+- **oxlint is no longer pinned (contributors)** — oxlint 1.95 is back on a caret range and Dependabot may update it again. The 21 warnings the newer version reported on top of the old ones are fixed in the code, not suppressed: dialogs and pages that reset state in an effect now derive it during render or seed it only when they open (`useSeedOnOpen`), the Compare list's media registry is state instead of a ref read during render, and the lint ratchet drops from 76 to 65. No app behavior changed; new tests pin the reset-on-open, refetch-while-open and reopen behavior of the touched dialogs and pages.
+
 ## 2026-11-28
 - **Browsers cache Packrat's generated images for a year** — thumbnails, collection covers and artist images (the uuid-named WebP tiers under `/local-images`, and `/api/image` resizes of them) are sent `private, max-age=31536000, immutable`, so a page with hundreds of images no longer sends a conditional request per image on every load. Replacing an image changes its URL, so the new one shows at once; images that are overwritten in place (the sidecar thumbnail, frame-match snapshots) and every error response still revalidate. New setting Settings → General → **Cache images aggressively** (on by default; off restores `no-cache` everywhere, though browsers keep what they already cached until it expires). The value is held in memory (no database read per image).
 - **CI compiles and tests the desktop shell on Windows (contributors)** — the `desktop` job only runs on Ubuntu, so the `#[cfg(windows)]` code (taskbar icon, autostart, AppUserModelID) was never built before a release. A new `desktop-windows` job in `ci.yml` runs `cargo clippy --all-targets -D warnings` and `cargo test` on `windows-latest` for every PR. No app behavior changed.
