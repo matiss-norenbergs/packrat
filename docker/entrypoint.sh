@@ -18,9 +18,12 @@ VENV_DIR="${VENV_DIR:-/app/data/ytdlp-venv}"
 # extractors (e.g. Dailymotion) to get past anti-bot checks. yt-dlp's
 # impersonation module (yt_dlp/networking/_curlcffi.py) accepts only a window
 # of curl_cffi versions and silently reports every impersonate target as
-# unavailable (no error) outside it. Range checked against yt-dlp 2026.11.23
-# on 2026-11-29: curl_cffi 0.10.x-0.15.x.
-CURL_CFFI_SPEC="curl_cffi<0.16,>=0.10"
+# unavailable (no error) outside
+# it. The window is the check in that file: `curl_cffi == 0.5.10 or
+# 0.10 <= version < 0.18`. Checked 2026-11-29 against yt-dlp 2026.11.23 with
+# `yt-dlp --list-impersonate-targets` on curl_cffi 0.9.0 (unavailable), 0.10.0,
+# 0.15.0, 0.16.3 and 0.17.0 (all list targets). Re-check when bumping yt-dlp.
+CURL_CFFI_SPEC="curl_cffi>=0.10,<0.18"
 
 log() { echo "entrypoint: $*"; }
 
