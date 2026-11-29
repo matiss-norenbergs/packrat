@@ -94,10 +94,6 @@ in-place files (below) were **not built**:
   includes mtime and size, so a version in the URL would be safe.
 - **Sidecar fallback** — `/media-files/<name>.jpg` shown for an item without tiers (a ghost with a failed
   thumbnail fetch, or a library not yet backfilled); one image per such item.
-- **Thumbnail gallery dialog** — 14 of 14 images revalidate on every open. The files are uuid-named and never
-  rewritten (`thumbnail-gallery/<id>/<uuid>.<ext>`), and so are the AI-enhancement backups
-  (`library/<id>/original/<uuid>.jpg`), so both could join the tier rule (and `/api/image` resizes of them)
-  with a one-line regex change. Not done: they are not generated derivatives, and the dialog is opened rarely.
 - **Frame-match snapshots** — `frame-match/<queueId>/{found,reference}.jpg`, fixed names written when a queue
   row completes; stay `no-cache`.
 

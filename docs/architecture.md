@@ -105,18 +105,26 @@ be cached for a long time:
 | Route | Header |
 |---|---|
 | `/assets/*` (Vite, content-hashed) | `public, max-age=31536000, immutable` |
-| `/local-images/<kind>/<id>/<tier>/<uuid>.webp` (derivative tiers), on `200`/`206`/`304` | `private, max-age=31536000, immutable` while `image_cache_long` is on |
-| `/api/image?root=images&path=<a derivative tier>`, on `200`/`304` | same |
+| `/local-images/<kind>/<id>/<tier>/<uuid>.webp` (derivative tiers), `thumbnail-gallery/<id>/<uuid>.{jpg,png,webp,gif}` (gallery files), `library/<id>/original/<uuid>.jpg` (AI-enhancement backups), on `200`/`206`/`304` | `private, max-age=31536000, immutable` while `image_cache_long` is on |
+| `/api/image?root=images&path=<one of those>`, on `200`/`304` | same |
 | every other `/local-images` and `/media-files` path, `/api/image` of any other source, any error | `no-cache` (revalidates via `Last-Modified` / ETag) |
 | `/api/downloads/preview-image` (remote thumbnail proxy) | `private, max-age=3600` |
 
-**Why the tiers are safe.** `imageproc.GenerateTiers*` writes `<imagesRoot>/<kind>/<entityID>/<tier>/<uuid>.webp`
+**Why these files are safe.** `imageproc.GenerateTiers*` writes `<imagesRoot>/<kind>/<entityID>/<tier>/<uuid>.webp`
 with a fresh uuid on every generation, and `thumbwrite.Replace` writes the new tiers before deleting
 the old ones, so the content at a tier path never changes; replacing an image changes the URL stored in
-the library/collection/artist row, and the API hands the browser the new one. `LongCacheDerivatives`
-(`api/image_cache.go`) matches the path with a strict regex (known kind, numeric id, tier name valid
-for that kind, canonical lower-case uuid, `.webp`), so a near-miss — `..`, another extension, an upper-case uuid —
-keeps `no-cache`. `private` because the bytes sit behind the session; a shared cache must not store them.
+the library/collection/artist row, and the API hands the browser the new one. The same holds for the other two
+kinds: a gallery file (`SaveLibraryThumbnailToGallery`) and an enhancement backup
+(`thumbnailenhance.backupOriginalIfAbsent`) are each created once under a fresh `uuid.NewString()` name and
+afterwards only deleted (gallery delete, revert, delete-original, library/file delete, stray-file cleanup);
+nothing renames, copies over or rewrites a file at an existing name, the repositories have no "update path"
+call, and backups/restores do not carry the images folder. A new save, apply or re-enhance therefore always
+produces a new URL. `LongCacheImmutableImages` (`api/image_cache.go`) matches the path with a strict regex per
+kind (known directory layout, numeric id, canonical lower-case uuid, and exactly the extensions that kind
+writes: tiers `.webp`; gallery `.jpg`/`.png`/`.webp`/`.gif`, sniffed from the bytes; backups `.jpg`), so a
+near-miss — `..`, a nested extra directory, another extension, an upper-case uuid, a non-uuid name —
+keeps `no-cache`. (`/api/image` only resizes `.jpg`/`.jpeg`/`.png`/`.webp`, so a gallery `.gif` is served
+only through `/local-images`.) `private` because the bytes sit behind the session; a shared cache must not store them.
 The header is set when the status becomes known (a small `gin.ResponseWriter` wrapper), not before:
 `http.FileServer` flushes the headers inside the handler, and a header set before it would also mark `404`s.
 
@@ -128,9 +136,9 @@ so a year-long cache would show the old image after a replace:
 - `frame-match/<queueId>/{found,reference}.jpg` (fixed names, written when a queue row completes);
 - imported/downloaded media files under `MEDIA_ROOT` in general (a redownload overwrites).
 
-The uuid-named files that are not tiers — gallery images (`thumbnail-gallery/<id>/<uuid>.<ext>`) and the
-enhancement backup (`library/<id>/original/<uuid>.jpg`) — are never rewritten either, but they are not
-generated derivatives and keep `no-cache` for now (`docs/TODO.md`). Artist images are tiers
+Gallery images (`thumbnail-gallery/<id>/<uuid>.<ext>`) and the enhancement backup
+(`library/<id>/original/<uuid>.jpg`) are uuid-named and never rewritten, so they are in the cached set above
+(files from before uuid naming, if any, do not match the pattern and keep `no-cache`). Artist images are tiers
 (`artists/<id>/image/<uuid>.webp`). There is no `collections/<id>/cover.jpg`: collection covers are tiers too.
 
 **The setting.** `image_cache_long` ("Cache images aggressively" in Settings → General, default on) lives in

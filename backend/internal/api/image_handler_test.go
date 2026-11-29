@@ -224,7 +224,7 @@ func TestImageHandlerCacheAndRevalidation(t *testing.T) {
 	}
 }
 
-// Resizes of derivative tier files (root=images) are immutable when the
+// Resizes of immutable images (tiers, gallery files, backups; root=images) are immutable when the
 // setting is on; every other source, errors and the off state revalidate.
 func TestImageHandlerCachePolicy(t *testing.T) {
 	env := newImageTestEnv(t)
@@ -232,6 +232,10 @@ func TestImageHandlerCachePolicy(t *testing.T) {
 	writeJPEG(t, filepath.Join(env.images, filepath.FromSlash(tier)), 400, 300) // content type is irrelevant to the source
 	writeJPEG(t, filepath.Join(env.images, "library", "1", "thumb.jpg"), 400, 300)
 	writeJPEG(t, filepath.Join(env.media, "m.jpg"), 400, 300)
+	gallery := "thumbnail-gallery/1/" + testUUID + ".jpg"
+	backup := "library/1/original/" + testUUID + ".jpg"
+	writeJPEG(t, filepath.Join(env.images, filepath.FromSlash(gallery)), 400, 300)
+	writeJPEG(t, filepath.Join(env.images, filepath.FromSlash(backup)), 400, 300)
 
 	cc := func(w *httptest.ResponseRecorder) string { return w.Header().Get("Cache-Control") }
 	w := env.get("root=images&path=" + tier + "&w=320")
@@ -240,6 +244,28 @@ func TestImageHandlerCachePolicy(t *testing.T) {
 	}
 	if w2 := env.get("root=images&path="+tier+"&w=320", "If-None-Match", w.Header().Get("ETag")); w2.Code != 304 || cc(w2) != immutableC {
 		t.Errorf("tier 304: status %d, Cache-Control %q", w2.Code, cc(w2))
+	}
+	for _, p := range []string{gallery, backup} {
+		w := env.get("root=images&path=" + p + "&w=320")
+		if w.Code != 200 || cc(w) != immutableC {
+			t.Errorf("%s: status %d, Cache-Control %q", p, w.Code, cc(w))
+		}
+		if w2 := env.get("root=images&path="+p+"&w=320", "If-None-Match", w.Header().Get("ETag")); w2.Code != 304 || cc(w2) != immutableC {
+			t.Errorf("%s 304: status %d, Cache-Control %q", p, w2.Code, cc(w2))
+		}
+	}
+	// The same gallery shape under root=media is not an images-root file: revalidates.
+	writeJPEG(t, filepath.Join(env.media, filepath.FromSlash(gallery)), 400, 300)
+	if w := env.get("root=media&path=" + gallery + "&w=320"); w.Code != 200 || cc(w) != "no-cache" {
+		t.Errorf("media root gallery shape: status %d, Cache-Control %q", w.Code, cc(w))
+	}
+	// Near-misses of the gallery/backup shapes revalidate.
+	writeJPEG(t, filepath.Join(env.images, "thumbnail-gallery", "1", "g.jpg"), 400, 300)
+	writeJPEG(t, filepath.Join(env.images, "library", "1", "original", testUUID+".png"), 400, 300)
+	for _, p := range []string{"thumbnail-gallery/1/g.jpg", "library/1/original/" + testUUID + ".png"} {
+		if w := env.get("root=images&path=" + p + "&w=320"); w.Code != 200 || cc(w) != "no-cache" {
+			t.Errorf("%s: status %d, Cache-Control %q", p, w.Code, cc(w))
+		}
 	}
 	for _, q := range []string{
 		"root=images&path=library/1/thumb.jpg&w=320", // in-place file
@@ -258,6 +284,9 @@ func TestImageHandlerCachePolicy(t *testing.T) {
 		t.Errorf("bad width: status %d, Cache-Control %q", w.Code, cc(w))
 	}
 	env.policy.Set(false)
+	if w := env.get("root=images&path=" + gallery + "&w=320"); w.Code != 200 || cc(w) != "no-cache" {
+		t.Errorf("setting off (gallery): status %d, Cache-Control %q", w.Code, cc(w))
+	}
 	if w := env.get("root=images&path=" + tier + "&w=320"); w.Code != 200 || cc(w) != "no-cache" {
 		t.Errorf("setting off: status %d, Cache-Control %q", w.Code, cc(w))
 	}
