@@ -100,7 +100,9 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    /* Secondary text. Light mode is 0.545 (stock shadcn 0.556 is 4.34:1 on --muted/--secondary/--accent/--sidebar-accent,
+       0.97); the smallest step that keeps neutral gray at >= 4.5:1 on every surface (contrast.test.ts). */
+    --muted-foreground: oklch(0.545 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);

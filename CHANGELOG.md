@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-11-29
+- **Secondary (muted) text is a little darker in light mode** — `text-muted-foreground` (captions, hints, placeholders, table sub-lines) was 4.34:1 on the muted, secondary and accent fills (chips, hovered/selected rows, menu focus), short of the 4.5:1 text target; the light-mode value goes from 0.556 to 0.545 (still neutral gray), now 4.5:1 or better on every surface. Dark mode was already at 5.8:1 or better and is unchanged. `contrast.test.ts` asserts the token on every surface it is used on, for every accent. Also corrects the note in `docs/architecture.md` that said dark mode had the same 4.34:1.
+
 ## 2026-11-28
 - **Browsers cache Packrat's generated images for a year** — thumbnails, collection covers and artist images (the uuid-named WebP tiers under `/local-images`, and `/api/image` resizes of them) are sent `private, max-age=31536000, immutable`, so a page with hundreds of images no longer sends a conditional request per image on every load. Replacing an image changes its URL, so the new one shows at once; images that are overwritten in place (the sidecar thumbnail, frame-match snapshots) and every error response still revalidate. New setting Settings → General → **Cache images aggressively** (on by default; off restores `no-cache` everywhere, though browsers keep what they already cached until it expires). The value is held in memory (no database read per image).
 - **CI compiles and tests the desktop shell on Windows (contributors)** — the `desktop` job only runs on Ubuntu, so the `#[cfg(windows)]` code (taskbar icon, autostart, AppUserModelID) was never built before a release. A new `desktop-windows` job in `ci.yml` runs `cargo clippy --all-targets -D warnings` and `cargo test` on `windows-latest` for every PR. No app behavior changed.
