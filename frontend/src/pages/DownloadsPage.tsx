@@ -77,15 +77,15 @@ export function DownloadsPage() {
   // The live poll can shrink the list out from under the current page
   // number (a download finishes and rolls off, etc.) — snap back instead of
   // showing an empty page.
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages)
-  }, [page, totalPages])
+  if (page > totalPages) setPage(totalPages)
 
   // A search that shrinks the result set out from under the current page
   // number would otherwise show an empty page instead of snapping back.
-  useEffect(() => {
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
     setPage(1)
-  }, [search])
+  }
 
   useEffect(() => {
     if (!isDragging) return

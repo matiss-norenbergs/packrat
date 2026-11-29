@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useSeedOnOpen } from "@/hooks/useSeedOnOpen"
 import { Copy, Download, ShieldCheck } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
@@ -139,13 +140,15 @@ function EnableDialog({ open, onClose }: { open: boolean; onClose: () => void })
   const [codes, setCodes] = useState<string[]>([])
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
+  useSeedOnOpen(open, undefined, () => {
     setStep(1)
     setPassword("")
     setCode("")
     setCodes([])
     setSaved(false)
+  })
+  useEffect(() => {
+    if (!open) return
     setup.mutate(undefined, { onError: (err) => toast.error(err.message) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per opening; the mutation object is new every render
   }, [open])
@@ -261,13 +264,11 @@ function DisableDialog({ open, onClose }: { open: boolean; onClose: () => void }
   const [code, setCode] = useState("")
   const [useRecovery, setUseRecovery] = useState(false)
 
-  useEffect(() => {
-    if (open) {
-      setPassword("")
-      setCode("")
-      setUseRecovery(false)
-    }
-  }, [open])
+  useSeedOnOpen(open, undefined, () => {
+    setPassword("")
+    setCode("")
+    setUseRecovery(false)
+  })
 
   const ready = password.length > 0 && (useRecovery ? code.trim().length >= 8 : code.length === 6)
 
@@ -327,14 +328,12 @@ function RegenerateDialog({ open, onClose }: { open: boolean; onClose: () => voi
   const [codes, setCodes] = useState<string[] | null>(null)
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    if (open) {
-      setPassword("")
-      setCode("")
-      setCodes(null)
-      setSaved(false)
-    }
-  }, [open])
+  useSeedOnOpen(open, undefined, () => {
+    setPassword("")
+    setCode("")
+    setCodes(null)
+    setSaved(false)
+  })
 
   const ready = password.length > 0 && code.length === 6
 

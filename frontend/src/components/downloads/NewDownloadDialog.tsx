@@ -146,15 +146,17 @@ export function NewDownloadDialog() {
   // so a broken/non-image URL falls back to the same placeholder box
   // without waiting on that unrelated fetch.
   const [imagePreviewFailed, setImagePreviewFailed] = useState(false)
-  useEffect(() => {
+  // A new URL gets a fresh chance (adjusted during render).
+  const [failedFor, setFailedFor] = useState(trimmedUrl)
+  if (failedFor !== trimmedUrl) {
+    setFailedFor(trimmedUrl)
     setImagePreviewFailed(false)
-  }, [trimmedUrl])
+  }
 
+  // A value that stopped looking like a URL clears the debounced one at once (adjusted during render).
+  if (!looksLikeUrl && debouncedUrl !== "") setDebouncedUrl("")
   useEffect(() => {
-    if (!looksLikeUrl) {
-      setDebouncedUrl("")
-      return
-    }
+    if (!looksLikeUrl) return
     const timer = setTimeout(() => setDebouncedUrl(trimmedUrl), 500)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- trimmedUrl/looksLikeUrl are derived from url; the debounce restarts on url edits only

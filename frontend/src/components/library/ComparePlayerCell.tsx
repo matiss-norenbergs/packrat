@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type RefObject } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { PlayerSkin } from "@/components/player/PlayerSkin"
 import { libraryMediumThumbnailUrl, mediaFileUrl } from "@/lib/api"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
@@ -39,8 +39,11 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
   const revealed = isRevealed(item.id)
   const locked = item.blurred && !revealed
   // The element mounts when a locked cell is revealed, so the persisted volume re-attaches then.
-  const audioRef = usePersistedVolume<HTMLAudioElement>(locked)
-  const videoRef = usePersistedVolume<HTMLVideoElement>(locked)
+  // The refs are owned here (the callback refs below assign them) and handed to the volume hook.
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  usePersistedVolume<HTMLAudioElement>(locked, audioRef)
+  usePersistedVolume<HTMLVideoElement>(locked, videoRef)
   const isVideo = !isAudioFilename(item.filename)
 
   // Locked cells have no mounted media element to report canplaythrough —
@@ -55,14 +58,14 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
   // Stable callbacks: a new ref function each render would unregister and re-register the element every time.
   const setVideoRef = useCallback(
     (el: HTMLVideoElement | null) => {
-      ;(videoRef as RefObject<HTMLVideoElement | null>).current = el
+      videoRef.current = el
       registerMedia(el)
     },
     [videoRef, registerMedia],
   )
   const setAudioRef = useCallback(
     (el: HTMLAudioElement | null) => {
-      ;(audioRef as RefObject<HTMLAudioElement | null>).current = el
+      audioRef.current = el
       registerMedia(el)
     },
     [audioRef, registerMedia],

@@ -214,12 +214,6 @@ None are scheduled. Sizes are guesses.
 
 - **Node 22 to the next LTS (S).** Moved by hand across the Dockerfile and the three workflows (Dependabot
   ignores Node major versions on purpose). Do it when 22 nears end of life.
-- **Unpin oxlint (M).** `oxlint` is pinned to exactly `1.91.0` in `frontend/package.json` (no caret), and
-  `.github/dependabot.yml` ignores newer versions, because 1.95.0 reports 97 warnings against the 76 ratchet
-  (21 more: `react/set-state-in-effect` +19 (18 → 37), a new `react/refs` rule +4 (all in
-  `components/library/useCompareGroup.ts`), `react/immutability` −2 (9 → 7)). To unpin: fix those warnings,
-  lower `--max-warnings` in `frontend/package.json` to the new real count (never raise it), restore the caret
-  range, and remove the oxlint `ignore` entry from `dependabot.yml`.
 
 ## Frontend tooling
 
@@ -229,7 +223,7 @@ None are scheduled. Sizes are guesses.
   `LibraryListView`, the two slider components, …) and about 424 in tests. Widen the `include` of that tsconfig
   directory by directory as each one is fixed (handle `undefined`, no `!`), tests last.
 - **oxlint `--type-aware` (S to enable, M to clear).** Works here with `oxlint-tsgolint` as a dev dependency and
-  runs in about 2 s, but adds about 254 warnings on top of the 76 (151 `no-floating-promises`, 72 `unbound-method`,
+  runs in about 2 s, but adds about 254 warnings on top of the 65 (151 `no-floating-promises`, 72 `unbound-method`,
   18 `no-meaningless-void-operator`, 10 `require-array-sort-compare`, 3 `no-misused-spread`, 1 `await-thenable`),
   which would blow the `--max-warnings` ratchet. Enable it, with the ratchet raised once to the new honest total,
   after the floating promises are triaged (most are `mutate()` calls that are fine to leave unawaited, so

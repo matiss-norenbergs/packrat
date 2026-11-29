@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useSeedOnOpen } from "@/hooks/useSeedOnOpen"
 import { Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -20,12 +21,12 @@ export function FrameMatchDialog({ item, mode, open, onOpenChange }: FrameMatchD
   const [jobId, setJobId] = useState<string | null>(null)
   const { data: status } = useFrameMatchStatus(jobId)
 
-  // Kick off a fresh match every time the dialog opens — jobId resets
-  // synchronously so a re-open never briefly shows the previous job's
-  // stale result before the new one starts.
+  // Kick off a fresh match every time the dialog opens (or the item/mode
+  // changes) — jobId resets first so a re-open never briefly shows the
+  // previous job's stale result before the new one starts.
+  useSeedOnOpen(open, `${item.id}:${mode}`, () => setJobId(null))
   useEffect(() => {
     if (!open) return
-    setJobId(null)
     startMatch.mutate(
       { id: item.id, mode },
       { onSuccess: (res) => setJobId(res.jobId) },

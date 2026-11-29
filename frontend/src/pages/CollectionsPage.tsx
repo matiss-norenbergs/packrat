@@ -90,22 +90,25 @@ export function CollectionsPage() {
 
   // A search that shrinks the result set out from under the current page
   // number would otherwise show an empty page instead of snapping back.
-  useEffect(() => {
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
     setPage(1)
-  }, [search])
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages)
-  }, [page, totalPages])
+  } else if (page !== currentPage) {
+    setPage(currentPage)
+  }
 
   // Restoring allExpanded=true from localStorage happens before `data` has
   // loaded (allIds is empty on first render), and any later mutation
   // (creating a collection, editing one) reloads `data` too — keep
   // expandedIds in sync with the current id set whenever "expand all" mode
   // is active, rather than only applying it once at mount.
-  useEffect(() => {
+  // (Adjusted during render when data or the mode change; allIds is a new array every render, so it isn't compared.)
+  const [syncedExpand, setSyncedExpand] = useState({ allExpanded, data })
+  if (syncedExpand.allExpanded !== allExpanded || syncedExpand.data !== data) {
+    setSyncedExpand({ allExpanded, data })
     if (allExpanded) setExpandedIds(new Set(allIds))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- allIds is a new array every render and derives from data; re-sync only when data or the mode change
-  }, [allExpanded, data])
+  }
 
   const editTarget = size === 1 ? data?.find((c) => selected.has(c.id)) : undefined
   const toggleExpanded = (id: number) =>

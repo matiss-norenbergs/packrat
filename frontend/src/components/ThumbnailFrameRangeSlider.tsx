@@ -1,5 +1,5 @@
 import { Slider as SliderPrimitive } from "radix-ui"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { formatDuration } from "@/lib/utils"
 
 interface ThumbnailFrameRangeSliderProps {
@@ -24,10 +24,13 @@ export function ThumbnailFrameRangeSlider({ low, high, onCommit, durationSeconds
   // up), so dragging never spams the API.
   const [dragValue, setDragValue] = useState<number[]>(committedValue)
 
-  useEffect(() => {
+  // Follows the committed value when it changes from outside (adjusted during render). committedValue is a new
+  // array every render, so the real inputs (low/high) are compared instead.
+  const [seen, setSeen] = useState({ low, high })
+  if (seen.low !== low || seen.high !== high) {
+    setSeen({ low, high })
     setDragValue(committedValue)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- committedValue is a new array every render; low/high it is built from are the real inputs
-  }, [low, high])
+  }
 
   const handleCommit = (value: number[]) => {
     // Round off float noise from fractional steps (5.300000000000001).
