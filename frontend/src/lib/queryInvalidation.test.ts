@@ -105,3 +105,54 @@ describe("invalidateLibraryContent", () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: collectionsQueryKey, refetchType: "active" })
   })
 })
+
+describe("conditional refresh (staleBefore)", () => {
+  const listKey = [...libraryQueryKey, "query", {}] as const
+  const calls = { n: 0 }
+  const observe = async (queryKey: readonly unknown[]) => {
+    const queryFn = () => Promise.resolve(++calls.n)
+    await client.getQueryCache().build(client, { queryKey, queryFn }).fetch()
+    client.getQueryCache().find({ queryKey })!.addObserver({ onQueryUpdate() {}, options: { queryKey, queryFn }, getCurrentResult() {} } as never)
+  }
+  beforeEach(() => {
+    calls.n = 0
+  })
+
+  it("refetches only queries older than the cutoff", async () => {
+    await observe(listKey)
+    await vi.advanceTimersByTimeAsync(20_000)
+    invalidateLibraryContent(client, { coalesce: true, skipFresherThanMs: 10_000 })
+    await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS)
+    expect(calls.n).toBe(2)
+  })
+
+  it("leaves a query fetched within the cutoff alone (the flush still ran)", async () => {
+    await observe(listKey)
+    await vi.advanceTimersByTimeAsync(2_000)
+    invalidateLibraryContent(client, { coalesce: true, skipFresherThanMs: 10_000 })
+    await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS)
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: libraryQueryKey, refetchType: "active" }))
+    expect(calls.n).toBe(1)
+  })
+
+  it("an unconditional request in the same window wins over a conditional one", async () => {
+    await observe(listKey)
+    invalidateLibraryContent(client, { coalesce: true, skipFresherThanMs: 10_000 })
+    invalidateLibraryContent(client, { coalesce: true })
+    await vi.advanceTimersByTimeAsync(INVALIDATION_WINDOW_MS)
+    expect(calls.n).toBe(2)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: libraryQueryKey, refetchType: "active" })
+  })
+
+  it("keeps the hidden-tab behavior: nothing while hidden, the conditional flush on return", async () => {
+    await observe(listKey)
+    await vi.advanceTimersByTimeAsync(20_000)
+    setHidden(true)
+    invalidateLibraryContent(client, { coalesce: true, skipFresherThanMs: 10_000 })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(calls.n).toBe(1)
+    setHidden(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls.n).toBe(2)
+  })
+})

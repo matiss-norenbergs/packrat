@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderHook, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { isLibraryItemNotFound, useLibraryItem, useLibraryItemsByIds } from "./useLibrary"
+import { isLibraryItemNotFound, LIBRARY_LIST_GC_TIME_MS, libraryQueryKey, useLibraryItem, useLibraryItemsByIds, useLibraryQuery } from "./useLibrary"
 
 function wrapper(client = new QueryClient()) {
   return ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -88,5 +88,24 @@ describe("useLibraryItem seeded from a cached list", () => {
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(isLibraryItemNotFound(result.current.error)).toBe(true)
     expect(result.current.data).toBeUndefined()
+  })
+})
+
+describe("useLibraryQuery cache lifetime", () => {
+  it("drops an unobserved list after LIBRARY_LIST_GC_TIME_MS, not the 5-minute default", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 })))
+    const client = new QueryClient()
+    const params = { q: "x" } as never
+    const view = renderHook(() => useLibraryQuery(params), { wrapper: wrapper(client) })
+    await waitFor(() => expect(view.result.current.data).toBeDefined())
+    const find = () => client.getQueryCache().find({ queryKey: [...libraryQueryKey, "query", params] })
+    expect(find()?.options.gcTime).toBe(LIBRARY_LIST_GC_TIME_MS)
+    view.unmount()
+    await vi.advanceTimersByTimeAsync(LIBRARY_LIST_GC_TIME_MS - 1000)
+    expect(find()).toBeDefined() // a quick trip elsewhere and back still hits the cache
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(find()).toBeUndefined()
+    expect(LIBRARY_LIST_GC_TIME_MS).toBeLessThan(5 * 60_000)
   })
 })

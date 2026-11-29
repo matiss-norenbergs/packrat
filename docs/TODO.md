@@ -81,6 +81,18 @@ Effort is a rough guess: **S** = under an hour of agent work, **M** = a few hour
     far rows are measured; tests need `src/test/layoutMock.ts`. Step 4 (DataTable) has the same costs, with
     `aria-rowcount` / `aria-rowindex` kept on the real table.
 
+- **Memory of the big Library views (measured, nothing planned).** Looked at because a 10.5k-item Folders view
+  seemed to hold a lot: the list is one copy per item in the query cache (JS heap 14.9 MB at 10.5k items, about
+  0.57 KB per item), the grid and Folders views windowing bound the DOM, so nothing scales with the library except
+  that one list. The plain-DOM band just under the windowing threshold (170 to 199 cells, about 5 to 6k nodes,
+  about +6 MB) is left as is on purpose. The list payload is about 800 B per item on the wire (trimming fields or
+  paginating the endpoint was judged not worth the churn: the pages already window, and pagination is a user
+  setting). A leak check over 5 open/close cycles was inconclusive (the noise was larger than any drift).
+  What did waste memory was fixed: the first socket open re-downloaded and re-parsed the list, and every visited
+  folder or search stayed cached for 5 minutes (see `architecture.md` → "The first socket open of a page…" and
+  "Big list queries are not held…"). Not touched: the downloads, history and logs lists are unbounded too, but
+  small per row.
+
 ## Image caching leftovers
 
 Left over from the long-cache work (`architecture.md` → Image caching). Measured in the dev container (a 300-item

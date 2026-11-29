@@ -1,4 +1,4 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query"
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query"
 import { collectionsQueryKey, libraryQueryKey } from "@/lib/queryKeys"
 
 /**
@@ -13,21 +13,37 @@ import { collectionsQueryKey, libraryQueryKey } from "@/lib/queryKeys"
  *   whatever was already pending, so nothing is invalidated twice.
  * - While the tab is hidden nothing refetches: the keys are remembered and flushed once when the
  *   tab becomes visible again.
+ * - `schedule(keys, { staleBefore })`: a conditional refresh. Only queries whose data was last updated
+ *   before that timestamp (or that have no data, or are in error) are invalidated; a query that was
+ *   fetched since, or is fetching right now, is left alone. An unconditional request for the same key
+ *   in the same window wins.
  */
 export const INVALIDATION_WINDOW_MS = 1500
 
+export interface ScheduleOptions {
+  /** Epoch ms: skip queries whose data is newer than this (fresh data needs no refetch). */
+  staleBefore?: number
+}
+
 export interface InvalidationScheduler {
-  schedule(keys: readonly QueryKey[]): void
+  schedule(keys: readonly QueryKey[], options?: ScheduleOptions): void
   flushNow(keys?: readonly QueryKey[]): void
   /** Drops pending work and listeners (tests, unmount). */
   dispose(): void
+}
+
+function needsRefresh(query: Query, staleBefore: number): boolean {
+  const { status, fetchStatus, dataUpdatedAt } = query.state
+  if (fetchStatus === "fetching") return false // already on its way to fresh data; don't cancel it
+  return status === "error" || dataUpdatedAt === 0 || dataUpdatedAt < staleBefore
 }
 
 export function createInvalidationScheduler(
   queryClient: QueryClient,
   windowMs = INVALIDATION_WINDOW_MS,
 ): InvalidationScheduler {
-  const pending = new Map<string, QueryKey>()
+  // staleBefore = Infinity: unconditional.
+  const pending = new Map<string, { key: QueryKey; staleBefore: number }>()
   let timer: ReturnType<typeof setTimeout> | null = null
   let listening = false
 
@@ -59,16 +75,26 @@ export function createInvalidationScheduler(
     stopListening()
     const keys = [...pending.values()]
     pending.clear()
-    for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey, refetchType: "active" })
+    for (const { key: queryKey, staleBefore } of keys) {
+      void queryClient.invalidateQueries({
+        queryKey,
+        refetchType: "active",
+        ...(staleBefore === Infinity ? {} : { predicate: (query: Query) => needsRefresh(query, staleBefore) }),
+      })
+    }
   }
 
-  function add(keys: readonly QueryKey[]) {
-    for (const key of keys) pending.set(JSON.stringify(key), key)
+  function add(keys: readonly QueryKey[], staleBefore = Infinity) {
+    for (const key of keys) {
+      const id = JSON.stringify(key)
+      // The most demanding request wins, so a conditional one never weakens an unconditional one.
+      pending.set(id, { key, staleBefore: Math.max(pending.get(id)?.staleBefore ?? -Infinity, staleBefore) })
+    }
   }
 
   return {
-    schedule(keys) {
-      add(keys)
+    schedule(keys, options) {
+      add(keys, options?.staleBefore)
       if (hidden()) {
         clearTimer()
         flush() // registers the visibility listener
@@ -104,10 +130,17 @@ export function getInvalidationScheduler(queryClient: QueryClient): Invalidation
  * The library's content changed (items added, removed, moved, ghosted…): refresh the library queries
  * and the collections (their item counts and "has items" flags are derived from the library).
  * By default it runs at once (the user's own mutations); socket events pass `coalesce: true`.
+ * `skipFresherThanMs` (coalesced only) leaves queries alone whose data is younger than that at call
+ * time; used for the first socket open of a page, where a refetch of just-fetched lists is waste.
  */
-export function invalidateLibraryContent(queryClient: QueryClient, options?: { coalesce?: boolean }) {
+export function invalidateLibraryContent(
+  queryClient: QueryClient,
+  options?: { coalesce?: boolean; skipFresherThanMs?: number },
+) {
   const scheduler = getInvalidationScheduler(queryClient)
   const keys = [libraryQueryKey, collectionsQueryKey]
-  if (options?.coalesce) scheduler.schedule(keys)
-  else scheduler.flushNow(keys)
+  if (options?.coalesce) {
+    const skip = options.skipFresherThanMs
+    scheduler.schedule(keys, skip === undefined ? undefined : { staleBefore: Date.now() - skip })
+  } else scheduler.flushNow(keys)
 }
