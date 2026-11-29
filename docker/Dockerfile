@@ -55,7 +55,12 @@ ENV PORT=50505 \
 
 EXPOSE 50505
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+# start-period only stops failed probes from COUNTING while the container starts; the first healthy answer
+# still marks it healthy at once, so a long value costs nothing on a normal start. It is long because the
+# first start after an image upgrade (new Python) rebuilds the yt-dlp venv in entrypoint.sh before Packrat
+# listens: that needs the network and takes minutes on a Windows bind mount, and tooling that restarts
+# "unhealthy" containers must not interrupt it. docker-compose.yml overrides this value; keep them in sync.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10m --retries=3 \
     CMD wget -qO- http://localhost:$PORT/api/health || exit 1
 
 ENTRYPOINT ["/app/entrypoint.sh"]

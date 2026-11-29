@@ -56,7 +56,12 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      # Failed probes are not counted for this long after start, so a slow first start (the yt-dlp venv
+      # rebuild after an image upgrade, minutes on a Windows bind mount) is not flagged unhealthy and
+      # cannot be interrupted by tooling that restarts unhealthy containers. A healthy answer still
+      # marks the container healthy at once. This overrides the image's HEALTHCHECK: if you keep your
+      # own compose file, set start_period there too.
+      start_period: 10m
     # Caps total resource usage across the Go server plus every yt-dlp/ffmpeg
     # subprocess it spawns (Engineering Requirements: Resource Limits). 2
     # CPUs / 2G covers MAX_CONCURRENT_DOWNLOADS=2 comfortably, including
