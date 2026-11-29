@@ -135,6 +135,12 @@ export function useLibraryItemsByIds(ids: number[]) {
   })
 }
 
+// How long an unobserved list stays cached. A list is thousands of items (8 to 16 MB of JSON for a
+// big library, parsed into ~0.6 KB/item of heap) and every folder and search is its own entry, so the
+// 5-minute default would hold each one long after the user left. A minute still serves a quick trip
+// to an item page and back (and the item page's placeholder lookup) without a reload.
+export const LIBRARY_LIST_GC_TIME_MS = 60_000
+
 // Server-side search/filter/sort/(optional) pagination for the Library
 // page's grid and folder views — replaces fetching everything and filtering
 // client-side. `enabled` defaults to true; BulkAssignTagsDialog passes false
@@ -145,6 +151,7 @@ export function useLibraryQuery(params: LibraryQueryParams, enabled = true) {
     queryKey: [...libraryQueryKey, "query", params],
     queryFn: ({ signal }) => fetchLibraryQuery(params, signal),
     enabled,
+    gcTime: LIBRARY_LIST_GC_TIME_MS,
   })
 }
 

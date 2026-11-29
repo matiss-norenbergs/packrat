@@ -29,6 +29,16 @@ export const WAKE_AFTER_HIDDEN_MS = 30_000
 // One wake action per wake: visibilitychange and online usually arrive together, and a tab that flaps
 // visible/hidden must not churn sockets.
 const WAKE_COOLDOWN_MS = 5_000
+// The first socket open of a page lands ~100 ms to a second after the queries it would refetch (the
+// socket starts on mount, the lists fire in the same tick), so a list fetched within this long is
+// current and is not downloaded again (8 to 16 MB for a big library). Generous enough for a slow
+// handshake through a proxy, short enough that events missed before the socket was up are bounded by
+// 10 s; older, missing or failed data still refetches. Reconnects never use it.
+export const FIRST_OPEN_SKIP_FRESHER_THAN_MS = 10_000
+// Clients whose socket has opened (or been replaced on wake) at least once this page session. A
+// module-level set rather than per-effect state, so a remount (StrictMode's second mount, a layout
+// remount) never mistakes a later open for "the first". Its absence only ever means "refetch".
+const clientsWithSocketHistory = new WeakSet<QueryClient>()
 
 // handleEnhanceProgress patches the eligible-items dialog's cached list live
 // (so open dialogs update without a refetch), seeds the "currently active
@@ -222,9 +232,17 @@ export function useDownloadsSocket() {
         reportReachable()
         // REST is the source of truth after a (re)connect: refetch, coalesced like any other burst.
         // Progress starts over from the next event; anything finished while we were away is gone.
+        // The very first open of the page is the exception for the big library/collections lists:
+        // they were fetched a moment ago, so only stale/missing/failed ones refetch.
+        const firstOpen = !clientsWithSocketHistory.has(queryClient)
+        clientsWithSocketHistory.add(queryClient)
         queryClient.setQueryData<DownloadProgressMap>(downloadProgressQueryKey, {})
         refreshDownloads()
-        refreshLibrary()
+        if (firstOpen) {
+          invalidateLibraryContent(queryClient, { coalesce: true, skipFresherThanMs: FIRST_OPEN_SKIP_FRESHER_THAN_MS })
+        } else {
+          refreshLibrary()
+        }
       })
 
       current.addEventListener("close", () => {
@@ -257,6 +275,7 @@ export function useDownloadsSocket() {
       if (stopped || document.hidden || now - lastWake < WAKE_COOLDOWN_MS) return
       lastWake = now
       wakeWhenVisible = false
+      clientsWithSocketHistory.add(queryClient) // whatever opens next is a reconnect: refetch fully
       refreshDownloads()
       refreshLibrary()
       if (reconnectTimer) clearTimeout(reconnectTimer)
