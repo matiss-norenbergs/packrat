@@ -476,7 +476,10 @@ reads the tokens from `globals.css` and fails below these targets, so a token ed
 - **Form-control edges** use `--control` (`border-control`; unchecked switch track `bg-control` in light mode), 3:1
   on every surface. `--border` stays the soft decorative edge (cards, tables, separators) and `--input` the
   dark-mode field fill tint.
-Known and left alone: `muted-foreground` on `--muted` is 4.34:1 in both themes.
+- **Secondary text** (`text-muted-foreground`) is `oklch(0.545 0 0)` in light mode (the stock 0.556 was 4.34:1 on the
+  `--muted`/`--secondary`/`--accent` fills) and `oklch(0.708 0 0)` in dark mode (>= 5.8:1 everywhere); the test asserts 4.5:1
+  on the page, cards, popovers, sidebar, those fills and `bg-muted/30..60`. Not covered, by design: the `/40` placeholder icons
+  (decorative), the disabled calendar days and the grey sidebar status dot (non-text, with its own accessible label).
 
 ### Saved table layouts
 What a user did to a list table (which columns are hidden, how it is sorted and how wide the columns are) is stored per account in `user_table_layouts(user_id, table_id, layout, updated_at)`,

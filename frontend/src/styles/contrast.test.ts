@@ -126,6 +126,17 @@ describe("color contrast (globals.css tokens)", () => {
       }
     })
 
+    // text-muted-foreground sits on the page, cards, popovers, the sidebar, and on the muted/secondary/accent fills
+    // (hover rows, chips, selected rows, menu focus) and on their translucent forms (bg-muted/30 to /60).
+    it.each(ACCENTS)("%s: muted-foreground text >= 4.5:1 on every surface it is used on", (accent) => {
+      const t = tokens(mode, accent)
+      const text = color(t, "muted-foreground")
+      const surfaces = ["background", "card", "popover", "muted", "secondary", "accent", "sidebar", "sidebar-accent"]
+      for (const s of surfaces) expect(ratio(text, color(t, s)), s).toBeGreaterThanOrEqual(4.5)
+      for (const base of ["background", "card"])
+        for (const a of [0.3, 0.4, 0.5, 0.6]) expect(ratio(text, over(color(t, "muted"), color(t, base), a)), `muted/${a * 100} on ${base}`).toBeGreaterThanOrEqual(4.5)
+    })
+
     it("--border stays a soft decorative edge (not turned into a control border)", () => {
       const t = tokens(mode, "default")
       const surface = color(t, "card")

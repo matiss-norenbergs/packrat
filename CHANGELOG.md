@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-11-29
+- **Secondary (muted) text is a little darker in light mode** — `text-muted-foreground` (captions, hints, placeholders, table sub-lines) was 4.34:1 on the muted, secondary and accent fills (chips, hovered/selected rows, menu focus), short of the 4.5:1 text target; the light-mode value goes from 0.556 to 0.545 (still neutral gray), now 4.5:1 or better on every surface. Dark mode was already at 5.8:1 or better and is unchanged. `contrast.test.ts` asserts the token on every surface it is used on, for every accent. Also corrects the note in `docs/architecture.md` that said dark mode had the same 4.34:1.
 - **oxlint is no longer pinned (contributors)** — oxlint 1.95 is back on a caret range and Dependabot may update it again. The 21 warnings the newer version reported on top of the old ones are fixed in the code, not suppressed: dialogs and pages that reset state in an effect now derive it during render or seed it only when they open (`useSeedOnOpen`), the Compare list's media registry is state instead of a ref read during render, and the lint ratchet drops from 76 to 65. No app behavior changed; new tests pin the reset-on-open, refetch-while-open and reopen behavior of the touched dialogs and pages.
 
 ## 2026-11-28
