@@ -92,16 +92,12 @@ export function ThumbnailPickerDialog({ item, open, onOpenChange, options }: Thu
   // real work and tiles appear as they arrive. A frame that fails to extract
   // is skipped, matching the old all-at-once endpoint; it only counts as an
   // error if none came back. onLoaded gets the finished batch.
-  const loadBatch = async (
+  const runBatch = async (
+    run: number,
     plan: { timestamps?: number[]; exclude?: number[] },
     onLoaded: (candidates: ThumbnailCandidate[]) => void,
   ) => {
-    const run = ++runId.current
     const stale = () => run !== runId.current
-    setError(null)
-    setDisplayed([])
-    setSelectedIndex(null)
-    setProgress({ done: 0, total: plan.timestamps?.length ?? configuredCount })
     try {
       let timestamps = plan.timestamps
       if (!timestamps) {
@@ -144,19 +140,40 @@ export function ThumbnailPickerDialog({ item, open, onOpenChange, options }: Thu
     }
   }
 
-  // Layout effect, not a plain effect — resets state synchronously before
-  // paint so a reopened dialog never flashes the previous session's stale
-  // frames for a frame before the progress state takes over.
+  // The synchronous start of a load: clears the previous frames and shows the progress bar.
+  const resetForLoad = (total: number) => {
+    setError(null)
+    setDisplayed([])
+    setSelectedIndex(null)
+    setProgress({ done: 0, total })
+  }
+  const loadBatch = (plan: { timestamps?: number[]; exclude?: number[] }, onLoaded: (candidates: ThumbnailCandidate[]) => void) => {
+    const run = ++runId.current
+    resetForLoad(plan.timestamps?.length ?? configuredCount)
+    return runBatch(run, plan, onLoaded)
+  }
+
+  // Reset during render when the dialog opens (React re-renders before paint), so a
+  // reopened dialog never flashes the previous session's stale frames before the
+  // progress state takes over. (Starts false so a dialog mounted open resets too.)
+  const [wasOpen, setWasOpen] = useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setBatches([])
+      setSelectedBatch(0)
+      resetForLoad(configuredCount)
+    }
+  }
+  // Layout effect, not a plain effect: the load starts before paint.
   useLayoutEffect(() => {
     if (!open) return
-    setBatches([])
-    setSelectedBatch(0)
-    void loadBatch({}, (candidates) => {
+    void runBatch(++runId.current, {}, (candidates) => {
       setBatches([candidates.map((c) => c.timestampSeconds)])
       setSelectedBatch(0)
     })
     return cancelLoad
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load on open only; loadBatch/cancelLoad are re-created every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load on open only; runBatch/cancelLoad are re-created every render
   }, [open])
 
   const isLoading = progress != null

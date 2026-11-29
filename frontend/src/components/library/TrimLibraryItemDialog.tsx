@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { useSeedOnOpen } from "@/hooks/useSeedOnOpen"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,17 +60,19 @@ export function TrimLibraryItemDialog({ item, open, onOpenChange }: TrimLibraryI
   // onOpenChange for user-driven interactions (Escape/close button), never
   // for an outside setState flipping the `open` prop to true. So the reset
   // has to live in an effect keyed on `open` itself, not in onOpenChange.
-  useEffect(() => {
-    if (!open) return
+  useSeedOnOpen(open, item.id, () => {
     setTrimStart(0)
     setTrimEnd(item.duration ?? 0)
     setFrameRate(0)
     setPreviewResult(null)
     setPlaybackSource("original")
+  })
+  useEffect(() => {
+    if (!open) return
     probeMetadata.mutate(item.id, {
       onSuccess: (result) => setFrameRate(result.frameRate),
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset and probe on open or item change only; the mutation object is new every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- probe on open or item change only; the mutation object is new every render
   }, [open, item.id])
 
   // Best-effort clean up an unaccepted preview file when the dialog closes

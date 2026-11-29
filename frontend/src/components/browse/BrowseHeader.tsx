@@ -23,9 +23,12 @@ export function BrowseHeader() {
   const [expanded, setExpanded] = useState(search.length > 0)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
+  // A search that becomes active reopens the field (adjusted during render, when "q" changes).
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
     if (search) setExpanded(true)
-  }, [search])
+  }
 
   useEffect(() => {
     if (expanded) inputRef.current?.focus()
