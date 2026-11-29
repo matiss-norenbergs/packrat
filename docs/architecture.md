@@ -963,6 +963,29 @@ with no yt-dlp at all, so the flow is built to never do that:
   error says what happened: "...the update failed and yt-dlp was reinstalled" or "...the update
   failed and yt-dlp could not be repaired: ...". Both are still `502`.
 
+### The yt-dlp venv guard (`docker/entrypoint.sh`)
+
+yt-dlp lives in a venv on the data volume (`/app/data/ytdlp-venv`), and a venv is tied to the Python that
+built it (`pyvenv.cfg`, `lib/pythonX.Y/site-packages`). After an image upgrade that changes the
+interpreter's major.minor (the 3.12 to 3.14 bump) the old venv keeps its `bin/yt-dlp` but cannot import
+anything, so "is `bin/yt-dlp` there?" is not a good enough check. On every start the entrypoint treats the
+venv as usable only if `bin/yt-dlp` exists, the `pyvenv.cfg` Python version equals the image's `python3`
+major.minor **and** `yt-dlp --version` succeeds. A usable venv is left alone (no network on a normal
+restart). Otherwise it is rebuilt (pip, yt-dlp, curl_cffi), which resets yt-dlp to the latest version and
+needs network once.
+
+- **Rebuilt in place, old one kept until the new one works.** The venv directory is a bind-mount point in the
+  compose files (it cannot be renamed or removed) and a venv's scripts hold absolute shebangs (it cannot be
+  built elsewhere and moved), so the old contents are renamed into `ytdlp-venv/.old` (same filesystem,
+  instant), the new venv is built in the directory, and `.old` is deleted on success or put back on failure.
+- **Failure policy.** A failed rebuild with an old venv present logs a `WARNING` and still starts Packrat
+  (yt-dlp errors show in the UI, the next start retries) rather than crash-looping; a failed first install
+  still fails loudly. Offline, pip's retries make the failure take about two minutes.
+- **Tested** by `docker/entrypoint.test.sh` (stub python/pip, no network; run in CI's `docker` job).
+- **curl_cffi** is installed only when the venv is (re)built, with the range yt-dlp's impersonation module
+  accepts (`curl_cffi>=0.10,<0.18`; see the comment in `entrypoint.sh`). "Update yt-dlp" upgrades only
+  yt-dlp (see [TODO](TODO.md)).
+
 ## Renaming and moving an item's files (`fsutil.RenameAll`)
 
 Rename (the Edit dialog's filename) and Move relocate more than the media file: the thumbnail and the
@@ -2362,7 +2385,7 @@ and the importer's list) and subtitle sidecars (`vtt srt ass`, served as text; n
 them today, they are kept inline so a sidecar next to a video stays viewable). Deliberately **not** inline:
 `svg`, `html`/`htm`/`xhtml`, `xml`, `nfo`, `json`, `txt`, `heic`, anything unknown.
 
-**Why it does not use `mime.TypeByExtension`.** The runtime image is `python:3.12-alpine` without `mailcap`,
+**Why it does not use `mime.TypeByExtension`.** The runtime image is `python:3.14-alpine` without `mailcap`,
 so there is no `/etc/mime.types`: Go falls back to a small built-in table and sniffs the first bytes, so
 types would differ between a dev machine and the container. The explicit table makes the response the same
 everywhere. (Side effect to verify in a browser: `.mkv` is now `video/x-matroska`; without `mime.types`, Go's sniffer

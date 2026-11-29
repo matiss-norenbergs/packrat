@@ -212,6 +212,14 @@ None are scheduled. Sizes are guesses.
 
 ## Dependencies
 
+- **curl_cffi is never updated after the first install (S to M).** `entrypoint.sh` installs it when it builds
+  the yt-dlp venv, and the Settings "Update yt-dlp" button (`pip install --upgrade yt-dlp`) never touches it.
+  The venv guard rebuilds (and so refreshes it) only when the Python version changes. yt-dlp accepts curl_cffi
+  0.10 to 0.17 today; if a later yt-dlp raises its lower bound, an old volume keeps a too-old curl_cffi and
+  impersonation silently reports every target unavailable. Fix: have the update also run
+  `pip install --upgrade "curl_cffi>=0.10,<0.18"` (one shared constant for the range), or re-check the range
+  at start-up and rebuild.
+
 - **Node 22 to the next LTS (S).** Moved by hand across the Dockerfile and the three workflows (Dependabot
   ignores Node major versions on purpose). Do it when 22 nears end of life.
 
