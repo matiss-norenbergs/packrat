@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// immutableImageCacheControl is sent for derivative images, whose URL changes
+// immutableImageCacheControl is sent for immutable images, whose URL changes
 // whenever their content does. "private": the bytes are behind authentication,
 // so a shared cache (proxy/CDN) must not store them.
 const immutableImageCacheControl = "private, max-age=31536000, immutable"
@@ -38,21 +38,35 @@ func (p *ImageCachePolicy) Set(long bool) {
 	}
 }
 
-// derivativePathRE matches exactly the files imageproc.GenerateTiers* writes
-// (<kind>/<entityID>/<tier>/<uuid>.webp, see imageproc/webp.go): every
-// generation mints a fresh uuid and thumbwrite.Replace deletes the old files
-// only after the new ones exist, so the content at such a path never changes.
-// Tier names are listed per kind (library/collections/artists differ), the uuid
-// must be canonical lower-case, and nothing else (no ".." segment, no other
-// extension) can match.
-var derivativePathRE = regexp.MustCompile(
-	`^(?:library/[0-9]+/(?:small|medium)|collections/[0-9]+/(?:small|medium|original)|artists/[0-9]+/image)/` +
-		`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$`)
+// immutableImageRE matches the files whose content never changes at their path.
+// Every one is written once under a fresh uuid.NewString() name and afterwards
+// only deleted (never rewritten, renamed or copied over), so its URL changes
+// whenever its content does:
+//
+//   - generated tiers, imageproc.GenerateTiers* (<kind>/<entityID>/<tier>/<uuid>.webp):
+//     thumbwrite.Replace deletes the old files only after the new ones exist.
+//     Tier names are listed per kind (library/collections/artists differ).
+//   - thumbnail gallery files, thumbnail-gallery/<libraryId>/<uuid><ext>
+//     (SaveLibraryThumbnailToGallery; ext is sniffed from the bytes: jpg, png,
+//     webp or gif).
+//   - AI-enhancement backups, library/<id>/original/<uuid>.jpg
+//     (thumbnailenhance.backupOriginalIfAbsent; always .jpg).
+//
+// The id must be numeric and the uuid canonical lower-case; nothing else (no
+// ".." segment, no nested directory, no other extension) can match.
+var immutableImageRE = regexp.MustCompile(
+	`^(?:` +
+		`(?:library/[0-9]+/(?:small|medium)|collections/[0-9]+/(?:small|medium|original)|artists/[0-9]+/image)/` + uuidRE + `\.webp` +
+		`|thumbnail-gallery/[0-9]+/` + uuidRE + `\.(?:jpg|png|webp|gif)` +
+		`|library/[0-9]+/original/` + uuidRE + `\.jpg` +
+		`)$`)
 
-// isImmutableDerivative reports whether rel (relative to ImagesRoot, slash
-// separated) names a derivative image.
-func isImmutableDerivative(rel string) bool {
-	return derivativePathRE.MatchString(rel)
+const uuidRE = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`
+
+// isImmutableImage reports whether rel (relative to ImagesRoot, slash
+// separated) names an image whose content never changes at that path.
+func isImmutableImage(rel string) bool {
+	return immutableImageRE.MatchString(rel)
 }
 
 // longCacheWriter swaps the Cache-Control header the moment the status is
@@ -94,20 +108,20 @@ func (w *longCacheWriter) WriteString(s string) (int, error) {
 	return w.ResponseWriter.WriteString(s)
 }
 
-// LongCacheDerivatives upgrades successful (200/206/304) /local-images
+// LongCacheImmutableImages upgrades successful (200/206/304) /local-images
 // responses for derivative paths to a one-year immutable Cache-Control, while
 // everything else under the route keeps whatever the chain set before it
 // (no-cache). With the policy off it does nothing. It must run after
 // RequireAuth so 401s never reach it, and it only ever changes the header on
 // success statuses, so 404s and errors are never cached long.
-func LongCacheDerivatives(policy *ImageCachePolicy) gin.HandlerFunc {
+func LongCacheImmutableImages(policy *ImageCachePolicy) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !policy.Enabled() {
 			c.Next()
 			return
 		}
 		rel := strings.TrimPrefix(c.Request.URL.Path, "/local-images/")
-		if rel == c.Request.URL.Path || !isImmutableDerivative(rel) {
+		if rel == c.Request.URL.Path || !isImmutableImage(rel) {
 			c.Next()
 			return
 		}
