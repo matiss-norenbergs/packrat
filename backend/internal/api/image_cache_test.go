@@ -30,19 +30,46 @@ func TestIsImmutableDerivative(t *testing.T) {
 		"collections/7/medium/" + u + ".webp",
 		"collections/7/original/" + u + ".webp",
 		"artists/3/image/" + u + ".webp",
+		"thumbnail-gallery/5/" + u + ".jpg", // gallery files: ext sniffed from the bytes
+		"thumbnail-gallery/5/" + u + ".png",
+		"thumbnail-gallery/5/" + u + ".webp",
+		"thumbnail-gallery/5/" + u + ".gif",
+		"library/5/original/" + u + ".jpg", // AI-enhancement backup, always .jpg
 	}
 	for _, p := range yes {
-		if !isImmutableDerivative(p) {
+		if !isImmutableImage(p) {
 			t.Errorf("%q should be a derivative", p)
 		}
 	}
 	no := []string{
 		"",
-		"library/1/original/" + u + ".webp",               // library has no "original" tier
-		"library/1/image/" + u + ".webp",                  // wrong tier for the kind
-		"artists/3/small/" + u + ".webp",                  // wrong tier for the kind
-		"library/1/large/" + u + ".webp",                  // unknown tier
-		"thumbnail-gallery/1/small/" + u + ".webp",        // unknown kind
+		"library/1/original/" + u + ".webp",        // library has no "original" tier
+		"library/1/image/" + u + ".webp",           // wrong tier for the kind
+		"artists/3/small/" + u + ".webp",           // wrong tier for the kind
+		"library/1/large/" + u + ".webp",           // unknown tier
+		"thumbnail-gallery/1/small/" + u + ".webp", // nested extra directory
+		"thumbnail-gallery/1/x/" + u + ".jpg",      // nested extra directory
+		"thumbnail-gallery/" + u + ".jpg",          // no library id
+		"thumbnail-gallery/x/" + u + ".jpg",        // non-numeric id
+		"thumbnail-gallery//" + u + ".jpg",         // empty id
+		"thumbnail-gallery/1/" + strings.ToUpper(u) + ".jpg",
+		"thumbnail-gallery/1/" + strings.ReplaceAll(u, "-", "") + ".jpg",
+		"thumbnail-gallery/1/g.jpg", // legacy / non-uuid name
+		"thumbnail-gallery/1/" + u + ".txt",
+		"thumbnail-gallery/1/" + u + ".jpeg", // the gallery never writes .jpeg
+		"thumbnail-gallery/1/" + u + ".JPG",
+		"thumbnail-gallery/1/" + u,
+		"thumbnail-gallery/1/../2/" + u + ".jpg",
+		"thumbnail-gallery/../library/1/original/" + u + ".jpg",
+		"collections/1/" + u + ".jpg", // gallery layout under another kind
+		"library/1/" + u + ".jpg",
+		"library/1/original/" + u + ".png", // backups are only .jpg
+		"library/1/original/" + u + ".gif",
+		"library/1/original/" + u + ".txt",
+		"library/1/original/" + strings.ToUpper(u) + ".jpg",
+		"library/x/original/" + u + ".jpg",
+		"library/1/original/sub/" + u + ".jpg",
+		"library/1/original/../small/" + u + ".jpg",
 		"frame-match/1/small/" + u + ".webp",              // unknown kind
 		"library/x/small/" + u + ".webp",                  // non-numeric id
 		"library//small/" + u + ".webp",                   // empty id
@@ -62,12 +89,11 @@ func TestIsImmutableDerivative(t *testing.T) {
 		"library/1/small/" + u + ".webp\n",
 		"x/library/1/small/" + u + ".webp",
 		"library/1/small/" + u + ".webp/library/1/small/" + u + ".webp",
-		"library/1/original/" + u + ".jpg", // AI-enhancement backup
 		"frame-match/5/found.jpg",
 		"collections/7/cover.jpg",
 	}
 	for _, p := range no {
-		if isImmutableDerivative(p) {
+		if isImmutableImage(p) {
 			t.Errorf("%q must not be a derivative", p)
 		}
 	}
@@ -177,13 +203,66 @@ func TestLocalImages_DerivativeIsImmutableOnSuccessOnly(t *testing.T) {
 	}
 }
 
+// Gallery files and enhancement backups get the same treatment as tiers: the
+// header on 200/206/304 only, never on 404 or 401.
+func TestLocalImages_GalleryAndBackupAreImmutableOnSuccessOnly(t *testing.T) {
+	r, root := localImagesRouter(t, NewImageCachePolicy(true))
+	for _, rel := range []string{
+		"thumbnail-gallery/5/" + testUUID + ".png",
+		"library/5/original/" + testUUID + ".jpg",
+	} {
+		writeServedFile(t, root, rel, "0123456789")
+		old := time.Now().Add(-time.Hour)
+		if err := os.Chtimes(filepath.Join(root, filepath.FromSlash(rel)), old, old); err != nil {
+			t.Fatal(err)
+		}
+		url := "/local-images/" + rel
+		w := getLocal(r, http.MethodGet, url, true, nil)
+		if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != immutableC {
+			t.Fatalf("%s 200: status %d, Cache-Control %q", rel, w.Code, w.Header().Get("Cache-Control"))
+		}
+		assertHardened(t, rel, wantInlineCSP, w)
+		lm := w.Header().Get("Last-Modified")
+		w = getLocal(r, http.MethodGet, url, true, map[string]string{"Range": "bytes=0-3"})
+		if w.Code != http.StatusPartialContent || w.Header().Get("Cache-Control") != immutableC {
+			t.Errorf("%s 206: status %d, Cache-Control %q", rel, w.Code, w.Header().Get("Cache-Control"))
+		}
+		w = getLocal(r, http.MethodGet, url, true, map[string]string{"If-Modified-Since": lm})
+		if w.Code != http.StatusNotModified || w.Header().Get("Cache-Control") != immutableC {
+			t.Errorf("%s 304: status %d, Cache-Control %q", rel, w.Code, w.Header().Get("Cache-Control"))
+		}
+		if w = getLocal(r, http.MethodGet, url, false, nil); w.Code != http.StatusUnauthorized || strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
+			t.Errorf("%s 401: status %d, Cache-Control %q", rel, w.Code, w.Header().Get("Cache-Control"))
+		}
+	}
+	for _, rel := range []string{
+		"thumbnail-gallery/5/ffffffff-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jpg",
+		"library/5/original/ffffffff-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jpg",
+	} {
+		w := getLocal(r, http.MethodGet, "/local-images/"+rel, true, nil)
+		if w.Code != http.StatusNotFound || w.Header().Get("Cache-Control") != noCacheCC {
+			t.Errorf("%s 404: status %d, Cache-Control %q", rel, w.Code, w.Header().Get("Cache-Control"))
+		}
+	}
+	// Setting off: back to no-cache.
+	r2, root2 := localImagesRouter(t, NewImageCachePolicy(false))
+	for _, rel := range []string{"thumbnail-gallery/5/" + testUUID + ".png", "library/5/original/" + testUUID + ".jpg"} {
+		writeServedFile(t, root2, rel, "x")
+		if w := getLocal(r2, http.MethodGet, "/local-images/"+rel, true, nil); w.Header().Get("Cache-Control") != noCacheCC {
+			t.Errorf("%s off: Cache-Control = %q", rel, w.Header().Get("Cache-Control"))
+		}
+	}
+}
+
 func TestLocalImages_NonDerivativeKeepsNoCache(t *testing.T) {
 	r, root := localImagesRouter(t, NewImageCachePolicy(true))
 	u := testUUID
 	files := []string{
 		"frame-match/5/found.jpg",
-		"library/1/original/" + u + ".jpg",
-		"thumbnail-gallery/1/" + u + ".jpg",
+		"thumbnail-gallery/1/" + u + ".txt", // right dir, wrong extension
+		"thumbnail-gallery/1/x/" + u + ".jpg",
+		"thumbnail-gallery/1/g.jpg",
+		"library/1/original/" + u + ".png",  // backups are only .jpg
 		"library/1/small/" + u + ".jpg",     // right dir, wrong extension
 		"library/1/large/" + u + ".webp",    // unknown tier
 		"library/1/original/" + u + ".webp", // tier the kind does not have

@@ -2495,13 +2495,15 @@ AI-enhancement originals; registered only when that folder is configured).
 Same rules as `/media-files`: requires a valid session cookie but no CSRF header (GET-only), directories
 are not listed (`404`). The response headers described under Media files apply here too.
 
-**Caching.** Responses carry `Cache-Control: no-cache`, except the generated derivative tiers, whose path
-is `<kind>/<id>/<tier>/<uuid>.webp` with `kind`/`tier` one of `library/{small,medium}`,
-`collections/{small,medium,original}` or `artists/image`, a numeric `id` and a canonical lower-case `uuid`
-(nothing else matches: other extensions, other tier names, `..` segments, upper-case uuids). Those get
+**Caching.** Responses carry `Cache-Control: no-cache`, except uuid-named files that are never rewritten:
+the generated derivative tiers (`<kind>/<id>/<tier>/<uuid>.webp` with `kind`/`tier` one of
+`library/{small,medium}`, `collections/{small,medium,original}` or `artists/image`), the thumbnail gallery
+files (`thumbnail-gallery/<id>/<uuid>.<jpg|png|webp|gif>`) and the AI-enhancement backups
+(`library/<id>/original/<uuid>.jpg`), each with a numeric `id` and a canonical lower-case `uuid`
+(nothing else matches: other extensions, other tier names, nested directories, `..` segments, upper-case uuids). Those get
 `Cache-Control: private, max-age=31536000, immutable` on `200`, `206` and `304` only — never on `401`,
-`404` or any other status — while the `imageCacheLong` setting is on (default). Every generation writes
-new uuid-named files, so a tier URL never changes content; `private` because the bytes are behind the
+`404` or any other status — while the `imageCacheLong` setting is on (default). Every generation, gallery save and backup writes
+new uuid-named files, so such a URL never changes content; `private` because the bytes are behind the
 session (shared caches must not store them). `Last-Modified` and the headers above are unchanged. With
 the setting off, everything is `no-cache` again. Details: [`architecture.md` → Image caching](architecture.md#image-caching).
 
@@ -2526,7 +2528,7 @@ Output is scaled to fit inside `w × h` preserving aspect ratio and is never ups
 missing), `500` (ffmpeg failure). Response headers: `Content-Type: image/webp`,
 `Cache-Control: no-cache`, `ETag` (the cache key, which includes the source mtime/size),
 `Last-Modified` (source mtime); `If-None-Match` / `If-Modified-Since` yield `304`. Not `immutable`,
-except for `root=images` with a derivative tier `path` (see Local images → Caching) while the
+except for `root=images` with a tier, gallery-file or backup `path` (see Local images → Caching) while the
 `imageCacheLong` setting is on: `Cache-Control: private, max-age=31536000, immutable` on `200` and `304`
 (never on a `400`/`404`/`500`).
 

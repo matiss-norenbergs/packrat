@@ -85,10 +85,10 @@ func noCacheHeaders(c *gin.Context) {
 }
 
 // registerLocalImages mounts /local-images. Everything revalidates (no-cache)
-// except derivative tier files, which LongCacheDerivatives upgrades to a long
+// except immutable uuid-named images (tiers, gallery files, enhancement backups), which LongCacheImmutableImages upgrades to a long
 // immutable cache when the image_cache_long setting is on (see image_cache.go).
 func registerLocalImages(r gin.IRouter, auth gin.HandlerFunc, imagesRoot string, policy *ImageCachePolicy) {
-	r.Group("/local-images", ServedFileHeaders, auth, noCacheHeaders, LongCacheDerivatives(policy)).StaticFS("/", noDirListingFS{http.Dir(imagesRoot)})
+	r.Group("/local-images", ServedFileHeaders, auth, noCacheHeaders, LongCacheImmutableImages(policy)).StaticFS("/", noDirListingFS{http.Dir(imagesRoot)})
 }
 
 // maxRequestBodyBytes bounds any single request body — generous enough for
@@ -416,8 +416,8 @@ func SetupRouter(deps Deps) *gin.Engine {
 		// land at a reused filename (e.g. a frame-match snapshot is rewritten
 		// in place), so a browser that cached the old bytes as heuristically
 		// fresh would keep showing them after reload. The exception is the
-		// uuid-named derivative tiers, which never change at their path
-		// (LongCacheDerivatives, image_cache.go).
+		// uuid-named images (tiers, gallery files, enhancement backups), which never change at their path
+		// (LongCacheImmutableImages, image_cache.go).
 		registerLocalImages(r, RequireAuth(deps.UsersRepo), deps.ImagesRoot, deps.ImageCache)
 	}
 
