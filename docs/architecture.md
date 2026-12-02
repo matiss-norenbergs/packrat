@@ -1868,7 +1868,16 @@ because of hover; several players share one page). Fullscreen is tracked as two 
 element, for the button icon) and `inFullscreen` (a fullscreen element exists and *contains* the frame, `isInFullscreen` in
 `playerVisibility.ts`), which decides the blur-free bar paint, cursor hiding and the document pointer listener. The compare page
 requests fullscreen on its whole page, so a frame-only check would paint blurred bars there, the flicker case; under an ancestor, the
-document listener only reacts to moves over the frame itself. The control pieces (play button, volume, time, speed menu, seek bar)
+document listener only reacts to moves over the frame itself.
+Fullscreen is off for the `compact` variant unless the host opts in with `compactFullscreen` (`allowFullscreen = overlay && (!compact
+|| compactFullscreen) && fsMode !== "none"`, so the Fullscreen API or the iPhone native player is still required): only
+`ComparePlayerCell` sets it, the Browse mini player does not. It brings the button (right end of the one-row bar, the last control a
+narrow cell drops: time and volume use 2rem wider container-query thresholds when it is there; a 44 px `pointer-coarse` hit area via
+`touchHitArea(32)`), double-click and `F`, and with them the `PLAYER_CLICK_DELAY_MS` single-click delay. A pointer click on that button
+moves focus to the frame (Space on the still-focused button would press it again). A compact skin whose ancestor is already the
+fullscreen element requests fullscreen on its own frame (nested on top, Chromium keeps a stack) instead of exiting, and exits only when
+it is itself the fullscreen element; `document.exitFullscreen()` then pops back to the page's fullscreen, while the browser's `Esc`
+fully exits. The full variant keeps "exit whenever anything is fullscreen". The control pieces (play button, volume, time, speed menu, seek bar)
 are presentational components (`PlayerParts.tsx`, `SeekBar.tsx`) shared by `PlayerControls` and the compare page's global bar
 (`CompareGlobalBar`), which sits on the page background and so uses the `.player-themed` color scope (the `--player-*` variables
 mapped to theme tokens) instead of the light-on-dark `.player-skin` one. `useCompareGroup` drives all cell elements (any-playing,
@@ -1878,7 +1887,11 @@ maps onto the cells: `seekScale` is the slider's value/range in the mode's units
 points of the reference cell's own fraction) and `seekAll` takes the same units, converting to a per-cell target (`globalSeekTarget`
 or `globalSeekPercentTarget`); a mode switch seeks nothing and drops a still-pending throttled scrub. The pure parts are in `groupMedia.ts`
 and the keyboard scope decision (`resolveGlobalKey`: global keys act only when no cell has focus and the focused control doesn't
-handle the key itself) in `playerKeys.ts`. The Trim dialog deliberately keeps native controls.
+handle the key itself) in `playerKeys.ts`; a focused cell's `F` is handled (and `preventDefault`ed) by the cell's skin, so the
+page's handler stays out by both `inCell` and `defaultPrevented`. A locked (private) cell mounts no skin at all, so it has no
+fullscreen; `ComparePlayerCell` also swallows the rest of a click sequence whose first click revealed it (capture-phase
+`click`/`dblclick` with `detail >= 2`), or the second click and the `dblclick` would land on the freshly mounted skin. The Trim
+dialog deliberately keeps native controls.
 
 **Touch mode.** Only the full video variant (the item page) has one; compact and audio skins keep the mouse
 layout everywhere. The skin keeps the *last input kind* as state, decided per pointer event from `pointerType`

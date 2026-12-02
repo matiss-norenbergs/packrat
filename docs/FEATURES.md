@@ -874,7 +874,8 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   The mini player, the compare cells and audio keep their mouse-style controls on touch screens.
 - **Audio** — cover art (or a placeholder) with title and artist, the same bar below it (with the settings cog).
 - **Mini player** — a compact bar: cover (audio), play/pause, seek bar, time and volume; no settings
-  cog or fullscreen.
+  cog or fullscreen (a click plays/pauses at once). The compare cells use the same compact bar plus a fullscreen
+  button.
 - **Can't be played** — when the browser can't decode a file (unsupported codec/container, damaged
   or unreachable file) the player shows "This file can't be played in the browser" with the reason
   when known, instead of a black box.
@@ -886,7 +887,7 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   | `←` / `→` | Seek 5 s (`Shift`, or `J` / `L`: 10 s) |
   | `↑` / `↓` | Volume |
   | `M` | Mute |
-  | `F` | Fullscreen (item page video) |
+  | `F` | Fullscreen (item page video, compare cells) |
   | `<` / `>` | Slower / faster |
   | `0`–`9` | Jump to 0–90 % |
 
@@ -918,10 +919,20 @@ tile; revealing the item shows both.
 
 **Each cell** is a player with the [media player skin](#media-player) in its one-row form (play/pause, seek bar, time,
 volume) over the video, with the file's title in a top-left gradient that shows and hides with the bar; audio files
-get a cover, title and artist with the same bar. A cell's controls are independent (no settings cog or fullscreen
-button; the bar below provides those). Clicking a cell focuses it and shows a thin highlight ring around it, which is
-the cell the keyboard shortcuts then act on. In a narrow cell the time and then the volume drop out of the bar rather
-than overflow.
+get a cover, title and artist with the same bar. A cell's controls are independent (no settings cog; the speed is the
+global bar's). Clicking a cell focuses it and shows a thin highlight ring around it, which is the cell the keyboard
+shortcuts then act on.
+
+- **Fullscreen for one cell** — a video cell has its own fullscreen button at the right end of its bar; a
+  **double-click** on the cell or **`F`** while the cell has focus does the same, and the cell keeps focus, so its
+  keys keep acting on it alone. Only that cell fills the screen (the bar switches to the solid, blur-free scrim and
+  the title overlay stays); the **other cells keep playing, sound included** — nothing is muted or paused for you.
+  `F`, the button or a double-click again leaves it. Not offered where the browser has no fullscreen (on iPhone the
+  button opens the video in the phone's own player, as on the item page), nor for audio cells.
+- **Click delay** — because a double-click means fullscreen, a single click on a cell plays/pauses after a short
+  delay (about 0.2 s, the same as the item page player) instead of at once; it still focuses the cell immediately.
+- **Narrow cells** — the time and then the volume drop out of the bar rather than overflow; the fullscreen button
+  stays (the last control left besides play and the seek bar).
 
 **The global bar** below the grid controls all cells at once, left to right:
 
@@ -948,9 +959,14 @@ than overflow.
   the Space/K shortcut) until every file has buffered enough to play without stalling, showing "Buffering… (n/m
   ready)". Pausing is never blocked.
 - **Full screen** — the whole page goes fullscreen; the cells' bars then use the same solid, blur-free scrim as
-  the item player.
+  the item player. A cell can go fullscreen on top of a fullscreen page: its button or `F` then steps back to the
+  page's fullscreen (the page's button reads "Exit full screen" again), while `Esc` (the browser's own exit) leaves
+  fullscreen altogether. A cell's fullscreen started from the normal page returns to the normal page.
 
 Private (blurred) cells have no player until revealed and are skipped by every global control; they count as ready.
+They offer no fullscreen either: no button, and a double-click on "Click to reveal and play" only reveals the cell
+(its second click neither plays nor goes fullscreen). The reveal button is not a player, so keys pressed while it
+has focus act in the global scope (`F` there is page fullscreen, never the private cell's).
 
 **Keyboard** (never while typing, never with Ctrl/Alt/Meta). Which cell or control has focus decides the scope:
 
@@ -962,7 +978,7 @@ Private (blurred) cells have no player until revealed and are skipped by every g
 | `M` | mute that cell | mute / unmute all |
 | `<` / `>` | that cell's speed | global speed |
 | `0`–`9` | that cell to 0–90 % | — |
-| `F` | — | page fullscreen |
+| `F` | that cell fullscreen (video cells) | page fullscreen |
 
 A focused button, switch, slider or menu item keeps handling its own Space/Enter/arrow keys. Clicking the empty
 page or the global bar takes focus out of any cell, so the global scope applies after a click anywhere that isn't a
