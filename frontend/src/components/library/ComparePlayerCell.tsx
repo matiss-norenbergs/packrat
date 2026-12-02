@@ -31,7 +31,10 @@ interface ComparePlayerCellProps {
 // volume) around the item's own <video>/<audio>, so each cell keeps independent controls. The cell uses
 // shortcuts="focus": its keys act only while the cell has focus (the page's global scope handles the rest), and
 // the cell shows a highlight ring while it contains focus, mouse click included, so it is visible which scope
-// Space will act on. No speed pill or fullscreen button here: the global bar provides those. Fills its grid cell
+// Space will act on. No speed pill here (the global bar's speed menu sets every cell), but the cell can go fullscreen
+// on its own (compactFullscreen: a button at the right end of its bar, double-click, F while focused); the other
+// cells keep playing, audio included. A locked (private, not revealed) cell mounts no skin, so it offers none of
+// that until it is revealed, and the double-click whose first click reveals it is swallowed. Fills its grid cell
 // completely (h-full w-full, no aspect-ratio box) so the parent grid decides each item's size; the title is an
 // overlay inside the video, not its own row.
 export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange }: ComparePlayerCellProps) {
@@ -71,6 +74,19 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
     [audioRef, registerMedia],
   )
 
+  // The first click of a double-click on the locked overlay reveals the cell and mounts the skin under the pointer;
+  // the second click and the dblclick would then land on the new skin (play after the click delay, fullscreen).
+  // Swallow the rest of that click sequence so a double-click on a private cell only reveals it.
+  const revealClick = useRef(false)
+  const swallowRevealSequence = (e: { detail: number; stopPropagation: () => void }) => {
+    if (!revealClick.current) return
+    if (e.detail <= 1) {
+      revealClick.current = false
+      return
+    }
+    e.stopPropagation()
+  }
+
   const preloadAttr = preload ? "auto" : "metadata"
   const artist = item.artistName ?? item.uploader ?? undefined
 
@@ -78,19 +94,40 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
     <div
       data-slot="compare-cell"
       className={`group/cell relative h-full w-full overflow-hidden border border-white/10 ${!locked && !isVideo ? "bg-background" : "bg-black"}`}
+      onClickCapture={swallowRevealSequence}
+      onDoubleClickCapture={(e) => {
+        swallowRevealSequence(e)
+        revealClick.current = false
+      }}
     >
       {locked ? (
         <>
           <p className="pointer-events-none absolute top-0 left-0 z-10 max-w-full truncate bg-gradient-to-b from-black/80 to-transparent px-2 py-1 text-xs font-medium text-white">
             Private item
           </p>
-          <button type="button" onClick={() => toggleItem(item.id)} className="flex h-full w-full flex-col items-center justify-center gap-1 text-white">
+          <button
+            type="button"
+            onClick={(e) => {
+              revealClick.current = e.detail >= 1 // a mouse click (detail 0 = keyboard): its double-click is swallowed
+              toggleItem(item.id)
+            }}
+            className="flex h-full w-full flex-col items-center justify-center gap-1 text-white"
+          >
             <span className="text-xs font-medium">This item is private</span>
             <span className="text-[11px] text-white/70">Click to reveal and play</span>
           </button>
         </>
       ) : isVideo ? (
-        <PlayerSkin key={item.path} mediaRef={videoRef} kind="video" variant="compact" shortcuts="focus" titleOverlay={item.title} className="h-full w-full">
+        <PlayerSkin
+          key={item.path}
+          mediaRef={videoRef}
+          kind="video"
+          variant="compact"
+          compactFullscreen
+          shortcuts="focus"
+          titleOverlay={item.title}
+          className="h-full w-full"
+        >
           <video
             ref={setVideoRef}
             preload={preloadAttr}

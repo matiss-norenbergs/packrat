@@ -19,6 +19,8 @@ const HIT_AREA_BY_SIZE = {
   24: "pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']",
   // 14 px icon + p-1.5
   26: "pointer-coarse:after:absolute pointer-coarse:after:-inset-[9px] pointer-coarse:after:content-['']",
+  // the player bar's size-8 buttons (the compare cell's fullscreen button; it adds its own pointer-coarse:relative)
+  32: "pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
 } as const
 
 export type TouchHitSize = keyof typeof HIT_AREA_BY_SIZE

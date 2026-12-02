@@ -374,3 +374,106 @@ describe("ComparePlayPage global bar", () => {
     expect(videos[1].volume).toBe(0.4)
   })
 })
+
+describe("ComparePlayPage cell fullscreen", () => {
+  const container = () => frames()[0].closest("[tabindex='-1']") as HTMLElement
+  const setFullscreenElement = (node: Element | null) => {
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => node })
+    act(() => void document.dispatchEvent(new Event("fullscreenchange")))
+  }
+  // One spy on the prototype sees requestFullscreen on any element; mock.contexts says which one.
+  let request: ReturnType<typeof vi.fn<(this: Element) => Promise<void>>>
+  let exit: ReturnType<typeof vi.fn<() => Promise<void>>>
+  beforeEach(() => {
+    request = vi.fn(function (this: Element) {
+      return Promise.resolve()
+    })
+    exit = vi.fn(() => Promise.resolve())
+    Object.defineProperty(Element.prototype, "requestFullscreen", { configurable: true, writable: true, value: request })
+    Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exit })
+  })
+  afterEach(() => {
+    setFullscreenElement(null)
+    Reflect.deleteProperty(Element.prototype, "requestFullscreen")
+    Reflect.deleteProperty(document, "exitFullscreen")
+  })
+  const pageButton = () => bar().getByRole("button", { name: /full screen/i })
+
+  it("every video cell has its own fullscreen button, separate from the page's", () => {
+    setup([10, 20, 5])
+    expect(screen.getAllByRole("button", { name: "Fullscreen" })).toHaveLength(3)
+    expect(pageButton().getAttribute("aria-label")).toBe("Full screen")
+  })
+
+  it("F with a cell focused fullscreens that cell, not the page, and the global scope stays out", () => {
+    const cells = setup([60, 60])
+    cells[0].s.currentTime = 20
+    cells[1].s.currentTime = 20
+    frames()[1].focus()
+    fireEvent.keyDown(document.activeElement!, { key: "f" })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.contexts[0]).toBe(frames()[1])
+    expect(exit).not.toHaveBeenCalled()
+    setFullscreenElement(frames()[1])
+    // Still focused in the cell: the cell's keys act on it alone (Space plays only it, arrows seek only it).
+    expect(frames()[1].contains(document.activeElement)).toBe(true)
+    fireEvent.keyDown(document.activeElement!, { key: " " })
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" })
+    expect(cells[1].el.play).toHaveBeenCalledTimes(1)
+    expect(cells[0].el.play).not.toHaveBeenCalled()
+    expect([cells[0].s.currentTime, cells[1].s.currentTime]).toEqual([20, 25])
+    fireEvent.keyDown(document.activeElement!, { key: "f" }) // F again leaves the cell's fullscreen, once
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it("F with nothing focused fullscreens the page container", () => {
+    setup([10, 10])
+    fireEvent.keyDown(document.body, { key: "f" })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.contexts[0]).toBe(container())
+  })
+
+  it("a cell's button and double-click fullscreen that cell; the other cells keep playing, unmuted", () => {
+    const cells = setup([10, 10])
+    act(() => void cells.forEach((c) => c.el.play()))
+    fireEvent.click(within(frames()[0]).getByRole("button", { name: "Fullscreen" }))
+    fireEvent.doubleClick(frames()[1].querySelector("[data-slot=player-surface]")!)
+    expect(request.mock.contexts).toEqual([frames()[0], frames()[1]])
+    setFullscreenElement(frames()[0])
+    for (const c of cells) {
+      expect(c.s.paused).toBe(false)
+      expect(c.s.muted).toBe(false)
+      expect(c.el.pause).not.toHaveBeenCalled()
+    }
+  })
+
+  it("page fullscreen, then a cell on top of it, then back: the page button's state follows each step", () => {
+    setup([10, 10])
+    fireEvent.click(pageButton())
+    expect(request.mock.contexts[0]).toBe(container())
+    setFullscreenElement(container())
+    expect(pageButton().getAttribute("aria-label")).toBe("Exit full screen")
+    frames()[0].focus()
+    fireEvent.keyDown(document.activeElement!, { key: "f" })
+    expect(request.mock.contexts[1]).toBe(frames()[0]) // nested on top of the page, not an exit
+    expect(exit).not.toHaveBeenCalled()
+    setFullscreenElement(frames()[0])
+    expect(within(frames()[0]).getByRole("button", { name: "Exit fullscreen" })).toBeTruthy()
+    setFullscreenElement(container()) // the cell exits: back to the page's fullscreen
+    expect(pageButton().getAttribute("aria-label")).toBe("Exit full screen")
+    expect(within(frames()[0]).getByRole("button", { name: "Fullscreen" })).toBeTruthy()
+    setFullscreenElement(null) // Esc: out of both
+    expect(pageButton().getAttribute("aria-label")).toBe("Full screen")
+  })
+
+  it("a cell fullscreened first, then left: the page button never claimed fullscreen", () => {
+    setup([10, 10])
+    fireEvent.click(within(frames()[1]).getByRole("button", { name: "Fullscreen" }))
+    setFullscreenElement(frames()[1])
+    expect(pageButton().getAttribute("aria-label")).toBe("Full screen")
+    setFullscreenElement(null)
+    expect(pageButton().getAttribute("aria-label")).toBe("Full screen")
+    expect(within(frames()[1]).getByRole("button", { name: "Fullscreen" })).toBeTruthy()
+  })
+})

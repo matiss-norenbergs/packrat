@@ -76,6 +76,7 @@ export function PlayerSkin({
   coverPx = PLAYER_COVER_PX,
   shortcuts = "hover-or-focus",
   titleOverlay,
+  compactFullscreen = false,
   className = "",
   children,
 }: {
@@ -96,6 +97,12 @@ export function PlayerSkin({
   shortcuts?: "hover-or-focus" | "focus"
   /** Video only: a title shown in a top-left gradient whenever the control bar is shown, hidden with it. */
   titleOverlay?: string
+  /**
+   * Compact video only: opt in to fullscreen (a button at the right end of the one-row bar, double-click, F while
+   * focused). Off by default, so the Browse mini player and other compact users keep no fullscreen; only the compare
+   * cells set it. Still needs a working Fullscreen API (or the iPhone native player), like the full variant.
+   */
+  compactFullscreen?: boolean
   /** Sizing of the frame (the host decides how tall the player is). */
   className?: string
   children: ReactNode
@@ -111,7 +118,7 @@ export function PlayerSkin({
   const touchMode = touchCapable && inputKind === "touch"
   const [fsMode, setFsMode] = useState<FullscreenMode>(() => detectFullscreenMode(null))
   useEffect(() => setFsMode(detectFullscreenMode(mediaRef.current)), [mediaRef])
-  const allowFullscreen = overlay && !compact && fsMode !== "none"
+  const allowFullscreen = overlay && (!compact || compactFullscreen) && fsMode !== "none"
 
   const [active, setActive] = useState(true) // recent pointer/keyboard activity
   const [pointerOnBar, setPointerOnBar] = useState(false) // from geometry on each move, not enter/leave events
@@ -234,11 +241,14 @@ export function PlayerSkin({
         ;(el() as HTMLVideoElement & { webkitEnterFullscreen?: () => void })?.webkitEnterFullscreen?.()
         return
       }
-      if (document.fullscreenElement) void document.exitFullscreen?.()
+      // A compact cell inside an already fullscreen page (the compare page) goes fullscreen on top of it rather than
+      // ending the page's fullscreen; it exits only when it is itself the fullscreen element.
+      const current = document.fullscreenElement
+      if (current && (!compact || current === f)) void document.exitFullscreen?.()
       else void f.requestFullscreen?.()?.catch(() => {})
     }
     return { togglePlay, seek, setVolume, toggleMute, setRate, toggleFullscreen }
-  }, [mediaRef, overlay, showOsd, bump, fsMode])
+  }, [mediaRef, overlay, showOsd, bump, fsMode, compact])
 
   // Android app only: hide the system bars while this frame is fullscreen (see useAndroidImmersive).
   useAndroidImmersive(frameRef)
