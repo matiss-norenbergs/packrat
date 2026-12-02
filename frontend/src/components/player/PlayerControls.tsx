@@ -1,3 +1,4 @@
+import type { MouseEvent as ReactMouseEvent } from "react"
 import { Maximize, Minimize } from "lucide-react"
 import { PLAYER_BTN, PlayButton, SettingsMenu, TimeDisplay, VolumeControl } from "./PlayerParts"
 import { PLAYER_ICON_PX } from "./playerTheme"
@@ -42,12 +43,12 @@ export function PlayerControls({
     <SeekBar currentTime={state.currentTime} duration={state.duration} buffered={state.buffered} onSeek={actions.seek} className="flex-1" />
   )
   const play = <PlayButton paused={state.paused} onClick={actions.togglePlay} />
-  const fullscreen = (extraClass = "") => (
+  const fullscreen = (extraClass = "", onClick: (e: ReactMouseEvent<HTMLButtonElement>) => void = actions.toggleFullscreen) => (
     <button
       type="button"
       className={`${PLAYER_BTN} ${extraClass}`}
       aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-      onClick={actions.toggleFullscreen}
+      onClick={onClick}
       data-slot="player-fullscreen"
     >
       {isFullscreen ? (
@@ -58,6 +59,13 @@ export function PlayerControls({
     </button>
   )
   const volume = <VolumeControl volume={state.volume} muted={state.muted} onVolume={actions.setVolume} onToggleMute={actions.toggleMute} />
+  // Compact (compare cell): a mouse click leaves focus on the button, where Space would press it again (leaving
+  // fullscreen) instead of playing the cell. Hand focus to the player frame, so the cell's keys act on it; a keyboard
+  // press (detail 0) keeps focus on the button, as a keyboard user expects.
+  const toggleFullscreenKeepingKeys = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    actions.toggleFullscreen()
+    if (e.detail > 0) e.currentTarget.closest<HTMLElement>("[data-slot=player]")?.focus()
+  }
   if (variant === "compact") {
     // A container-query wrapper: in a narrow cell the time and then the volume drop out instead of overflowing. The
     // fullscreen button (compare cells only) never drops out, so it is the last control standing besides play and
@@ -79,7 +87,7 @@ export function PlayerControls({
             onToggleMute={actions.toggleMute}
             className={showFullscreen ? "@max-[12rem]:hidden" : "@max-[10rem]:hidden"}
           />
-          {showFullscreen && fullscreen(`pointer-coarse:relative ${touchHitArea(32)}`)}
+          {showFullscreen && fullscreen(`pointer-coarse:relative ${touchHitArea(32)}`, toggleFullscreenKeepingKeys)}
         </div>
       </div>
     )

@@ -427,6 +427,20 @@ describe("ComparePlayPage cell fullscreen", () => {
     expect(request).toHaveBeenCalledTimes(1)
   })
 
+  it("after a click on a cell's button, Space and arrows act on that cell alone", async () => {
+    const cells = setup([60, 60])
+    const user = userEvent.setup()
+    await user.click(within(frames()[0]).getByRole("button", { name: "Fullscreen" }))
+    setFullscreenElement(frames()[0])
+    await user.keyboard(" ")
+    await user.keyboard("{ArrowRight}")
+    expect(cells[0].el.play).toHaveBeenCalledTimes(1)
+    expect(cells[1].el.play).not.toHaveBeenCalled()
+    expect([cells[0].s.currentTime, cells[1].s.currentTime]).toEqual([5, 0])
+    expect(request).toHaveBeenCalledTimes(1) // Space did not press the button again
+    expect(exit).not.toHaveBeenCalled()
+  })
+
   it("F with nothing focused fullscreens the page container", () => {
     setup([10, 10])
     fireEvent.keyDown(document.body, { key: "f" })

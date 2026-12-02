@@ -973,6 +973,27 @@ describe("PlayerSkin compact fullscreen (opt-in, the compare cells)", () => {
     expect(request).toHaveBeenCalledTimes(1)
   })
 
+  it("a mouse click on the button hands focus to the frame, so Space then plays the cell instead of pressing the button", async () => {
+    const { el } = opted()
+    const request = stubRequest()
+    const user = userEvent.setup()
+    await user.click(fsButton()!)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(frame())
+    await user.keyboard(" ")
+    expect(el.play).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it("a keyboard press on the button (detail 0) keeps focus on the button", () => {
+    opted()
+    const request = stubRequest()
+    fsButton()!.focus()
+    fireEvent.click(fsButton()!, { detail: 0 })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(fsButton())
+  })
+
   it("the button has a 44 px tap area on touch only and never drops out in a narrow cell, unlike time and volume", () => {
     opted()
     const cls = fsButton()!.className
