@@ -4,7 +4,7 @@ import { type ComponentProps, type RefObject } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
 import { PlayerSkin } from "./PlayerSkin"
-import { PLAYER_HIDE_DELAY_MS } from "./playerTheme"
+import { PLAYER_CLICK_DELAY_MS, PLAYER_HIDE_DELAY_MS } from "./playerTheme"
 
 // jsdom's media elements don't play; give the real element controllable state and working play/pause.
 function fakeMedia(el: HTMLMediaElement, init: { duration?: number } = {}) {
@@ -920,5 +920,197 @@ describe("PlayerSkin touch mode", () => {
       touchSetup()
       expect(screen.queryByRole("button", { name: /fullscreen/i })).toBeNull()
     })
+  })
+})
+
+describe("PlayerSkin compact fullscreen (opt-in, the compare cells)", () => {
+  const surface = () => frame().querySelector("[data-slot=player-surface]")! as HTMLElement
+  const fsButton = () => screen.queryByRole("button", { name: /fullscreen/i })
+  const setFullscreenElement = (node: Element | null) => {
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => node })
+    act(() => void document.dispatchEvent(new Event("fullscreenchange")))
+  }
+  const proto = HTMLVideoElement.prototype as unknown as { webkitEnterFullscreen?: () => void }
+  afterEach(() => {
+    setFullscreenElement(null)
+    delete proto.webkitEnterFullscreen
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => undefined })
+    Reflect.deleteProperty(document, "exitFullscreen")
+  })
+  const opted = () => setup({ variant: "compact", skin: { compactFullscreen: true, shortcuts: "focus" } })
+  const stubRequest = () => {
+    const request = vi.fn(() => Promise.resolve())
+    frame().requestFullscreen = request
+    return request
+  }
+  const stubExit = () => {
+    const exit = vi.fn(() => Promise.resolve())
+    Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exit })
+    return exit
+  }
+
+  it("without the prop (Browse mini player): no button, a click plays at once, double-click and F do nothing", () => {
+    const { el } = setup({ variant: "compact", skin: { shortcuts: "focus" } })
+    const request = stubRequest()
+    expect(fsButton()).toBeNull()
+    fireEvent.click(surface())
+    expect(el.play).toHaveBeenCalledTimes(1) // no click delay: playback toggled synchronously (the sentinel)
+    fireEvent.doubleClick(surface())
+    frame().focus()
+    fireEvent.keyDown(document.activeElement!, { key: "f" })
+    fireEvent.keyDown(document.activeElement!, { key: "m" }) // sentinel: the focused skin did handle the next key
+    expect(el.muted).toBe(true)
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it("with the prop: the button sits at the right end of the one-row bar and requests fullscreen on the frame", () => {
+    opted()
+    const request = stubRequest()
+    const controls = frame().querySelector("[data-slot=player-controls]")!
+    expect(controls.lastElementChild).toBe(fsButton())
+    expect(fsButton()!.getAttribute("aria-label")).toBe("Fullscreen")
+    fireEvent.click(fsButton()!)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it("a mouse click on the button hands focus to the frame, so Space then plays the cell instead of pressing the button", async () => {
+    const { el } = opted()
+    const request = stubRequest()
+    const user = userEvent.setup()
+    await user.click(fsButton()!)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(frame())
+    await user.keyboard(" ")
+    expect(el.play).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it("a keyboard press on the button (detail 0) keeps focus on the button", () => {
+    opted()
+    const request = stubRequest()
+    fsButton()!.focus()
+    fireEvent.click(fsButton()!, { detail: 0 })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(fsButton())
+  })
+
+  it("the button has a 44 px tap area on touch only and never drops out in a narrow cell, unlike time and volume", () => {
+    opted()
+    const cls = fsButton()!.className
+    expect(cls).toContain("pointer-coarse:relative")
+    expect(cls).toContain("pointer-coarse:after:-inset-1.5") // (44 - 32) / 2
+    expect(cls).not.toMatch(/(^|\s)relative(\s|$)/) // mouse rendering unchanged
+    expect(cls).not.toMatch(/@max-\[[^\]]+\]:hidden/)
+    // The drop-out order is the container-query thresholds: time first (17rem), then volume (12rem), the button never.
+    expect(frame().querySelector("[data-slot=player-time]")!.className).toContain("@max-[17rem]:hidden")
+    expect(frame().querySelector("[data-slot=player-volume]")!.className).toContain("@max-[12rem]:hidden")
+  })
+
+  it("without the prop the narrow-cell thresholds stay as they were (15rem / 10rem)", () => {
+    setup({ variant: "compact" })
+    expect(frame().querySelector("[data-slot=player-time]")!.className).toContain("@max-[15rem]:hidden")
+    expect(frame().querySelector("[data-slot=player-volume]")!.className).toContain("@max-[10rem]:hidden")
+  })
+
+  it("a single click still toggles playback, after the double-click window", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { el } = opted()
+    fireEvent.click(surface())
+    expect(el.play).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(PLAYER_CLICK_DELAY_MS + 10)
+    expect(el.play).toHaveBeenCalledTimes(1)
+  })
+
+  it("a double-click enters fullscreen and cancels the pending play/pause toggle", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { el } = opted()
+    const request = stubRequest()
+    fireEvent.click(surface())
+    fireEvent.click(surface())
+    fireEvent.doubleClick(surface())
+    await vi.advanceTimersByTimeAsync(PLAYER_CLICK_DELAY_MS * 3) // well past the delay: the toggle would have run
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(el.play).not.toHaveBeenCalled()
+    expect(el.pause).not.toHaveBeenCalled()
+  })
+
+  it("F on the focused compact skin toggles: enter, then exit once the frame is the fullscreen element", () => {
+    opted()
+    const request = stubRequest()
+    const exit = stubExit()
+    frame().focus()
+    fireEvent.keyDown(document.activeElement!, { key: "f" })
+    expect(request).toHaveBeenCalledTimes(1)
+    setFullscreenElement(frame())
+    fireEvent.keyDown(document.activeElement!, { key: "F" })
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it("F while merely hovered does nothing (shortcuts=\"focus\")", () => {
+    const { el } = opted()
+    const request = stubRequest()
+    fireEvent.pointerEnter(frame())
+    fireEvent.keyDown(document.body, { key: "f" })
+    expect(request).not.toHaveBeenCalled()
+    frame().focus() // sentinel: the same listener does act once the frame has focus
+    fireEvent.keyDown(document.activeElement!, { key: "f" })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(el.play).not.toHaveBeenCalled()
+  })
+
+  it("the label and icon flip on fullscreenchange", () => {
+    opted()
+    expect(fsButton()!.getAttribute("aria-label")).toBe("Fullscreen")
+    setFullscreenElement(frame())
+    expect(fsButton()!.getAttribute("aria-label")).toBe("Exit fullscreen")
+    setFullscreenElement(null)
+    expect(fsButton()!.getAttribute("aria-label")).toBe("Fullscreen")
+  })
+
+  it("inside a fullscreen page the cell goes fullscreen on top of it instead of ending the page's fullscreen", () => {
+    opted()
+    const page = document.createElement("div")
+    document.body.appendChild(page)
+    page.appendChild(frame().parentElement!)
+    setFullscreenElement(page)
+    const request = stubRequest()
+    const exit = stubExit()
+    expect(fsButton()!.getAttribute("aria-label")).toBe("Fullscreen") // the page, not this frame, is fullscreen
+    fireEvent.click(fsButton()!)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(exit).not.toHaveBeenCalled()
+    setFullscreenElement(frame()) // now on top of the page
+    fireEvent.click(fsButton()!)
+    expect(exit).toHaveBeenCalledTimes(1)
+    page.remove()
+  })
+
+  it('fsMode "none" (no Fullscreen API, no native player): no button, double-click and F do nothing, a click plays at once', () => {
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => false })
+    const { el } = opted()
+    const request = stubRequest()
+    expect(fsButton()).toBeNull()
+    fireEvent.click(surface())
+    expect(el.play).toHaveBeenCalledTimes(1) // no click delay without fullscreen: the sentinel
+    fireEvent.doubleClick(surface())
+    frame().focus()
+    fireEvent.keyDown(document.activeElement!, { key: "f" })
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it("iPhone (no Fullscreen API, native player): the button opens the video's own player, like the full variant", () => {
+    const enter = vi.fn()
+    proto.webkitEnterFullscreen = enter
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => false })
+    opted()
+    fireEvent.click(fsButton()!)
+    expect(enter).toHaveBeenCalledTimes(1)
+  })
+
+  it("compact audio never shows it, even with the prop", () => {
+    setup({ kind: "audio", variant: "compact", skin: { compactFullscreen: true } })
+    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy()
+    expect(fsButton()).toBeNull()
   })
 })
