@@ -1,4 +1,5 @@
 import type { ThumbnailGalleryImage } from "@/types/api"
+import { formatPreciseTime } from "@/lib/utils"
 
 export type GallerySort = "frame-time-saved" | "saved" | "frame-time" | "favorites"
 export type GallerySortDirection = "asc" | "desc"
@@ -11,6 +12,21 @@ export const defaultSortDirection: Record<GallerySort, GallerySortDirection> = {
   saved: "desc",
   "frame-time": "asc",
   favorites: "desc",
+}
+
+// The gallery dialog's initial view: ThumbnailGalleryDialog starts on "frame-time-saved" in its default direction
+// (earliest frame first, untimed images after, by date saved). Other surfaces that list gallery images (the item
+// page's favorites strip) use the same order so the two read alike.
+export const DEFAULT_GALLERY_SORT: GallerySort = "frame-time-saved"
+
+// A gallery image's caption in a viewer: "1280×720 — frame at 0:12.345", only the parts that are known (undefined when
+// neither is). Shared by the gallery's viewer and the item page's favorites strip so the two can't drift apart. The
+// "n / N" counter is the viewer's own, so it is not part of it.
+export function galleryImageCaption(img: Pick<ThumbnailGalleryImage, "width" | "height" | "timestampSeconds">): string | undefined {
+  const parts: string[] = []
+  if (img.width && img.height) parts.push(`${img.width}×${img.height}`)
+  if (img.timestampSeconds != null) parts.push(`frame at ${formatPreciseTime(img.timestampSeconds)}`)
+  return parts.length > 0 ? parts.join(" — ") : undefined
 }
 
 // The API returns images newest first (id DESC); ids are monotonic, so

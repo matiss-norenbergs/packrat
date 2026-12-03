@@ -4,7 +4,8 @@ import { ImageViewer, type ViewerImage } from "@/components/image-viewer"
 import { Button } from "@/components/ui/button"
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
 import { imageUrl } from "@/lib/api"
-import { cn, formatPreciseTime } from "@/lib/utils"
+import { galleryImageCaption } from "@/lib/thumbnailGalleryView"
+import { cn } from "@/lib/utils"
 import type { ThumbnailGalleryImage } from "@/types/api"
 
 interface ThumbnailGalleryViewerDialogProps {
@@ -21,14 +22,6 @@ interface ThumbnailGalleryViewerDialogProps {
 // The dark circles of the viewer's chrome, 32 px with a mouse (as before the move onto ImageViewer), 44 px on touch.
 const ICON_ACTION =
   "size-8 rounded-full bg-black/50 text-white hover:bg-black/70 hover:text-white focus-visible:ring-white/70 pointer-coarse:size-11 dark:hover:bg-black/70"
-
-// "1280×720 — frame at 0:12.345": the counter ("n / N") is the viewer's own, so it is not repeated here.
-function caption(img: ThumbnailGalleryImage): string | undefined {
-  const parts: string[] = []
-  if (img.width && img.height) parts.push(`${img.width}×${img.height}`)
-  if (img.timestampSeconds != null) parts.push(`frame at ${formatPreciseTime(img.timestampSeconds)}`)
-  return parts.length > 0 ? parts.join(" — ") : undefined
-}
 
 function GalleryViewerActions({
   image,
@@ -98,7 +91,8 @@ export function ThumbnailGalleryViewerDialog({
         // The original gallery file, deliberately not a resized tile: this is the closer look.
         src: imageUrl(img.imagePath),
         alt: "Saved thumbnail",
-        caption: caption(img),
+        // "1280×720 — frame at 0:12.345", shared with the item page's favorites strip.
+        caption: galleryImageCaption(img),
       })),
     [images],
   )

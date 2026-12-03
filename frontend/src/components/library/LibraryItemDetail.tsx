@@ -16,6 +16,7 @@ import { useTagNameMask } from "@/hooks/useTagNameMask"
 import { sortLibraryItems } from "@/lib/libraryFilters"
 import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { formatBytes, hashText, isAudioFilename } from "@/lib/utils"
+import { FavoriteThumbnailsStrip } from "./FavoriteThumbnailsStrip"
 import { LibraryItemActionsMenu } from "./LibraryItemActionsMenu"
 import { LibraryItemStripTile } from "./LibraryItemStripTile"
 import { useRevealAll } from "./RevealAllContext"
@@ -24,7 +25,8 @@ import { usePersistedVolume } from "@/hooks/usePersistedVolume"
 import type { LibraryItem } from "@/types/api"
 
 // The full detail/player view for one library item — video/audio playback,
-// private-item blur/reveal, metadata panel, and a "more from this
+// private-item blur/reveal, metadata panel, a "Favorite thumbnails" strip
+// (FavoriteThumbnailsStrip, hidden while locked) and a "more from this
 // collection" sibling strip. Shared between /library/:id (inside the
 // management chrome) and /browse/:id (inside the Browse chrome) — callers
 // are expected to wrap this in their own RevealAllProvider. basePath is
@@ -239,6 +241,9 @@ export function LibraryItemDetail({
             )}
           </div>
         </div>
+
+        {/* The item's favorited gallery images; absent while locked or when there are none. */}
+        <FavoriteThumbnailsStrip item={item} locked={locked} />
 
         {siblings.length > 0 && (
           <div className="space-y-2">
