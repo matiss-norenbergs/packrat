@@ -1,0 +1,263 @@
+import { useState, type ReactNode } from "react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeAll, describe, expect, it, vi } from "vitest"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { ImageViewer, type ViewerImage } from "@/components/image-viewer"
+import { swipeStep } from "./swipe"
+
+// jsdom has no PointerEvent: a MouseEvent that also carries pointerId / pointerType (fireEvent copies the init onto it).
+beforeAll(() => {
+  if (typeof window.PointerEvent === "undefined") {
+    class PointerEventPolyfill extends MouseEvent {
+      pointerId: number
+      pointerType: string
+      constructor(type: string, init: MouseEventInit & { pointerId?: number; pointerType?: string } = {}) {
+        super(type, init)
+        this.pointerId = init.pointerId ?? 1
+        this.pointerType = init.pointerType ?? "mouse"
+      }
+    }
+    window.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent
+  }
+})
+
+const IMAGES: ViewerImage[] = [
+  { key: "a", src: "/img/a.webp", alt: "A" },
+  { key: "b", src: "/img/b.webp", alt: "B" },
+  { key: "c", src: "/img/c.webp", alt: "C" },
+]
+
+function Harness({
+  images = IMAGES,
+  initialIndex = 0,
+  startOpen = false,
+  onOpenChange,
+  actions,
+}: {
+  images?: ViewerImage[]
+  initialIndex?: number
+  startOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  actions?: (current: ViewerImage, index: number) => ReactNode
+}) {
+  const [open, setOpen] = useState(startOpen)
+  return (
+    <TooltipProvider>
+      <button onClick={() => setOpen(true)}>open viewer</button>
+      <span data-testid="open-state">{open ? "open" : "closed"}</span>
+      <ImageViewer
+        images={images}
+        initialIndex={initialIndex}
+        open={open}
+        onOpenChange={(o) => {
+          onOpenChange?.(o)
+          setOpen(o)
+        }}
+        label="Test images"
+        actions={actions}
+      />
+    </TooltipProvider>
+  )
+}
+
+const viewerImg = () => screen.getByTestId("image-viewer").querySelector("img")
+const stage = () => screen.getByTestId("image-viewer-stage")
+const counter = () => screen.queryByTestId("image-viewer-counter")?.textContent ?? null
+const isOpen = () => screen.getByTestId("open-state").textContent === "open"
+
+function touch(type: "pointerDown" | "pointerUp" | "pointerCancel", x: number, y: number, pointerId = 1, pointerType = "touch") {
+  fireEvent[type](stage(), { clientX: x, clientY: y, pointerId, pointerType })
+}
+function swipe(dx: number, dy: number, pointerType = "touch") {
+  touch("pointerDown", 200, 300, 1, pointerType)
+  touch("pointerUp", 200 + dx, 300 + dy, 1, pointerType)
+}
+
+describe("ImageViewer", () => {
+  it("names the dialog by its label and shows a single image without arrows or counter", () => {
+    render(<Harness images={[IMAGES[0]!]} startOpen />)
+    expect(screen.getByRole("dialog", { name: "Test images" })).toBeInTheDocument()
+    expect(viewerImg()).toHaveAttribute("src", "/img/a.webp")
+    // Positive sentinel: the chrome rendered (Close is there) before asserting what is absent.
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Previous image" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Next image" })).toBeNull()
+    expect(counter()).toBeNull()
+  })
+
+  it("moves with the buttons and the arrow keys and clamps at both ends", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen />)
+    expect(counter()).toBe("1 / 3")
+    expect(screen.queryByRole("button", { name: "Previous image" })).toBeNull()
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("1 / 3")
+
+    await user.click(screen.getByRole("button", { name: "Next image" }))
+    expect(counter()).toBe("2 / 3")
+    expect(viewerImg()).toHaveAttribute("src", "/img/b.webp")
+    await user.keyboard("{ArrowRight}")
+    expect(counter()).toBe("3 / 3")
+    expect(screen.queryByRole("button", { name: "Next image" })).toBeNull()
+    await user.keyboard("{ArrowRight}")
+    expect(counter()).toBe("3 / 3")
+
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("2 / 3")
+    await user.click(screen.getByRole("button", { name: "Previous image" }))
+    expect(counter()).toBe("1 / 3")
+  })
+
+  it("starts at initialIndex each time it opens", async () => {
+    const user = userEvent.setup()
+    render(<Harness initialIndex={2} />)
+    await user.click(screen.getByText("open viewer"))
+    expect(counter()).toBe("3 / 3")
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("2 / 3")
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByTestId("image-viewer")).toBeNull())
+    await user.click(screen.getByText("open viewer"))
+    expect(counter()).toBe("3 / 3")
+  })
+
+  it("closes on Escape", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen />)
+    await user.keyboard("{Escape}")
+    expect(isOpen()).toBe(false)
+  })
+
+  it("closes on the Close button", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen />)
+    await user.click(screen.getByRole("button", { name: "Close" }))
+    expect(isOpen()).toBe(false)
+  })
+
+  it("closes on a background click but not on a click on the image", async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    render(<Harness startOpen onOpenChange={onOpenChange} />)
+    await user.click(viewerImg()!)
+    // Sentinel: the viewer still reacts after the image click (it was handled, not swallowed by a close).
+    await user.click(screen.getByRole("button", { name: "Next image" }))
+    expect(counter()).toBe("2 / 3")
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await user.click(stage())
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(isOpen()).toBe(false)
+  })
+
+  it("renders the actions slot with the current image and index", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen actions={(img, i) => <button>act {String(img.key)} at {i}</button>} />)
+    expect(screen.getByRole("button", { name: "act a at 0" })).toBeInTheDocument()
+    await user.keyboard("{ArrowRight}")
+    expect(screen.getByRole("button", { name: "act b at 1" })).toBeInTheDocument()
+  })
+
+  it("clamps the index when the list shrinks and closes when it empties", async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    const { rerender } = render(<Harness startOpen onOpenChange={onOpenChange} />)
+    await user.keyboard("{ArrowRight}{ArrowRight}")
+    expect(counter()).toBe("3 / 3")
+
+    rerender(<Harness startOpen onOpenChange={onOpenChange} images={IMAGES.slice(0, 2)} />)
+    expect(counter()).toBe("2 / 2")
+    expect(viewerImg()).toHaveAttribute("src", "/img/b.webp")
+
+    rerender(<Harness startOpen onOpenChange={onOpenChange} images={[]} />)
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    expect(isOpen()).toBe(false)
+  })
+
+  it("shows a loading state until the image loads, an error state when it fails, and resets per image", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen />)
+    expect(screen.getByRole("status")).toHaveTextContent("Loading image")
+    fireEvent.load(viewerImg()!)
+    expect(screen.queryByRole("status")).toBeNull()
+    expect(viewerImg()).toHaveClass("opacity-100")
+
+    await user.keyboard("{ArrowRight}")
+    expect(screen.getByRole("status")).toHaveTextContent("Loading image")
+    fireEvent.error(viewerImg()!)
+    expect(screen.getByRole("alert")).toHaveTextContent("This image can't be loaded")
+    expect(viewerImg()).toBeNull()
+
+    // Moving on clears the error: the next image starts loading again.
+    await user.keyboard("{ArrowRight}")
+    expect(screen.queryByRole("alert")).toBeNull()
+    expect(screen.getByRole("status")).toBeInTheDocument()
+    expect(viewerImg()).toHaveAttribute("src", "/img/c.webp")
+
+    // And back on the failed one it is tried again (a fresh <img>), not stuck on the error.
+    await user.keyboard("{ArrowLeft}")
+    expect(viewerImg()).toHaveAttribute("src", "/img/b.webp")
+  })
+
+  it("a clear horizontal swipe moves one image; small, vertical and mouse drags do not", () => {
+    render(<Harness startOpen />)
+    swipe(-30, 0) // too short
+    swipe(-80, -60) // mostly vertical
+    swipe(-20, -200) // vertical pan
+    swipe(-120, 0, "mouse") // a mouse drag is not a swipe
+    // Sentinel: a real swipe right after is handled, so the ones above reached the handlers and were rejected.
+    expect(counter()).toBe("1 / 3")
+    swipe(-120, 10)
+    expect(counter()).toBe("2 / 3")
+    swipe(120, 0)
+    expect(counter()).toBe("1 / 3")
+  })
+
+  it("a second finger cancels the swipe (pinch zoom is left to the browser)", () => {
+    render(<Harness startOpen />)
+    touch("pointerDown", 200, 300, 1)
+    touch("pointerDown", 260, 300, 2)
+    touch("pointerUp", 60, 300, 1)
+    touch("pointerUp", 60, 300, 2) // either finger alone travelled far enough to be a swipe
+    expect(counter()).toBe("1 / 3")
+    swipe(-120, 0)
+    expect(counter()).toBe("2 / 3")
+  })
+
+  it("does not swipe with a single image", () => {
+    render(<Harness startOpen images={[IMAGES[0]!]} />)
+    swipe(-120, 0)
+    expect(viewerImg()).toHaveAttribute("src", "/img/a.webp")
+  })
+
+  it("returns focus to the button that opened it", async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const opener = screen.getByText("open viewer")
+    await user.click(opener)
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    // Radix hands focus back on a zero-delay timer after the unmount.
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it("preloads the neighbouring images", () => {
+    const set = vi.spyOn(HTMLImageElement.prototype, "src", "set")
+    render(<Harness startOpen initialIndex={1} />)
+    const srcs = set.mock.calls.map(([v]) => v)
+    expect(srcs).toEqual(expect.arrayContaining(["/img/a.webp", "/img/c.webp"]))
+    set.mockRestore()
+  })
+})
+
+describe("swipeStep", () => {
+  it("needs enough horizontal travel, clearly more than vertical", () => {
+    expect(swipeStep(-50, 0)).toBe(1)
+    expect(swipeStep(60, 10)).toBe(-1)
+    expect(swipeStep(-49, 0)).toBe(0)
+    expect(swipeStep(-100, 50)).toBe(0)
+    expect(swipeStep(-100, 49)).toBe(1)
+  })
+})
