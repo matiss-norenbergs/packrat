@@ -328,7 +328,6 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
         initialIndex={viewerIndex ?? 0}
         open={viewerIndex != null}
         onOpenChange={(open) => !open && setViewerIndex(null)}
-        itemTitle={item.title}
         isApplying={applyThumbnail.isPending}
         onSetAsThumbnail={(galleryId) => applyThumbnail.mutate({ id: item.id, galleryId })}
         onToggleFavorite={(galleryId, isFavorite) => setFavorite.mutate({ id: item.id, galleryId, isFavorite })}

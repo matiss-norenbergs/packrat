@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type PointerEvent, type ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { ChevronLeftIcon, ChevronRightIcon, ImageOffIcon, Loader2Icon, XIcon } from "lucide-react"
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
@@ -33,6 +33,13 @@ export interface ImageViewerProps {
   label: string
   /** Optional controls for the current image, rendered in the bottom bar (e.g. a gallery's Set as thumbnail / Remove). */
   actions?: (current: ViewerImage, index: number) => ReactNode
+  /**
+   * Radix's outside-interaction hook (a pointer-down or focus outside the viewer; the viewer is fullscreen, so "outside"
+   * means another layer). Call `preventDefault()` to keep the viewer open, e.g. when an action opens a confirm dialog
+   * of the caller's: on touch Radix judges a tap only at its `click`, after that dialog has already closed, so the tap
+   * on its Cancel / confirm button would otherwise count as outside the viewer and close it too.
+   */
+  onInteractOutside?: ComponentProps<typeof DialogPrimitive.Content>["onInteractOutside"]
 }
 
 type LoadState = "loading" | "loaded" | "error"
@@ -50,10 +57,10 @@ const clampIndex = (i: number, length: number) => Math.min(Math.max(0, i), Math.
  * wrap-around). It knows nothing about galleries, collections or artists: callers hand it `ViewerImage`s with the
  * largest `src` they have and decide what may be shown (a private image is passed only once it is revealed).
  *
- * Same look and conventions as ThumbnailGalleryViewerDialog: raw Radix Dialog (no boxed card, no overlay), the whole
- * dynamic viewport, body scroll locked by Radix.
+ * Raw Radix Dialog (no boxed card, no overlay), the whole dynamic viewport, body scroll locked by Radix. The thumbnail
+ * gallery's viewer (ThumbnailGalleryViewerDialog) is a thin wrapper around it that fills the `actions` slot.
  */
-export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, label, actions }: ImageViewerProps) {
+export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, label, actions, onInteractOutside }: ImageViewerProps) {
   const count = images.length
   const [rawIndex, setRawIndex] = useState(() => clampIndex(initialIndex, count))
   const [load, setLoad] = useState<{ key: ViewerImage["key"] | null; state: LoadState }>({ key: null, state: "loading" })
@@ -93,6 +100,30 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
     }
   }, [open, prevSrc, nextSrc])
 
+  // ←/→ move. Handled on the viewer itself (so a key pressed in a layer above it, a confirm dialog, does not move it),
+  // and also when focus has fallen back to <body> while the viewer is open: when the focused action button gets disabled
+  // or removed, the browser drops focus to the body, where the viewer's own handler never sees the key.
+  const arrowKeyRef = useRef<(e: globalThis.KeyboardEvent) => void>(() => {})
+  useEffect(() => {
+    arrowKeyRef.current = (e) => {
+      if (count < 2 || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+      const t = e.target
+      if (t instanceof Element && t.closest("input, textarea, select, [contenteditable=true], [role=slider]")) return
+      e.preventDefault()
+      const delta = e.key === "ArrowLeft" ? -1 : 1
+      setRawIndex((i) => clampIndex(clampIndex(i, count) + delta, count))
+    }
+  })
+  useEffect(() => {
+    if (!open) return
+    const onDocumentKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.target === document.body || e.target === document.documentElement) arrowKeyRef.current(e)
+    }
+    document.addEventListener("keydown", onDocumentKeyDown)
+    return () => document.removeEventListener("keydown", onDocumentKeyDown)
+  }, [open])
+
   if (!current) return null
 
   // Each image starts in its own loading state; coming back to one that failed tries it again.
@@ -100,19 +131,6 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
   const state: LoadState = load.key === current.key ? load.state : "loading"
   const multiple = count > 1
   const go = (delta: number) => setRawIndex((i) => clampIndex(clampIndex(i, count) + delta, count))
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!multiple || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
-    const t = e.target as HTMLElement
-    if (t.closest("input, textarea, select, [contenteditable=true], [role=slider]")) return
-    if (e.key === "ArrowLeft") {
-      e.preventDefault()
-      go(-1)
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault()
-      go(1)
-    }
-  }
 
   // Swipe: one finger (or pen) moving clearly sideways. `touch-action: pan-y pinch-zoom` on the stage leaves vertical
   // panning and pinch zoom to the browser; a second pointer cancels the gesture so a pinch never turns into a swipe.
@@ -159,7 +177,8 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
           data-slot="dialog-content"
           data-testid="image-viewer"
           className="fixed inset-0 z-50 flex h-dvh w-full flex-col bg-black text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none"
-          onKeyDown={onKeyDown}
+          onKeyDown={(e) => arrowKeyRef.current(e.nativeEvent)}
+          onInteractOutside={onInteractOutside}
           onOpenAutoFocus={(e) => {
             // Focus the viewer itself rather than its first button, so the Close tooltip doesn't pop up on open.
             openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
