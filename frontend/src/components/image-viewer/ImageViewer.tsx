@@ -1,0 +1,286 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react"
+import { Dialog as DialogPrimitive } from "radix-ui"
+import { ChevronLeftIcon, ChevronRightIcon, ImageOffIcon, Loader2Icon, XIcon } from "lucide-react"
+import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
+import { armFocusReturn, restoreFocusAfterDialog } from "@/lib/focusReturn"
+import { cn } from "@/lib/utils"
+import { isOnContainedPicture } from "./geometry"
+import { swipeStep } from "./swipe"
+
+export interface ViewerImage {
+  /** Stable identity (a gallery row id, a path…): keys the <img> so a new image starts in its own loading state. */
+  key: string | number
+  /** The largest version of the image the caller has. The viewer only fits it to the screen; it never asks for another size. */
+  src: string
+  alt?: string
+  /** Shown in the bottom bar next to the "n / N" counter. Must already be masked by the caller if it can contain a private name. */
+  caption?: ReactNode
+}
+
+export interface ImageViewerProps {
+  images: readonly ViewerImage[]
+  /**
+   * The image shown each time the viewer opens, clamped into range. Uncontrolled on purpose: callers only know where to
+   * start, and the viewer owns moving and clamping (a shrinking list), so no caller re-implements it.
+   */
+  initialIndex?: number
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /**
+   * The dialog's accessible name (a visually hidden title). Never an unmasked private name: pass a generic text
+   * ("Collection cover") or one masked the same way as the visible text.
+   */
+  label: string
+  /** Optional controls for the current image, rendered in the bottom bar (e.g. a gallery's Set as thumbnail / Remove). */
+  actions?: (current: ViewerImage, index: number) => ReactNode
+}
+
+type LoadState = "loading" | "loaded" | "error"
+
+// Dark, semi-transparent circles on top of an arbitrary image, the same as the gallery viewer's chrome. 40 px with a
+// mouse, 44 px under pointer-coarse (lib/touchTarget's rule: touch targets grow, mouse rendering does not change).
+const CHROME_BUTTON =
+  "size-10 rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70 hover:text-white focus-visible:ring-white/70 pointer-coarse:size-11 dark:hover:bg-black/70 [&_svg:not([class*='size-'])]:size-5"
+
+const clampIndex = (i: number, length: number) => Math.min(Math.max(0, i), Math.max(0, length - 1))
+
+/**
+ * A fullscreen, display-only image viewer: fit to screen (no zoom), Escape or a click on the background closes, and with
+ * more than one image Previous/Next buttons, the arrow keys and a horizontal swipe move between them (clamped, no
+ * wrap-around). It knows nothing about galleries, collections or artists: callers hand it `ViewerImage`s with the
+ * largest `src` they have and decide what may be shown (a private image is passed only once it is revealed).
+ *
+ * Same look and conventions as ThumbnailGalleryViewerDialog: raw Radix Dialog (no boxed card, no overlay), the whole
+ * dynamic viewport, body scroll locked by Radix.
+ */
+export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, label, actions }: ImageViewerProps) {
+  const count = images.length
+  const [rawIndex, setRawIndex] = useState(() => clampIndex(initialIndex, count))
+  const [load, setLoad] = useState<{ key: ViewerImage["key"] | null; state: LoadState }>({ key: null, state: "loading" })
+  const contentRef = useRef<HTMLDivElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const swipeRef = useRef<{ id: number; x: number; y: number } | null>(null)
+  const pointersRef = useRef(new Set<number>())
+  const swipedAtRef = useRef(0)
+
+  // Start at the requested image every time the viewer (re)opens (state adjusted during render, not in an effect, so the
+  // first open frame already shows the right image). A list that changes while open is clamped below, never reset.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setRawIndex(clampIndex(initialIndex, count))
+  }
+  const index = clampIndex(rawIndex, count)
+  const current = images[index]
+
+  // The list can change under an open viewer (an image deleted, the subject switched): keep the index in range (during
+  // render, so the shown image never points past the end) and close when nothing is left.
+  if (count > 0 && rawIndex !== index) setRawIndex(index)
+  useEffect(() => {
+    if (open && count === 0) onOpenChange(false)
+  }, [open, count, onOpenChange])
+
+  // Warm the browser cache for the neighbours so Previous/Next shows them at once.
+  const prevSrc = images[index - 1]?.src
+  const nextSrc = images[index + 1]?.src
+  useEffect(() => {
+    if (!open) return
+    for (const src of [prevSrc, nextSrc]) {
+      if (!src) continue
+      const img = new Image()
+      img.decoding = "async"
+      img.src = src
+    }
+  }, [open, prevSrc, nextSrc])
+
+  if (!current) return null
+
+  // Each image starts in its own loading state; coming back to one that failed tries it again.
+  if (load.key !== current.key) setLoad({ key: current.key, state: "loading" })
+  const state: LoadState = load.key === current.key ? load.state : "loading"
+  const multiple = count > 1
+  const go = (delta: number) => setRawIndex((i) => clampIndex(clampIndex(i, count) + delta, count))
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!multiple || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+    const t = e.target as HTMLElement
+    if (t.closest("input, textarea, select, [contenteditable=true], [role=slider]")) return
+    if (e.key === "ArrowLeft") {
+      e.preventDefault()
+      go(-1)
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault()
+      go(1)
+    }
+  }
+
+  // Swipe: one finger (or pen) moving clearly sideways. `touch-action: pan-y pinch-zoom` on the stage leaves vertical
+  // panning and pinch zoom to the browser; a second pointer cancels the gesture so a pinch never turns into a swipe.
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") return
+    pointersRef.current.add(e.pointerId)
+    swipeRef.current = pointersRef.current.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
+  }
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    pointersRef.current.delete(e.pointerId)
+    const start = swipeRef.current
+    if (!start || start.id !== e.pointerId) return
+    swipeRef.current = null
+    if (cancelled || !multiple) return
+    const step = swipeStep(e.clientX - start.x, e.clientY - start.y)
+    if (step !== 0) {
+      swipedAtRef.current = Date.now()
+      go(step)
+    }
+  }
+
+  // A click on the background closes, like clicking off a lightbox: the stage itself, or the letterbox bars of the
+  // image (it fills the stage with object-contain so a small image is still fitted to the screen). A click on the
+  // picture does not. A swipe that ends over the background can be followed by a click; that one must not close.
+  const onStageClick = (e: MouseEvent<HTMLDivElement>) => {
+    const t = e.target
+    if (t instanceof HTMLImageElement) {
+      const r = t.getBoundingClientRect()
+      const natural = { width: t.naturalWidth, height: t.naturalHeight }
+      if (isOnContainedPicture(r, natural, e.clientX - r.left, e.clientY - r.top)) return
+    } else if (t !== e.currentTarget) return
+    if (Date.now() - swipedAtRef.current < 400) return
+    onOpenChange(false)
+  }
+
+  const showBar = multiple || current.caption != null || actions != null
+
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          ref={contentRef}
+          // Counts as a dialog for lib/focusReturn (a chain opened from another dialog keeps its focus origin).
+          data-slot="dialog-content"
+          data-testid="image-viewer"
+          className="fixed inset-0 z-50 flex h-dvh w-full flex-col bg-black text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none"
+          onKeyDown={onKeyDown}
+          onOpenAutoFocus={(e) => {
+            // Focus the viewer itself rather than its first button, so the Close tooltip doesn't pop up on open.
+            openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+            armFocusReturn()
+            e.preventDefault()
+            contentRef.current?.focus({ preventScroll: true })
+          }}
+          onCloseAutoFocus={(e) => {
+            restoreFocusAfterDialog(e)
+            if (e.defaultPrevented) return
+            // No Radix Trigger here (the callers open it from state), so the viewer hands focus back itself, as the
+            // controlled AlertDialogs do: to the control that opened it, or, when that is gone (its button hid because
+            // the image got blurred again), to the page's main region. Never <body>.
+            e.preventDefault()
+            const opener = openerRef.current
+            openerRef.current = null
+            if (opener?.isConnected) opener.focus({ preventScroll: true })
+            else {
+              const main = document.querySelector<HTMLElement>("main")
+              if (main && !main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1")
+              main?.focus({ preventScroll: true })
+            }
+          }}
+          tabIndex={-1}
+        >
+          <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="sr-only">
+            {multiple
+              ? "Image viewer. Use the arrow keys, the on-screen arrows or a swipe to switch images; Escape closes it."
+              : "Image viewer. Escape closes it."}
+          </DialogPrimitive.Description>
+
+          <div
+            className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom select-none"
+            data-testid="image-viewer-stage"
+            onClick={onStageClick}
+            onPointerDown={onPointerDown}
+            onPointerUp={(e) => onPointerEnd(e, false)}
+            onPointerCancel={(e) => onPointerEnd(e, true)}
+          >
+            {state !== "error" && (
+              <img
+                key={current.key}
+                src={current.src}
+                alt={current.alt ?? ""}
+                draggable={false}
+                decoding="async"
+                onLoad={() => setLoad({ key: current.key, state: "loaded" })}
+                onError={() => setLoad({ key: current.key, state: "error" })}
+                // Fills the stage (8 px inset) and object-contain fits the picture to the screen, upscaling a small one.
+                className={cn(
+                  "absolute top-2 left-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] object-contain transition-opacity duration-150 motion-reduce:transition-none [-webkit-user-drag:none]",
+                  state === "loaded" ? "opacity-100" : "opacity-0",
+                )}
+              />
+            )}
+            {state === "loading" && (
+              <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <Loader2Icon className="size-8 animate-spin text-white/70 motion-reduce:animate-none" aria-hidden />
+                <span className="sr-only">Loading image</span>
+              </div>
+            )}
+            {state === "error" && (
+              <div
+                role="alert"
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-white/80"
+              >
+                <ImageOffIcon className="size-10 text-white/60" aria-hidden />
+                This image can't be loaded
+              </div>
+            )}
+          </div>
+
+          <TooltipIconButton
+            label="Close"
+            variant="ghost"
+            size="icon"
+            className={cn(CHROME_BUTTON, "absolute top-4 right-4 z-10")}
+            onClick={() => onOpenChange(false)}
+          >
+            <XIcon />
+          </TooltipIconButton>
+
+          {multiple && index > 0 && (
+            <TooltipIconButton
+              label="Previous image"
+              variant="ghost"
+              size="icon"
+              className={cn(CHROME_BUTTON, "absolute inset-y-0 left-4 z-10 my-auto")}
+              onClick={() => go(-1)}
+            >
+              <ChevronLeftIcon className="size-6" />
+            </TooltipIconButton>
+          )}
+          {multiple && index < count - 1 && (
+            <TooltipIconButton
+              label="Next image"
+              variant="ghost"
+              size="icon"
+              className={cn(CHROME_BUTTON, "absolute inset-y-0 right-4 z-10 my-auto")}
+              onClick={() => go(1)}
+            >
+              <ChevronRightIcon className="size-6" />
+            </TooltipIconButton>
+          )}
+
+          {showBar && (
+            <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 bg-black/60 px-4 py-2 backdrop-blur-sm">
+              <div className="flex min-w-0 items-center gap-3 text-xs text-white/80">
+                {multiple && (
+                  <span className="shrink-0 tabular-nums" data-testid="image-viewer-counter">
+                    {index + 1} / {count}
+                  </span>
+                )}
+                {current.caption != null && <span className="min-w-0 truncate">{current.caption}</span>}
+              </div>
+              {actions && <div className="flex shrink-0 items-center gap-2">{actions(current, index)}</div>}
+            </div>
+          )}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  )
+}

@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-03
+- **View a collection cover or an artist's images fullscreen** — the Collections and Artists side panels get a small **View image** button in the image's corner that opens a new fullscreen image viewer at the largest size Packrat has (a cover's original tier). On the Artists panel it goes over all of the artist's images starting at the one you pressed (←/→, arrows or a swipe). The button only shows for an image you can already see (not private, or revealed); a click on the image itself still reveals/hides it as before, and hiding it again closes the viewer. Esc, × or a click beside the picture closes it; no zoom. The viewer is a reusable component the thumbnail gallery will move onto later (frontend only).
+
 ## 2026-12-02
 - **A compare cell can go fullscreen on its own** — each video cell on the Compare player now has a fullscreen button at the right end of its bar (the last control a narrow cell keeps), and a double-click on the cell or `F` while it has focus does the same; with nothing focused `F` still makes the whole page fullscreen. The cell keeps focus, so Space, arrows and `M` act on it alone, and the other cells keep playing with their sound (nothing is muted or paused). Inside a fullscreen page a cell goes fullscreen on top of it: its button or `F` steps back to the page's fullscreen, `Esc` leaves both. A single click on a cell now plays/pauses after the same short delay as the item page player (about 0.2 s), because a double-click means fullscreen. Private cells offer no fullscreen until revealed, and a double-click on "Click to reveal" only reveals. The Browse mini player is unchanged (frontend only).
 

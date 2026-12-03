@@ -2056,6 +2056,40 @@ transition is switched off only while dragging.
 - **Dialogs and popovers are named**: every `DialogContent` has a `DialogDescription` (or `sr-only` text) so Radix logs no
   "Missing Description" warning, and every `PopoverContent` (role `dialog`) has an `aria-label`.
 
+## `ImageViewer` (fullscreen, display-only)
+
+`components/image-viewer/ImageViewer.tsx` is a generic fullscreen image viewer: raw Radix `Dialog` (no boxed card, no
+overlay; same look as `ThumbnailGalleryViewerDialog`), `h-dvh`, `object-contain` fit, body scroll locked by Radix. It
+imports nothing feature-specific (no gallery, collection or artist types) so later consumers can reuse it: the thumbnail
+gallery viewer and a "gallery highlights" section are expected to move onto it.
+
+- **API:** `images: readonly ViewerImage[]` (`{ key, src, alt?, caption? }`), `initialIndex`, `open`, `onOpenChange`,
+  `label` (the visually hidden `Dialog.Title`), and `actions?: (current, index) => ReactNode`, a slot in the bottom bar
+  for per-image controls (the gallery's Set as thumbnail / favorite / Remove will go there; nothing passes it yet).
+  The index is **uncontrolled** (`initialIndex`, applied on each open): callers only know where to start, and the viewer
+  owns moving and clamping, so no caller re-implements "the list shrank under me".
+- **Behaviour:** the `<img>` fills the stage with `object-contain`, so even a small image (artist images are 400 px wide)
+  is fitted to the screen. Esc, Close and a click on the background close: the stage, or the image's letterbox bars
+  (`geometry.ts` works out the drawn picture from the natural size); a click on the picture does not. With more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field) and a
+  one-finger horizontal swipe (`swipe.ts`: ≥ 50 px and |dx| > 2·|dy|; a second pointer cancels it; the stage is
+  `touch-action: pan-y pinch-zoom`) move, clamped, no wrap. Neighbours are preloaded. Each image has its own loading /
+  error state (keyed by `ViewerImage.key`). A shrinking list clamps the index during render; an empty list closes it.
+  Focus goes to the viewer itself on open (no tooltip flash) and back to the opener on close, or `<main>` when the opener
+  has gone; it carries `data-slot="dialog-content"` so `lib/focusReturn` treats it as part of a dialog chain. Chrome
+  buttons are 40 px, 44 px under `pointer-coarse:`; transitions honour `motion-reduce`.
+- **Deliberately not:** zoom/pan, slideshow, wrap-around, downloads, or fetching another size: the caller passes the
+  largest `src` it has (`collectionLargestCoverUrl` for a cover: original tier, then medium, then small; the artist's
+  single capped tier).
+- **Privacy is the caller's job.** The viewer shows whatever it is given unblurred, so callers pass an image only while
+  it is not blurred or is revealed, and close the viewer when that stops (the panels derive `open` from the selection id
+  and that state, so a re-blur, a selection change or a closed panel closes it in the same render). `label`, `alt` and
+  `caption` must never contain an unmasked private name.
+- **Entry point:** `ViewImageButton` (same folder), an always-visible 24 px dark circle in the image box's corner (the box
+  is `relative`; a 10 px offset keeps its 44 px `touchHitArea(24)` inside an `overflow-hidden` box), labelled "View
+  image", `stopPropagation` so the image's own reveal click is untouched.
+- **Loading:** imported statically by the Collections and Artists pages, which are themselves route-lazy, so it is not
+  on the startup path (same as the other fullscreen dialogs).
+
 ## `ResponsiveGrid`
 
 `components/responsive-grid/` is a generic grid that owns its scroll region. The Library grid, the Folders view and the thumbnail gallery dialog use it. It knows nothing about cards.

@@ -718,6 +718,12 @@ selectable from the New Download dialog so you don't have to re-pick them every 
   multi-selecting, or closing the panel drops it, so every selection starts blurred (with reveal-all on,
   each cover shows revealed as you select). The button only reveals what the open panel shows — with the panel closed there is nothing for it to reveal.
   The edit dialog's own cover always starts blurred and ignores reveal-all.
+- **View image** — the panel's cover has a small **View image** button (a dark circle, bottom-right corner) that opens
+  the cover fullscreen at its largest size (the original tier, up to 1920px wide), fitted to the screen. The button
+  shows only when the collection has a cover and it is not blurred, or is blurred but revealed; a click on the cover
+  itself still reveals/hides it exactly as before, and hiding it again (or reveal-all off, or another collection
+  selected) also closes the viewer. In the viewer: Esc, the **×** button or a click beside the picture closes it; a
+  click on the picture does nothing. There is no zoom. See [Image viewer](#image-viewer).
 - **Season # (optional)** — set once on a collection that holds a single TV-style season of files.
   A new download placed *directly* into that collection defaults its own Season # field to this
   value (not inherited by sub-collections — it's a direct match, not a tree search).
@@ -810,6 +816,13 @@ collection's Artist default — see Collections above).
 - **Panel images** — the display picture is at most 300px square, left-aligned, and shrinks with the panel when it is
   narrower than that (no overflow); the "Other images" thumbnails sit in an auto-fill grid of square tiles
   (about 72–110px), so the column count grows with the panel width (about 3 at 280px, 6 at 500px, 7 at 584px).
+- **View image** — the display picture and every "Other images" thumbnail have a small **View image** button in the
+  bottom-right corner. It opens the [image viewer](#image-viewer) over all of the artist's images (display picture
+  first, then the others in panel order), starting at the one whose button you pressed, with ←/→, the on-screen
+  arrows or a swipe to move between them. The buttons show only when the artist's images are not blurred, or are
+  revealed (they reveal together); a click on an image itself still reveals/hides them all as before, and hiding
+  them again (or reveal-all off, another artist selected, the panel closed) also closes the viewer. Deleting an image
+  in another tab while the viewer is open just shortens the list.
 - **Private flag** — with **Enable privacy** on, the artist dialog has a **Private** checkbox and the table gets a
   **Private** column (lock icon, private artists only). A private artist's *name* is shown as a hash (`Hidden-xxxxxxxx`) in the table, row
   labels and the panel title (no real name in any attribute) until the
@@ -835,6 +848,23 @@ its own artist — asking to delete another artist's image is refused ("image do
 artist") and changes nothing, and the removal and the selection reset happen together.
 - **Resizable side panel.** The right-hand panel's left edge is a drag handle (from the `md` breakpoint up): drag it, or Tab to it and use ←/→ (16px, Shift = 64px), Home (minimum), End (maximum) and Enter to reset. Width is limited to 280px minimum and 50% of the content row; with nothing remembered the panel opens at 500px; double-click the handle or press Enter to reset to that default, which also clears the remembered width. The width is remembered per page in the browser (not on the server); a window too narrow for it clamps the panel narrower for as long as it stays narrow, and growing back restores the remembered width. Phones keep the fixed 320px panel, no handle.
 
+
+## Image viewer
+
+The fullscreen viewer opened by the **View image** buttons on the Collections and Artists side panels. It shows the
+largest version of the image Packrat has, fitted to the screen (no zoom), on a dark background.
+
+- **Close:** Esc, the **×** button (top-right), or a click anywhere beside the picture. A click on the picture does
+  not close it.
+- **Several images** (an artist's images): **‹** / **›** buttons at the sides, ←/→, or a horizontal swipe on a touch
+  screen move one image; it stops at the first and last image (no wrap-around). The bottom bar shows "n / N". A single
+  image has no arrows and no counter. Vertical scrolling and pinch zoom are left to the browser.
+- While an image loads a spinner shows; an image that fails shows "This image can't be loaded" (moving to another
+  image and back tries again).
+- Keyboard focus returns to the button that opened it (or to the page when that button has gone, e.g. the image was
+  hidden again).
+- Privacy: the viewer is only offered for an image you can already see unblurred, and never names the private
+  collection or artist (its screen-reader title is "Collection cover" / "Artist images").
 ## Media player
 
 Opening a file URL (`/media-files/...`, `/local-images/...`) directly in the browser only shows media, images and

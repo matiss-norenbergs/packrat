@@ -631,6 +631,15 @@ export function collectionMediumCoverUrl(c: Pick<Collection, "coverImagePath" | 
   return p ? imageUrl(p) : null
 }
 
+// The largest cover there is, for the fullscreen image viewer: the original tier (coverImagePath, at most
+// CoverOriginalWidth wide), falling back to the smaller tiers for a collection that somehow has only those.
+export function collectionLargestCoverUrl(
+  c: Pick<Collection, "coverImagePath" | "coverImageMediumPath" | "coverImageSmallPath">,
+): string | null {
+  const p = c.coverImagePath ?? c.coverImageMediumPath ?? c.coverImageSmallPath
+  return p ? imageUrl(p) : null
+}
+
 export function deleteLibraryItem(id: number, deleteFiles: boolean): Promise<void> {
   return request<void>(`/library/${id}?deleteFiles=${deleteFiles}`, { method: "DELETE" })
 }

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FloatingActionDock } from "@/components/FloatingActionDock"
@@ -219,5 +219,110 @@ describe("ArtistsPage privacy", () => {
     await screen.findByText("Pub")
     await settleQueries()
     expect(fab()).toBeNull()
+  })
+})
+
+describe("ArtistImagesPanel View image", () => {
+  const viewButtons = () => screen.queryAllByRole("button", { name: "View image" })
+  const viewer = () => screen.queryByRole("dialog", { name: "Artist images" })
+  const viewerImg = () => viewer()?.querySelector("img")?.getAttribute("src") ?? ""
+  const counter = () => screen.queryByTestId("image-viewer-counter")?.textContent ?? null
+  // Only the panel's images (the viewer's own <img> is in a portal under body, after the panel).
+  const panelImgs = () => imgs().filter((i) => !i.closest("[data-testid=image-viewer]"))
+  const panelBlurred = () => panelImgs().every((i) => i.className.includes("blur-"))
+  const panelClear = () => panelImgs().every((i) => !i.className.includes("blur-"))
+
+  it("hides every button while the private artist's images are blurred and shows one per image once revealed", async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await waitFor(() => expect(imgs()).toHaveLength(4))
+    expect(allBlurred()).toBe(true)
+    expect(viewButtons()).toHaveLength(0)
+
+    await user.click(imgs()[1]!)
+    expect(noneBlurred()).toBe(true)
+    expect(viewButtons()).toHaveLength(4)
+
+    await user.click(imgs()[0]!)
+    expect(allBlurred()).toBe(true)
+    expect(viewButtons()).toHaveLength(0)
+  })
+
+  it("opens over all of the artist's images at the one whose button was pressed, without toggling the reveal", async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await waitFor(() => expect(imgs()).toHaveLength(4))
+    await user.click(imgs()[0]!)
+    // Buttons in panel order: display image, then p-1, p-2, p-3.
+    await user.click(viewButtons()[2]!)
+    await screen.findByRole("dialog", { name: "Artist images" })
+    expect(counter()).toBe("3 / 4")
+    expect(viewerImg()).toMatch(/p-2\.jpg$/)
+    expect(panelClear()).toBe(true)
+
+    await user.keyboard("{ArrowLeft}{ArrowLeft}")
+    expect(counter()).toBe("1 / 4")
+    expect(viewerImg()).toMatch(/p-sel\.jpg$/)
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(viewer()).toBeNull())
+    expect(panelClear()).toBe(true)
+  })
+
+  it("shows the buttons at once for a public artist; the display image's button starts at the first image", async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await user.click(screen.getByText("select Pub"))
+    await waitFor(() => expect(imgs()).toHaveLength(3))
+    expect(viewButtons()).toHaveLength(3)
+    await user.click(viewButtons()[0]!)
+    await screen.findByRole("dialog", { name: "Artist images" })
+    expect(counter()).toBe("1 / 3")
+    expect(viewerImg()).toMatch(/u-sel\.jpg$/)
+  })
+
+  it("closes when the images blur again, the selection moves, or the panel closes", async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await waitFor(() => expect(imgs()).toHaveLength(4))
+    await user.click(screen.getByText("toggle all"))
+    await user.click(viewButtons()[1]!)
+    await screen.findByRole("dialog", { name: "Artist images" })
+    // The modal viewer makes the page inert to the pointer: fireEvent stands in for changes arriving while it is open.
+    fireEvent.click(screen.getByText("toggle all"))
+    await waitFor(() => expect(viewer()).toBeNull())
+    expect(panelBlurred()).toBe(true)
+
+    await user.click(screen.getByText("select Pub"))
+    await waitFor(() => expect(viewButtons()).toHaveLength(3))
+    await user.click(viewButtons()[0]!)
+    await screen.findByRole("dialog", { name: "Artist images" })
+    fireEvent.click(screen.getByText("select Priv"))
+    await waitFor(() => expect(viewer()).toBeNull())
+
+    fireEvent.click(screen.getByText("select Pub"))
+    await waitFor(() => expect(viewButtons()).toHaveLength(3))
+    await user.click(viewButtons()[0]!)
+    await screen.findByRole("dialog", { name: "Artist images" })
+    fireEvent.click(screen.getByText("toggle panel"))
+    await waitFor(() => expect(viewer()).toBeNull())
+  })
+
+  it("survives the artist's images shrinking while open (the index clamps)", async () => {
+    const user = userEvent.setup()
+    const { client } = renderPanel(false)
+    await waitFor(() => expect(imgs()).toHaveLength(4))
+    await user.click(viewButtons()[3]!)
+    await screen.findByRole("dialog", { name: "Artist images" })
+    expect(counter()).toBe("4 / 4")
+
+    act(() => client.setQueryData(["artists", 1, "images"], GALLERY[1]!.slice(0, 1)))
+    await waitFor(() => expect(counter()).toBe("2 / 2"))
+    expect(viewerImg()).toMatch(/p-1\.jpg$/)
+
+    // Only the display image left: a single image, no counter (closing on an empty list is the viewer's own test).
+    act(() => client.setQueryData(["artists", 1, "images"], []))
+    await waitFor(() => expect(viewerImg()).toMatch(/p-sel\.jpg$/))
+    expect(counter()).toBeNull()
+    expect(viewer()).not.toBeNull()
   })
 })
