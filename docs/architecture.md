@@ -2061,8 +2061,8 @@ transition is switched off only while dragging.
 `components/image-viewer/ImageViewer.tsx` is a generic fullscreen image viewer: raw Radix `Dialog` (no boxed card, no
 overlay), black in both themes, `h-dvh`, `object-contain` fit, body scroll locked by Radix. It imports nothing
 feature-specific (no gallery, collection or artist types). Users: the Collections and Artists panels (read-only) and the
-thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`); a "gallery highlights" section is expected to use it
-read-only, without `actions`.
+thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item page's Favorite thumbnails strip
+(`FavoriteThumbnailsStrip`, read-only, without `actions`).
 
 - **API:** `images: readonly ViewerImage[]` (`{ key, src, alt?, caption? }`), `initialIndex`, `open`, `onOpenChange`,
   `label` (the visually hidden `Dialog.Title`), and `actions?: (current, index) => ReactNode`, a slot in the bottom bar
@@ -2089,6 +2089,22 @@ read-only, without `actions`.
   tap as outside and close. The wrapper therefore passes `onInteractOutside={(e) => e.preventDefault()}` (the viewer is
   fullscreen, so "outside" is only ever another layer). Tests: `ThumbnailGalleryViewerDialog.test.tsx`, including an
   integration with the real `ThumbnailGalleryDialog`.
+- **The item page's favorites strip as a user (read-only).** `FavoriteThumbnailsStrip` (rendered by
+  `LibraryItemDetail` above "More from this collection", so the admin and Browse item pages both have it) is the
+  viewer's second gallery consumer and passes no `actions`. It takes the page's `locked` (blurred, privacy not ignored,
+  not revealed) and calls `useThumbnailGallery(id, galleryCount > 0 && !locked)`, so a locked item or one without
+  gallery images makes no request; the same gate is applied to what it renders, since the query cache keeps the last
+  answer. It filters to favorites with `applyGalleryView(…, DEFAULT_GALLERY_SORT, …, "favorites")` (the gallery
+  dialog's starting order, `lib/thumbnailGalleryView.ts`) and renders nothing (no heading, no skeleton) while loading,
+  on error or with no favorites. Tiles are `<button>`s (`w-36`, `sm:w-40` like the siblings strip, 16:9) with a
+  `ResizedImage` over the gallery's `[320, 480, 720]` widths and `sizes="(min-width: 640px) 160px, 144px"`, generic
+  names ("Favorite thumbnail 2 of 5") and a focus ring drawn inside the tile (`HorizontalScroller` clips outside its
+  track). Its open state is the tapped index; when the strip stops being visible (the item locks, the last favorite
+  goes) the index is reset during render, so the viewer closes and doesn't come back with the strip. Freshness comes
+  from the gallery mutations' existing invalidation (the gallery key, plus the library key for `galleryCount` on
+  add/remove). The caption ("1280×720 — frame at 0:12.345") is `galleryImageCaption` in `lib/thumbnailGalleryView.ts`,
+  used by both the gallery's wrapper and the strip so they can't drift. A backend `favoriteCount` on the item would
+  save the request for items with gallery images but no favorites; not added (yet).
 - **Deliberately not:** zoom/pan, slideshow, wrap-around, downloads, or fetching another size: the caller passes the
   largest `src` it has (`collectionLargestCoverUrl` for a cover: original tier, then medium, then small; the artist's
   single capped tier).
