@@ -286,7 +286,8 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
           )}
 
           {showBar && (
-            <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 bg-black/60 px-4 py-2 backdrop-blur-sm">
+            // Wraps: on a narrow screen the actions take their own row instead of truncating the caption.
+            <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-black/60 px-4 py-2 backdrop-blur-sm">
               <div className="flex min-w-0 items-center gap-3 text-xs text-white/80">
                 {multiple && (
                   <span className="shrink-0 tabular-nums" data-testid="image-viewer-counter">
@@ -295,7 +296,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
                 )}
                 {current.caption != null && <span className="min-w-0 truncate">{current.caption}</span>}
               </div>
-              {actions && <div className="flex shrink-0 items-center gap-2">{actions(current, index)}</div>}
+              {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions(current, index)}</div>}
             </div>
           )}
         </DialogPrimitive.Content>
