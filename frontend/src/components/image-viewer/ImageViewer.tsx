@@ -158,7 +158,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
           // Counts as a dialog for lib/focusReturn (a chain opened from another dialog keeps its focus origin).
           data-slot="dialog-content"
           data-testid="image-viewer"
-          className="fixed inset-0 z-50 flex h-dvh w-full flex-col bg-black/95 text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none"
+          className="fixed inset-0 z-50 flex h-dvh w-full flex-col bg-black text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none"
           onKeyDown={onKeyDown}
           onOpenAutoFocus={(e) => {
             // Focus the viewer itself rather than its first button, so the Close tooltip doesn't pop up on open.
