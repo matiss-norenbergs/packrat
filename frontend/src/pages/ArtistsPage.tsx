@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { BlurredThumbnail } from "@/components/BlurredThumbnail"
+import { ImageViewer, ViewImageButton, type ViewerImage } from "@/components/image-viewer"
 import { RevealAllFloatingAction } from "@/components/library/RevealAllFloatingAction"
 import { useRevealAll } from "@/components/library/RevealAllContext"
 import { ArtistDialog } from "@/components/artists/ArtistDialog"
@@ -224,6 +225,9 @@ export function ArtistImagesPanel({
   const { data: settings } = useSettings()
   const { revealAll, isRevealed, toggleItem, hideItem } = useRevealAll()
   const maskArtist = useArtistNameMask()
+  // The fullscreen viewer: which artist it was opened for and the image to start at. Tied to the id so it never
+  // outlives the selection it was opened for.
+  const [viewer, setViewer] = useState<{ artistId: number; start: number } | null>(null)
 
   // One reveal key per artist, shared by every image in the panel. A reveal
   // by click lasts only while this artist stays selected and the panel stays
@@ -237,6 +241,7 @@ export function ArtistImagesPanel({
   }, [panelKey, hideItem])
 
   if (!artist) {
+    if (viewer != null) setViewer(null)
     return (
       <p className="text-sm text-muted-foreground">
         {selectedCount > 1 ? `${selectedCount} artists selected.` : "Select an artist to see its images."}
@@ -267,18 +272,35 @@ export function ArtistImagesPanel({
     revealed: isRevealed(revealKey),
     onToggleReveal: () => toggleItem(revealKey),
   }
+  // All of an artist's images blur and reveal together (one reveal key), so they are viewable together: "View image"
+  // shows only while they are not blurred or are revealed, and the viewer goes over every image in panel order (the
+  // display image first), starting at the one whose button was pressed. It closes when they blur again, the selection
+  // moves on or the panel closes; a deleted image just shortens the list (the viewer clamps, and closes when empty).
+  const canView = !isBlurred || isRevealed(revealKey)
+  if (viewer != null && (viewer.artistId !== artist.id || !canView || !panelOpen)) setViewer(null)
+  const viewerImages: ViewerImage[] = canView
+    ? [...(artist.selectedImagePath ? [artist.selectedImagePath] : []), ...otherImages.map((img) => img.relativePath)].map(
+        (path) => ({ key: path, src: imageUrl(path), alt: "Artist image" }),
+      )
+    : []
+  const viewButton = (start: number) =>
+    canView && <ViewImageButton onView={() => setViewer({ artistId: artist.id, start })} />
+  const otherStart = artist.selectedImagePath ? 1 : 0
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="mb-2 truncate text-sm font-medium">{maskArtist(artist.id, artist.name, revealAll)}</h2>
-        <div className="aspect-square w-full max-w-[300px] overflow-hidden rounded-md border bg-muted">
+        <div className="relative aspect-square w-full max-w-[300px] overflow-hidden rounded-md border bg-muted">
           {artist.selectedImagePath ? (
-            <BlurredThumbnail
-              src={imageUrl(artist.selectedImagePath)}
-              className="h-full w-full object-cover"
-              {...revealProps}
-            />
+            <>
+              <BlurredThumbnail
+                src={imageUrl(artist.selectedImagePath)}
+                className="h-full w-full object-cover"
+                {...revealProps}
+              />
+              {viewButton(0)}
+            </>
           ) : (
             <div className="flex h-full w-full items-center justify-center">
               <ImageIcon className="h-12 w-12 text-muted-foreground/40" />
@@ -291,17 +313,30 @@ export function ArtistImagesPanel({
         <div>
           <h3 className="mb-2 text-xs font-medium text-muted-foreground">Other images</h3>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">
-            {otherImages.map((img) => (
-              <div key={img.id} className="aspect-square overflow-hidden rounded-md border">
+            {otherImages.map((img, i) => (
+              <div key={img.id} className="relative aspect-square overflow-hidden rounded-md border">
                 <BlurredThumbnail
                   src={imageUrl(img.relativePath)}
                   className="h-full w-full object-cover"
                   {...revealProps}
                 />
+                {viewButton(otherStart + i)}
               </div>
             ))}
           </div>
         </div>
+      )}
+
+      {viewerImages.length > 0 && (
+        <ImageViewer
+          images={viewerImages}
+          initialIndex={viewer?.start ?? 0}
+          open={viewer?.artistId === artist.id}
+          onOpenChange={(open) => {
+            if (!open) setViewer(null)
+          }}
+          label="Artist images"
+        />
       )}
     </div>
   )
