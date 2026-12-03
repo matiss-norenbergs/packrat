@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react"
+import { useState, type ComponentProps, type ReactNode } from "react"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { flushTasks } from "@/test/settle"
 import { ImageViewer, type ViewerImage } from "@/components/image-viewer"
 import { isOnContainedPicture } from "./geometry"
 import { swipeStep } from "./swipe"
@@ -35,18 +36,21 @@ function Harness({
   startOpen = false,
   onOpenChange,
   actions,
+  onInteractOutside,
 }: {
   images?: ViewerImage[]
   initialIndex?: number
   startOpen?: boolean
   onOpenChange?: (open: boolean) => void
   actions?: (current: ViewerImage, index: number) => ReactNode
+  onInteractOutside?: ComponentProps<typeof ImageViewer>["onInteractOutside"]
 }) {
   const [open, setOpen] = useState(startOpen)
   return (
     <TooltipProvider>
       <button onClick={() => setOpen(true)}>open viewer</button>
       <span data-testid="open-state">{open ? "open" : "closed"}</span>
+      <button data-testid="outside">outside</button>
       <ImageViewer
         images={images}
         initialIndex={initialIndex}
@@ -57,6 +61,7 @@ function Harness({
         }}
         label="Test images"
         actions={actions}
+        onInteractOutside={onInteractOutside}
       />
     </TooltipProvider>
   )
@@ -242,6 +247,40 @@ describe("ImageViewer", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     // Radix hands focus back on a zero-delay timer after the unmount.
     await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it("a touch tap outside closes it, unless onInteractOutside prevents that", async () => {
+    // On touch Radix judges a tap outside at its click. Without a layer above the viewer, that closes it by default.
+    const tapOutside = async () => {
+      await flushTasks() // Radix arms its outside-pointer listener on a zero-delay timer after opening
+      fireEvent.pointerDown(screen.getByTestId("outside"), { pointerType: "touch" })
+      fireEvent.click(screen.getByTestId("outside"))
+      await flushTasks()
+    }
+    const kept = vi.fn()
+    const { unmount } = render(<Harness startOpen onInteractOutside={(e) => e.preventDefault()} onOpenChange={kept} />)
+    await tapOutside()
+    expect(kept).not.toHaveBeenCalled()
+    expect(isOpen()).toBe(true)
+    unmount()
+
+    // Sentinel: the same tap without the guard is seen and closes the viewer.
+    const closed = vi.fn()
+    render(<Harness startOpen onOpenChange={closed} />)
+    await tapOutside()
+    expect(closed).toHaveBeenCalledWith(false)
+    expect(isOpen()).toBe(false)
+  })
+
+  it("the arrow keys still work when focus has fallen back to <body>", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen />)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(document.body).toHaveFocus()
+    await user.keyboard("{ArrowRight}")
+    expect(counter()).toBe("2 / 3")
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("1 / 3")
   })
 
   it("preloads the neighbouring images", () => {

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "lint": "oxlint --max-warnings=65",
+    "lint": "oxlint --max-warnings=63",
     "typecheck:lib": "tsc -p tsconfig.lib-strict.json",
     "check:disables": "node scripts/check-disable-reasons.mjs",
     "preview": "vite preview",
