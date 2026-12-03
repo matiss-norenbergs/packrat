@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ThumbnailGalleryImage } from "@/types/api"
-import { applyGalleryView, galleryIdRange } from "./thumbnailGalleryView"
+import { DEFAULT_GALLERY_SORT, applyGalleryView, defaultSortDirection, galleryIdRange, galleryImageCaption } from "./thumbnailGalleryView"
 
 const img = (id: number, timestampSeconds: number | null, isFavorite = false): ThumbnailGalleryImage => ({
   id,
@@ -14,6 +14,23 @@ const img = (id: number, timestampSeconds: number | null, isFavorite = false): T
 
 const images = [img(1, 30), img(2, null, true), img(3, 5), img(4, null), img(5, 5, true)]
 const ids = (list: ThumbnailGalleryImage[]) => list.map((i) => i.id)
+
+describe("galleryImageCaption", () => {
+  it("joins the known size and frame time, and is undefined when neither is known", () => {
+    expect(galleryImageCaption({ width: 1280, height: 720, timestampSeconds: 12.345 })).toBe("1280×720 — frame at 0:12.345")
+    expect(galleryImageCaption({ width: 1280, height: 720, timestampSeconds: null })).toBe("1280×720")
+    expect(galleryImageCaption({ width: null, height: null, timestampSeconds: 0 })).toBe("frame at 0:00.000")
+    expect(galleryImageCaption({ width: 1280, height: null, timestampSeconds: null })).toBeUndefined()
+  })
+})
+
+describe("DEFAULT_GALLERY_SORT", () => {
+  it("is the gallery dialog's starting order: earliest frame first, untimed after by date saved", () => {
+    const view = applyGalleryView(images, DEFAULT_GALLERY_SORT, defaultSortDirection[DEFAULT_GALLERY_SORT], "favorites")
+    expect(ids(view)).toEqual([5, 2])
+    expect(ids(applyGalleryView(images, DEFAULT_GALLERY_SORT, "asc", "all"))).toEqual([3, 5, 1, 2, 4])
+  })
+})
 
 describe("applyGalleryView", () => {
   it("sorts by date saved in either direction", () => {
