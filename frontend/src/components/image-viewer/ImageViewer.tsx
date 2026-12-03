@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon, ImageOffIcon, Loader2Icon, XIcon } f
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
 import { armFocusReturn, restoreFocusAfterDialog } from "@/lib/focusReturn"
 import { cn } from "@/lib/utils"
+import { isOnContainedPicture } from "./geometry"
 import { swipeStep } from "./swipe"
 
 export interface ViewerImage {
@@ -133,10 +134,16 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
     }
   }
 
-  // A click on the background (anything in the stage but the picture itself) closes, like clicking off a lightbox.
-  // A swipe that ends over the background can be followed by a click; that one must not close.
+  // A click on the background closes, like clicking off a lightbox: the stage itself, or the letterbox bars of the
+  // image (it fills the stage with object-contain so a small image is still fitted to the screen). A click on the
+  // picture does not. A swipe that ends over the background can be followed by a click; that one must not close.
   const onStageClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return
+    const t = e.target
+    if (t instanceof HTMLImageElement) {
+      const r = t.getBoundingClientRect()
+      const natural = { width: t.naturalWidth, height: t.naturalHeight }
+      if (isOnContainedPicture(r, natural, e.clientX - r.left, e.clientY - r.top)) return
+    } else if (t !== e.currentTarget) return
     if (Date.now() - swipedAtRef.current < 400) return
     onOpenChange(false)
   }
@@ -202,10 +209,9 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
                 decoding="async"
                 onLoad={() => setLoad({ key: current.key, state: "loaded" })}
                 onError={() => setLoad({ key: current.key, state: "error" })}
-                // No width/height: the box is the picture, so a click beside it reaches the stage (closes) and a click
-                // on it does not. Absolute + inset-0 + m-auto centres it; max-w/max-h fit it to the screen.
+                // Fills the stage (8 px inset) and object-contain fits the picture to the screen, upscaling a small one.
                 className={cn(
-                  "absolute inset-0 m-auto max-h-full max-w-full object-contain p-2 transition-opacity duration-150 motion-reduce:transition-none [-webkit-user-drag:none]",
+                  "absolute top-2 left-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] object-contain transition-opacity duration-150 motion-reduce:transition-none [-webkit-user-drag:none]",
                   state === "loaded" ? "opacity-100" : "opacity-0",
                 )}
               />

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ImageViewer, type ViewerImage } from "@/components/image-viewer"
+import { isOnContainedPicture } from "./geometry"
 import { swipeStep } from "./swipe"
 
 // jsdom has no PointerEvent: a MouseEvent that also carries pointerId / pointerType (fireEvent copies the init onto it).
@@ -260,4 +261,39 @@ describe("swipeStep", () => {
     expect(swipeStep(-100, 50)).toBe(0)
     expect(swipeStep(-100, 49)).toBe(1)
   })
+})
+
+describe("isOnContainedPicture", () => {
+  const box = { width: 1000, height: 500 }
+  it("tells the drawn picture from the letterbox bars", () => {
+    // A square picture in a 1000x500 box is drawn 500x500 at x 250..750.
+    const square = { width: 2000, height: 2000 }
+    expect(isOnContainedPicture(box, square, 500, 250)).toBe(true)
+    expect(isOnContainedPicture(box, square, 251, 10)).toBe(true)
+    expect(isOnContainedPicture(box, square, 100, 250)).toBe(false)
+    expect(isOnContainedPicture(box, square, 900, 250)).toBe(false)
+    // A very wide one (10:1) is drawn 1000x100 at y 200..300.
+    const wide = { width: 4000, height: 400 }
+    expect(isOnContainedPicture(box, wide, 500, 250)).toBe(true)
+    expect(isOnContainedPicture(box, wide, 500, 50)).toBe(false)
+  })
+
+  it("treats an unknown natural size as on the picture", () => {
+    expect(isOnContainedPicture(box, { width: 0, height: 0 }, 1, 1)).toBe(true)
+  })
+})
+
+it("a click on the letterbox bar beside a loaded picture closes", async () => {
+  const user = userEvent.setup()
+  const onOpenChange = vi.fn()
+  render(<Harness startOpen onOpenChange={onOpenChange} />)
+  const img = viewerImg()!
+  Object.defineProperty(img, "naturalWidth", { value: 100 })
+  Object.defineProperty(img, "naturalHeight", { value: 100 })
+  img.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) })
+  await user.pointer({ keys: "[MouseLeft]", target: img, coords: { clientX: 500, clientY: 250 } })
+  // Sentinel: that click on the picture was handled and did not close; the next one, on the bar, does.
+  expect(onOpenChange).not.toHaveBeenCalled()
+  await user.pointer({ keys: "[MouseLeft]", target: img, coords: { clientX: 50, clientY: 250 } })
+  expect(onOpenChange).toHaveBeenCalledWith(false)
 })

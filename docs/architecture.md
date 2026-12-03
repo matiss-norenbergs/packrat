@@ -2068,8 +2068,9 @@ gallery viewer and a "gallery highlights" section are expected to move onto it.
   for per-image controls (the gallery's Set as thumbnail / favorite / Remove will go there; nothing passes it yet).
   The index is **uncontrolled** (`initialIndex`, applied on each open): callers only know where to start, and the viewer
   owns moving and clamping, so no caller re-implements "the list shrank under me".
-- **Behaviour:** Esc, Close and a click on the stage outside the `<img>` close (the `<img>` has no width/height, so its
-  box is the picture); with more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field) and a
+- **Behaviour:** the `<img>` fills the stage with `object-contain`, so even a small image (artist images are 400 px wide)
+  is fitted to the screen. Esc, Close and a click on the background close: the stage, or the image's letterbox bars
+  (`geometry.ts` works out the drawn picture from the natural size); a click on the picture does not. With more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field) and a
   one-finger horizontal swipe (`swipe.ts`: ≥ 50 px and |dx| > 2·|dy|; a second pointer cancels it; the stage is
   `touch-action: pan-y pinch-zoom`) move, clamped, no wrap. Neighbours are preloaded. Each image has its own loading /
   error state (keyed by `ViewerImage.key`). A shrinking list clamps the index during render; an empty list closes it.
