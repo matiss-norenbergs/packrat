@@ -1,13 +1,14 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { ImageIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { BlurredThumbnail } from "@/components/BlurredThumbnail"
+import { ImageViewer, ViewImageButton } from "@/components/image-viewer"
 import { useRevealAll } from "@/components/library/RevealAllContext"
 import { useArtists } from "@/hooks/useArtists"
 import { useCollections } from "@/hooks/useCollections"
 import { useSettings } from "@/hooks/useSettings"
-import { collectionMediumCoverUrl } from "@/lib/api"
+import { collectionLargestCoverUrl, collectionMediumCoverUrl } from "@/lib/api"
 import { nearestPrivateAncestor } from "@/lib/collectionTree"
 import { collectionRevealKey } from "@/lib/revealKeys"
 import { cn } from "@/lib/utils"
@@ -31,6 +32,9 @@ export function CollectionInfoPanel({
   const { data: artists } = useArtists()
   const { data: collections } = useCollections()
   const { isRevealed, toggleItem, hideItem } = useRevealAll()
+  // The collection whose cover the fullscreen viewer shows, or null. Tied to the id so the viewer never outlives the
+  // selection it was opened for.
+  const [viewerFor, setViewerFor] = useState<number | null>(null)
 
   // The panel is a single focused view, so a cover revealed by click lasts
   // only while that collection stays selected: the cleanup runs when the
@@ -44,6 +48,7 @@ export function CollectionInfoPanel({
   }, [panelKey, hideItem])
 
   if (!collection) {
+    if (viewerFor != null) setViewerFor(null)
     return (
       <p className="text-sm text-muted-foreground">
         {selectedCount > 1 ? `${selectedCount} collections selected.` : "Select a collection to see its details."}
@@ -65,26 +70,42 @@ export function CollectionInfoPanel({
       : null
   const revealKey = collectionRevealKey(collection.id)
   const gaps = collection.sequenceGaps
+  // "View image" is offered only for a cover the user can already see: not blurred, or blurred but revealed. When
+  // that stops being true (hidden again, privacy switched on, another collection selected) the viewer closes too.
+  const canView = coverUrl != null && (!isBlurred || isRevealed(revealKey))
+  if (viewerFor != null && (viewerFor !== collection.id || !canView)) setViewerFor(null)
+  const largestCoverUrl = canView ? collectionLargestCoverUrl(collection) : null
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="mb-2 truncate text-sm font-medium">{collection.name}</h2>
-        <div className="aspect-video w-full overflow-hidden rounded-md border bg-muted">
+        <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-muted">
           {coverUrl ? (
-            <BlurredThumbnail
-              src={coverUrl}
-              blurred={isBlurred}
-              revealed={isRevealed(revealKey)}
-              onToggleReveal={() => toggleItem(revealKey)}
-              className="h-full w-full object-cover"
-            />
+            <>
+              <BlurredThumbnail
+                src={coverUrl}
+                blurred={isBlurred}
+                revealed={isRevealed(revealKey)}
+                onToggleReveal={() => toggleItem(revealKey)}
+                className="h-full w-full object-cover"
+              />
+              {canView && <ViewImageButton onView={() => setViewerFor(collection.id)} />}
+            </>
           ) : (
             <div className="flex h-full w-full items-center justify-center">
               <ImageIcon className="h-12 w-12 text-muted-foreground/40" />
             </div>
           )}
         </div>
+        {largestCoverUrl && (
+          <ImageViewer
+            images={[{ key: largestCoverUrl, src: largestCoverUrl, alt: "Collection cover" }]}
+            open={viewerFor === collection.id}
+            onOpenChange={(open) => setViewerFor(open ? collection.id : null)}
+            label="Collection cover"
+          />
+        )}
       </div>
 
       <dl className="space-y-2 text-sm">

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { describe, expect, it } from "vitest"
@@ -6,6 +6,7 @@ import { CollectionInfoPanel } from "@/components/collections/CollectionInfoPane
 import { RevealAllProvider, useRevealAll } from "@/components/library/RevealAllContext"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { mockFetch, renderWithProviders } from "@/test/mockApi"
+import { flushTasks } from "@/test/settle"
 import type { Collection } from "@/types/api"
 
 
@@ -189,5 +190,117 @@ describe("CollectionInfoPanel privacy", () => {
     expect(screen.getByText("Inherited")).toBeInTheDocument()
     await user.click(screen.getByText("select Plain"))
     expect(privateRow()).toHaveTextContent("No")
+  })
+})
+
+describe("CollectionInfoPanel View image", () => {
+  const TIERED = col({
+    id: 5,
+    name: "Tiered",
+    coverImagePath: "covers/5-original.webp",
+    coverImageMediumPath: "covers/5-medium.webp",
+    coverImageSmallPath: "covers/5-small.webp",
+  })
+  const PRIVATE_TIERED = col({ ...TIERED, id: 6, name: "Secret", isPrivate: true, effectiveIsPrivate: true })
+  const NO_COVER = col({ id: 7, name: "Bare", coverImagePath: null })
+
+  function renderSwitcher(initial: Collection, list: Collection[]) {
+    serve()
+    function Switcher() {
+      const [current, setCurrent] = useState(initial)
+      const { toggleRevealAll } = useRevealAll()
+      return (
+        <>
+          {list.map((c) => (
+            <button key={c.id} onClick={() => setCurrent(c)}>
+              select {c.name}
+            </button>
+          ))}
+          <button onClick={toggleRevealAll}>toggle all</button>
+          <main>
+            <CollectionInfoPanel collection={current} selectedCount={1} />
+          </main>
+        </>
+      )
+    }
+    return renderWithProviders(
+      <TooltipProvider>
+        <RevealAllProvider>
+          <Switcher />
+        </RevealAllProvider>
+      </TooltipProvider>,
+    )
+  }
+
+  const viewButton = () => screen.queryByRole("button", { name: "View image" })
+  const viewer = () => screen.queryByRole("dialog", { name: "Collection cover" })
+
+  it("has no button for a collection without a cover", async () => {
+    renderSwitcher(NO_COVER, [NO_COVER])
+    // Sentinel: the settings-dependent rows rendered, so privacy is known before asserting the absence.
+    await waitFor(() => expect(privateRow()).toHaveTextContent("No"))
+    expect(screen.getByText("Bare")).toBeInTheDocument()
+    expect(viewButton()).toBeNull()
+  })
+
+  it("opens the viewer on the largest cover tier without touching the panel's medium cover", async () => {
+    const user = userEvent.setup()
+    renderSwitcher(TIERED, [TIERED])
+    await user.click(await screen.findByRole("button", { name: "View image" }))
+    const dialog = await screen.findByRole("dialog", { name: "Collection cover" })
+    expect(dialog.querySelector("img")?.getAttribute("src")).toMatch(/covers\/5-original\.webp$/)
+    expect(cover().getAttribute("src")).toMatch(/covers\/5-medium\.webp$/)
+    // A single cover: no counter, no arrows.
+    expect(screen.queryByRole("button", { name: "Next image" })).toBeNull()
+  })
+
+  it("hides the button while blurred, shows it after the reveal click, and the button does not toggle the reveal", async () => {
+    const user = userEvent.setup()
+    renderSwitcher(PRIVATE_TIERED, [PRIVATE_TIERED])
+    await waitFor(() => expect(blurred()).toBe(true))
+    expect(viewButton()).toBeNull()
+
+    await user.click(cover())
+    expect(blurred()).toBe(false)
+    await user.click(viewButton()!)
+    expect(await screen.findByRole("dialog", { name: "Collection cover" })).toBeInTheDocument()
+    expect(blurred()).toBe(false)
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(viewer()).toBeNull())
+    expect(blurred()).toBe(false)
+
+    // The image's own click still hides it again, and the button goes with it.
+    await user.click(cover())
+    expect(blurred()).toBe(true)
+    expect(viewButton()).toBeNull()
+  })
+
+  it("closes when the cover is blurred again or another collection is selected", async () => {
+    const user = userEvent.setup()
+    renderSwitcher(PRIVATE_TIERED, [PRIVATE_TIERED, TIERED])
+    await waitFor(() => expect(blurred()).toBe(true))
+    await user.click(screen.getByText("toggle all"))
+    await user.click(viewButton()!)
+    await screen.findByRole("dialog", { name: "Collection cover" })
+    // The modal viewer makes the page inert to the pointer; these stand in for a privacy change / selection change
+    // arriving while it is open (reveal-all off from the dock, the tree's selection moving).
+    fireEvent.click(screen.getByText("toggle all"))
+    await waitFor(() => expect(viewer()).toBeNull())
+    expect(blurred()).toBe(true)
+
+    await user.click(cover())
+    await user.click(viewButton()!)
+    await screen.findByRole("dialog", { name: "Collection cover" })
+    fireEvent.click(screen.getByText("select Tiered"))
+    await waitFor(() => expect(viewer()).toBeNull())
+    // Opened on the public one, switched away and back: it does not pop open again.
+    await user.click(viewButton()!)
+    await screen.findByRole("dialog", { name: "Collection cover" })
+    fireEvent.click(screen.getByText("select Secret"))
+    await waitFor(() => expect(viewer()).toBeNull())
+    await user.click(screen.getByText("select Tiered"))
+    expect(await screen.findByRole("button", { name: "View image" })).toBeInTheDocument()
+    await flushTasks()
+    expect(viewer()).toBeNull()
   })
 })
