@@ -154,7 +154,8 @@ The other Browse pages: a **show page** (`/browse/collection/:id` — a cover ba
 episodes per season, similar content), an **artist page** (`/browse/artist/:id` — the artist's picture
 and everything assigned to them, a row per collection) and the **item page** (`/browse/:id` — the
 player with a short description under it: title, artist, collection and tags, date/size/year, the
-description and source link, and "More from this collection"). A **mini player** keeps a minimized
+description and source link, the item's [Favorite thumbnails](#thumbnail-gallery) when it has any,
+and "More from this collection"). A **mini player** keeps a minimized
 item playing in the bottom-right corner while you browse (not in the Android app, see below).
 
 **Phones and tablets.** The same pages adapt to the screen; there is no separate mobile UI:
@@ -684,6 +685,20 @@ without re-extracting or re-fetching anything.
   images without a frame time always sort last under either frame-time sort (by date saved under
   the combined one). Changing the filter, the sort or its direction scrolls the grid back to the top.
   The viewer's next/prev follows the displayed order.
+- **Favorite thumbnails on the item page.** The item page (`/library/:id` and the Browse item page
+  `/browse/:id`, phones and the Android app included) shows a **Favorite thumbnails** row above "More
+  from this collection": the item's favorited gallery images only, in the gallery's default order
+  (earliest frame first, images without a frame time after them), with no limit (the row scrolls
+  sideways; swipe on touch). There is no heading or placeholder when the item has no favorites, while
+  they load or if they fail to load: the section is simply absent. The gallery is only requested for an
+  item that has gallery images. A **private item that is locked** ("This item is private") shows no
+  row and requests nothing; revealing it shows the row (on Browse with "Blur private items" off,
+  private items are not locked, so the row shows at once). Tapping a tile opens the fullscreen
+  [image viewer](#image-viewer) over the favorites only, starting at that one, with the same caption
+  as the gallery's viewer (size and frame time) and **no** Set as thumbnail / favorite / Remove
+  controls: it is for looking only. Favoriting, unfavoriting, adding or removing images in the gallery
+  dialog updates the row behind it (the first favorite makes it appear, the last one removed or
+  unfavorited makes it disappear and closes the viewer if it is open).
 - The **Manage** switch (toolbar, left of the filter/sort) turns the grid into a multi-select: the
   per-tile hover buttons give way to a selection circle on each tile, and clicking a tile selects it
   instead of opening the viewer (shift-click selects a range in the displayed order). While on, the
@@ -860,7 +875,8 @@ artist") and changes nothing, and the removal and the selection reset happen tog
 ## Image viewer
 
 The fullscreen viewer opened by the **View image** buttons on the Collections and Artists side panels and by a click on
-a [thumbnail gallery](#thumbnail-gallery) tile (where it also has Set as thumbnail / favorite / Remove controls). It
+a [thumbnail gallery](#thumbnail-gallery) tile (where it also has Set as thumbnail / favorite / Remove controls) or a
+tile in an item page's Favorite thumbnails row (read-only: over the favorites, no controls). It
 shows the largest version of the image Packrat has, fitted to the screen (no zoom), on a black background in both
 themes.
 
@@ -875,7 +891,8 @@ themes.
   hidden again).
 - Controls in the bottom bar are 44 px on a touch screen. ←/→ keep working after you clicked one of them.
 - Privacy: the viewer is only offered for an image you can already see unblurred, and never names the private
-  collection, artist or item (its screen-reader title is "Collection cover" / "Artist images" / "Thumbnail gallery").
+  collection, artist or item (its screen-reader title is "Collection cover" / "Artist images" / "Thumbnail gallery" /
+  "Favorite thumbnails").
 ## Media player
 
 Opening a file URL (`/media-files/...`, `/local-images/...`) directly in the browser only shows media, images and
@@ -1057,7 +1074,8 @@ shown on other pages (Dashboard, Settings, Browse, the compare player, library i
 
 The **library item page** (`/library/:id`, opened from a card's Play button or a strip tile) is independent of
 the button: a private item always opens locked ("This item is private"), even with reveal-all on; clicking the
-panel reveals the item and its "More from this collection" strip, and the reveal carries across the strip's
+panel reveals the item and its "More from this collection" strip (and shows its Favorite thumbnails row, which a
+locked item neither shows nor requests), and the reveal carries across the strip's
 siblings, but leaving the page re-locks it (there is no re-hide control on the page, like Browse). Opening a
 library item page also **switches reveal-all off**, so going back to the Library finds everything blurred again
 and the button inactive.
