@@ -2059,24 +2059,36 @@ transition is switched off only while dragging.
 ## `ImageViewer` (fullscreen, display-only)
 
 `components/image-viewer/ImageViewer.tsx` is a generic fullscreen image viewer: raw Radix `Dialog` (no boxed card, no
-overlay; same look as `ThumbnailGalleryViewerDialog`), `h-dvh`, `object-contain` fit, body scroll locked by Radix. It
-imports nothing feature-specific (no gallery, collection or artist types) so later consumers can reuse it: the thumbnail
-gallery viewer and a "gallery highlights" section are expected to move onto it.
+overlay), black in both themes, `h-dvh`, `object-contain` fit, body scroll locked by Radix. It imports nothing
+feature-specific (no gallery, collection or artist types). Users: the Collections and Artists panels (read-only) and the
+thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`); a "gallery highlights" section is expected to use it
+read-only, without `actions`.
 
 - **API:** `images: readonly ViewerImage[]` (`{ key, src, alt?, caption? }`), `initialIndex`, `open`, `onOpenChange`,
   `label` (the visually hidden `Dialog.Title`), and `actions?: (current, index) => ReactNode`, a slot in the bottom bar
-  for per-image controls (the gallery's Set as thumbnail / favorite / Remove will go there; nothing passes it yet).
+  for per-image controls (the gallery's Set as thumbnail / favorite / Remove), and `onInteractOutside` (Radix's, passed
+  through; see the gallery below).
   The index is **uncontrolled** (`initialIndex`, applied on each open): callers only know where to start, and the viewer
   owns moving and clamping, so no caller re-implements "the list shrank under me".
 - **Behaviour:** the `<img>` fills the stage with `object-contain`, so even a small image (artist images are 400 px wide)
   is fitted to the screen. Esc, Close and a click on the background close: the stage, or the image's letterbox bars
-  (`geometry.ts` works out the drawn picture from the natural size); a click on the picture does not. With more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field) and a
+  (`geometry.ts` works out the drawn picture from the natural size); a click on the picture does not. With more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field; handled on the viewer, plus a document listener for when focus has fallen to `<body>`, e.g. a focused action button got disabled, so a key pressed in a dialog above the viewer never moves it) and a
   one-finger horizontal swipe (`swipe.ts`: ≥ 50 px and |dx| > 2·|dy|; a second pointer cancels it; the stage is
   `touch-action: pan-y pinch-zoom`) move, clamped, no wrap. Neighbours are preloaded. Each image has its own loading /
   error state (keyed by `ViewerImage.key`). A shrinking list clamps the index during render; an empty list closes it.
   Focus goes to the viewer itself on open (no tooltip flash) and back to the opener on close, or `<main>` when the opener
   has gone; it carries `data-slot="dialog-content"` so `lib/focusReturn` treats it as part of a dialog chain. Chrome
   buttons are 40 px, 44 px under `pointer-coarse:`; transitions honour `motion-reduce`.
+- **The thumbnail gallery as a user.** `ThumbnailGalleryViewerDialog` is a thin wrapper: it maps the displayed gallery
+  list to `ViewerImage`s (key = row id, `src` = `imageUrl(imagePath)`, the original file; caption = size and frame time,
+  the counter being the viewer's own), passes the generic label "Thumbnail gallery" (the item title can be private) and
+  fills `actions` with Set as thumbnail / favorite / Remove (32 px with a mouse, 44 px under `pointer-coarse:`; the icon
+  ones are `TooltipIconButton`s). Remove opens the **parent's** confirm `AlertDialog`, portaled outside the viewer. With
+  a mouse the confirm is the top Radix layer, so it alone gets Esc and outside clicks; but on touch Radix judges a tap
+  outside only at its `click`, when the confirm the tap just closed is already unmounted, so the viewer would read that
+  tap as outside and close. The wrapper therefore passes `onInteractOutside={(e) => e.preventDefault()}` (the viewer is
+  fullscreen, so "outside" is only ever another layer). Tests: `ThumbnailGalleryViewerDialog.test.tsx`, including an
+  integration with the real `ThumbnailGalleryDialog`.
 - **Deliberately not:** zoom/pan, slideshow, wrap-around, downloads, or fetching another size: the caller passes the
   largest `src` it has (`collectionLargestCoverUrl` for a cover: original tier, then medium, then small; the artist's
   single capped tier).
@@ -2087,8 +2099,9 @@ gallery viewer and a "gallery highlights" section are expected to move onto it.
 - **Entry point:** `ViewImageButton` (same folder), an always-visible 24 px dark circle in the image box's corner (the box
   is `relative`; a 10 px offset keeps its 44 px `touchHitArea(24)` inside an `overflow-hidden` box), labelled "View
   image", `stopPropagation` so the image's own reveal click is untouched.
-- **Loading:** imported statically by the Collections and Artists pages, which are themselves route-lazy, so it is not
-  on the startup path (same as the other fullscreen dialogs).
+- **Loading:** imported statically by the Collections and Artists pages and by the thumbnail gallery dialog (Library item
+  actions), all of which load with their route-lazy pages, so it is not on the startup path (same as the other
+  fullscreen dialogs).
 
 ## `ResponsiveGrid`
 

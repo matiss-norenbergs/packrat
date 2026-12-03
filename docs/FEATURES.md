@@ -663,8 +663,16 @@ without re-extracting or re-fetching anything.
   saves every frame in the currently shown frame set after a confirmation (frames already saved are
   not skipped; other frame sets are not included).
 - **View Gallery…** opens a grid of everything saved. Hover a tile for "Set as thumbnail" (applies
-  it immediately) or "Remove from gallery"; click to open a fullscreen viewer with next/prev
-  arrow-key navigation.
+  it immediately) or "Remove from gallery"; click a tile to open it in the fullscreen
+  [image viewer](#image-viewer) at that tile, over the images as the grid currently shows them.
+  The viewer shows the original saved file on a black background (in both themes). Its bottom bar
+  shows "n / N" (with more than one image), the image's size and its frame time when known, and
+  three controls: **Set as thumbnail** (disabled while a thumbnail is being applied), the
+  favorite heart (filled for a favorite) and **Remove from gallery**, which asks for confirmation
+  first; Cancel or Esc in that confirmation closes only the confirmation. Removing an image moves
+  the viewer on to the next one (the previous one at the end); removing the last image closes it.
+  ←/→, the **‹** / **›** buttons or a swipe on a touch screen move between images; Esc, **×** or a
+  click beside the picture closes it.
 - Frames saved from "Choose from Video…" or a Frame Matching result remember the video time they
   came from, shown on the tile (precise to the millisecond in the tile tooltip and the viewer).
   Copies of an existing thumbnail, enhancement compare images, and images saved before this
@@ -851,20 +859,23 @@ artist") and changes nothing, and the removal and the selection reset happen tog
 
 ## Image viewer
 
-The fullscreen viewer opened by the **View image** buttons on the Collections and Artists side panels. It shows the
-largest version of the image Packrat has, fitted to the screen (no zoom), on a dark background.
+The fullscreen viewer opened by the **View image** buttons on the Collections and Artists side panels and by a click on
+a [thumbnail gallery](#thumbnail-gallery) tile (where it also has Set as thumbnail / favorite / Remove controls). It
+shows the largest version of the image Packrat has, fitted to the screen (no zoom), on a black background in both
+themes.
 
 - **Close:** Esc, the **×** button (top-right), or a click anywhere beside the picture. A click on the picture does
   not close it.
-- **Several images** (an artist's images): **‹** / **›** buttons at the sides, ←/→, or a horizontal swipe on a touch
+- **Several images** (an artist's images, a gallery): **‹** / **›** buttons at the sides, ←/→, or a horizontal swipe on a touch
   screen move one image; it stops at the first and last image (no wrap-around). The bottom bar shows "n / N". A single
   image has no arrows and no counter. Vertical scrolling and pinch zoom are left to the browser.
 - While an image loads a spinner shows; an image that fails shows "This image can't be loaded" (moving to another
   image and back tries again).
 - Keyboard focus returns to the button that opened it (or to the page when that button has gone, e.g. the image was
   hidden again).
+- Controls in the bottom bar are 44 px on a touch screen. ←/→ keep working after you clicked one of them.
 - Privacy: the viewer is only offered for an image you can already see unblurred, and never names the private
-  collection or artist (its screen-reader title is "Collection cover" / "Artist images").
+  collection, artist or item (its screen-reader title is "Collection cover" / "Artist images" / "Thumbnail gallery").
 ## Media player
 
 Opening a file URL (`/media-files/...`, `/local-images/...`) directly in the browser only shows media, images and
