@@ -103,7 +103,7 @@ frame resolution in a grid of small tiles (`aspect-video`).
   limits count); "Save all to gallery" can add up to 24 frames per click; tiles are plain
   `<img>` with no `loading="lazy"` or `decoding="async"`, so opening the dialog fetches every file.
 - **Proposal:** request ~320–480 px wide for tiles. Keep the full file for the fullscreen viewer
-  (`ThumbnailGalleryViewerDialog.tsx:136`).
+  (`ThumbnailGalleryViewerDialog.tsx:99`).
 - **Caching:** gallery files are UUID-named and never modified in place, so resized variants are
   immutable → long-lived `Cache-Control: immutable` is safe here.
 - **Independent, cheaper improvement (do first):** add `loading="lazy"` and `decoding="async"` to
@@ -119,7 +119,7 @@ frame resolution in a grid of small tiles (`aspect-video`).
 |---|---|---|
 | Pick-from-folder dialogs | `ArtistDialog.tsx:282`, ~~`CollectionCoverDialog.tsx:69`~~ | arbitrary user files via `mediaFileUrl(c.relPath)`; unbounded source size; no write path, so live resizing is the only clean fix. **Collection cover picker: done** (Part 3). The artist picker's candidates are the artist's own library thumbnails (~100-300 KB), so it was left alone |
 | AI compare dialog | `CompareThumbnailDialog.tsx:59,94,172` | full size on purpose (wipe comparison at full resolution) — leave |
-| Gallery viewer | `ThumbnailGalleryViewerDialog.tsx:136` | full size on purpose — leave |
+| Gallery viewer | `ThumbnailGalleryViewerDialog.tsx:99` | full size on purpose — leave |
 | Frame matching review | `FrameMatchingPage.tsx:351` | reference and found frames, full size. **Decided to leave as is**: it is an occasional, one-dialog view of two images, and a real saving needs the frames' pixel size from the backend (`ThumbnailResolutionValue` loads the full file to read it), so resizing only the displayed `<img>` would save almost nothing |
 
 ## Design
