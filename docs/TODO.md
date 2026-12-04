@@ -161,6 +161,10 @@ None are scheduled. Sizes are guesses.
 
 **Behavior to decide or finish**
 
+- **A cancelled redownload may leave a `.part` file behind (S, unverified).** Cancelling a running
+  redownload left `.packrat-tmp/redownload-<id>-….mp4.part` in the media folder (seen while reproducing
+  the Downloads-page refetch bug on 2026-12-04). Unverified whether the startup cleanup of `.packrat-tmp`
+  removes it later; check that and, if not, delete the partial on cancel.
 - **The untracked-file scan/import still doesn't know a collection's old folder name (S to M, verified by tests).**
   A library bundle restore now finds a renamed collection by display name and never modifies an existing one, but
   the Import page's untracked-file scan (`CollectionsRepo.EnsureChain` through `api/import_handler.go`) still
