@@ -2122,7 +2122,8 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   a button (`role="button"`, `tabIndex=0`, name "View image", Enter/Space, `cursor-zoom-in`; same pattern as its reveal
   toggle, so the image's box and `object-fit` don't change). Its keyboard focus ring goes on the parent through the
   same `[data-reveal-focus]` attribute as the reveal toggle (an outline on the image would be clipped by the
-  `overflow-hidden` box or caught in a `muted` grayscale filter). The whole image is the touch target, so no extra 44 px
+  `overflow-hidden` box or caught in a `muted` grayscale filter); a stable ref callback clears that mark when the
+  `<img>` unmounts, since a focused image replaced by a new `src` (another selection) fires no blur. The whole image is the touch target, so no extra 44 px
   work is needed. `onActivate` is ignored while `blurred`, even revealed: there a click keeps hiding the image again,
   so a private image is never opened by a stray click. For a **blurred** image that is revealed, the entry is
   `ViewImageButton` (same folder), a 24 px dark circle in the image box's corner (the box is `relative`; a 10 px offset
