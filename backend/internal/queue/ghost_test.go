@@ -39,7 +39,10 @@ import (
 // and .ytdl and then hang (or exit 1 with "fail"; "nodest" reports nothing).
 // <dest> is <dir of -o>/Clip.f137.mp4, or with "scratch" the -o template
 // itself with .mp4 (a redownload's scratch name), which also leaves a
-// .part-Frag1 and an original-format .webp thumbnail.
+// .part-Frag1 and an original-format .webp thumbnail. Once every partial is
+// written, and before it fails or hangs, it appends <dest> to
+// "partials-written" next to the script (outside the media root): a durable
+// signal, since the code under test may delete the partials at once.
 const fakeYtDlp = `#!/bin/sh
 dir=$(dirname "$0")
 echo "$@" >> "$dir/calls.log"
@@ -68,6 +71,7 @@ if [ -f "$dir/partial" ]; then
   fi
   echo x > "$dest.part"; echo x > "$dest.ytdl"
   if [ -f "$dir/scratch" ]; then echo x > "$dest.part-Frag1"; echo x > "${dest%.mp4}.webp"; fi
+  echo "$dest" >> "$dir/partials-written"
   if [ -f "$dir/fail" ]; then echo "boom" >&2; exit 1; fi
   exec sleep 30
 fi

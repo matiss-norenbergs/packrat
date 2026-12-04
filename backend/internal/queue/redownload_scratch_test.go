@@ -3,6 +3,7 @@ package queue
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -72,7 +73,7 @@ func scratchNames(t *testing.T, dir string) []string {
 // redownloadRun starts a redownload of a fresh item whose fake yt-dlp writes
 // scratch partials and hangs (or fails with "fail"). It also plants the decoys
 // and another running redownload's partial file (a different stem).
-func redownloadRun(t *testing.T, e *ghostEnv, flags ...string) (id int64, scratch, other string, done chan struct{}) {
+func redownloadRun(t *testing.T, e *ghostEnv, flags ...string) (id int64, scratch, other, ownStem string, done chan struct{}) {
 	t.Helper()
 	e.flag("partial", true)
 	e.flag("scratch", true)
@@ -94,12 +95,32 @@ func redownloadRun(t *testing.T, e *ghostEnv, flags ...string) (id int64, scratc
 	id = e.newDownload(models.Download{TargetLibraryItemID: &item})
 	done = make(chan struct{})
 	go func() { e.mgr.runOne(context.Background(), id); close(done) }()
-	waitFor(t, "scratch partials", func() bool { return len(scratchNames(t, scratch)) >= 5 }) // own 4 + other
-	return id, scratch, other, done
+	// Wait on the fake's marker, not on the partials: a failing run removes
+	// them at once, possibly before a poll would see them.
+	dests := e.waitPartialsWritten()
+	if len(dests) != 1 || filepath.Dir(filepath.FromSlash(dests[0])) != scratch || !strings.HasPrefix(filepath.Base(dests[0]), fmt.Sprintf("redownload-%d-", item)) {
+		t.Fatalf("fake reported partials for %v, want one redownload-%d-* file in %s", dests, item, scratch)
+	}
+	ownStem = strings.TrimSuffix(filepath.Base(dests[0]), ".mp4")
+	return id, scratch, other, ownStem, done
 }
 
-func assertOnlyOtherRunLeft(t *testing.T, scratch, other string) {
+// ownScratchFiles is the fake's four files for stem (see fakeYtDlp "scratch").
+func ownScratchFiles(scratch, stem string) []string {
+	var out []string
+	for _, suffix := range []string{".mp4.part", ".mp4.ytdl", ".mp4.part-Frag1", ".webp"} {
+		out = append(out, filepath.Join(scratch, stem+suffix))
+	}
+	return out
+}
+
+func assertOnlyOtherRunLeft(t *testing.T, scratch, other, ownStem string) {
 	t.Helper()
+	for _, p := range ownScratchFiles(scratch, ownStem) {
+		if exists(p) {
+			t.Errorf("%s survived", filepath.Base(p))
+		}
+	}
 	if got := scratchNames(t, scratch); !slices.Equal(got, []string{filepath.Base(other)}) {
 		t.Errorf("scratch dir redownload files = %v, want only %s", got, filepath.Base(other))
 	}
@@ -108,7 +129,13 @@ func assertOnlyOtherRunLeft(t *testing.T, scratch, other string) {
 
 func TestRedownloadCancelLeavesNoScratchFiles(t *testing.T) {
 	e := newGhostEnv(t)
-	id, scratch, other, done := redownloadRun(t, e)
+	id, scratch, other, ownStem, done := redownloadRun(t, e)
+	// The fake hangs after writing them, so the partials are there until the cancel.
+	for _, p := range ownScratchFiles(scratch, ownStem) {
+		if !exists(p) {
+			t.Fatalf("setup: the fake did not write %s", filepath.Base(p))
+		}
+	}
 	waitFor(t, "downloading", func() bool { return e.download(id).Status == models.StatusDownloading })
 	if err := e.mgr.Cancel(context.Background(), id); err != nil {
 		t.Fatal(err)
@@ -117,32 +144,34 @@ func TestRedownloadCancelLeavesNoScratchFiles(t *testing.T) {
 	if s := e.download(id).Status; s != models.StatusCancelled {
 		t.Fatalf("status = %s", s)
 	}
-	assertOnlyOtherRunLeft(t, scratch, other)
-	if got := readFile(t, e.abs("Item.mp4")); got != "old\n" && got != "old" {
+	assertOnlyOtherRunLeft(t, scratch, other, ownStem)
+	if got := readFile(t, e.abs("Item.mp4")); got != "old" {
 		t.Fatalf("the item's own file changed: %q", got)
 	}
 }
 
+// The failure variants cannot watch the partials appear (the run removes them
+// right after the fake exits); redownloadRun's marker proves they were written.
 func TestRedownloadFailureLeavesNoScratchFiles(t *testing.T) {
 	e := newGhostEnv(t)
-	id, scratch, other, done := redownloadRun(t, e, "fail")
+	id, scratch, other, ownStem, done := redownloadRun(t, e, "fail")
 	<-done
 	if s := e.download(id).Status; s != models.StatusFailed {
 		t.Fatalf("status = %s", s)
 	}
-	assertOnlyOtherRunLeft(t, scratch, other)
+	assertOnlyOtherRunLeft(t, scratch, other, ownStem)
 }
 
 // Even with no destination reported (yt-dlp failed before its first progress
 // line), the run's own stem is known, so its files still go.
 func TestRedownloadFailureWithoutReportedDestinationLeavesNoScratchFiles(t *testing.T) {
 	e := newGhostEnv(t)
-	id, scratch, other, done := redownloadRun(t, e, "fail", "nodest")
+	id, scratch, other, ownStem, done := redownloadRun(t, e, "fail", "nodest")
 	<-done
 	if s := e.download(id).Status; s != models.StatusFailed {
 		t.Fatalf("status = %s", s)
 	}
-	assertOnlyOtherRunLeft(t, scratch, other)
+	assertOnlyOtherRunLeft(t, scratch, other, ownStem)
 }
 
 // scratchSet writes a stem's typical leftovers into dir and returns their paths.
