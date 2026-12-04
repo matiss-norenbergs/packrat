@@ -1,4 +1,4 @@
-import type { FocusEvent, KeyboardEvent } from "react"
+import { useCallback, type FocusEvent, type KeyboardEvent } from "react"
 import { useSettings } from "@/hooks/useSettings"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { revealToggleProps } from "@/lib/revealToggle"
@@ -82,6 +82,12 @@ export function BlurredThumbnail({
   const showBlur = blurred && !revealed
   const clickable = blurred && interactive
   const activatable = !blurred && interactive && onActivate != null
+  // A focused <img> that unmounts (a new `src`: another collection or artist selected) fires no blur, so its ring mark
+  // would stay on the parent around the next image. Stable, so it runs only on mount / unmount, never per render.
+  const clearRingOnUnmount = useCallback((el: HTMLImageElement | null) => {
+    const parent = el?.parentElement
+    return () => parent?.removeAttribute("data-reveal-focus")
+  }, [])
 
   // `key={src}`: a changed src mounts a NEW <img>, which starts in its final
   // (blurred) state. Reusing the element would animate the filter from the
@@ -92,6 +98,7 @@ export function BlurredThumbnail({
   const img = (
     <img
       key={src}
+      ref={clearRingOnUnmount}
       src={src}
       // role=button needs a name from alt on an <img> to be valid HTML; the aria-label below is the one announced.
       alt={clickable && !alt ? (revealed ? "Hide image" : "Reveal image") : activatable && !alt ? "View image" : alt}

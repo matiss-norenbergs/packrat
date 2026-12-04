@@ -224,6 +224,29 @@ describe("BlurredThumbnail onActivate (open the image when there is nothing to b
     expect(screen.queryByRole("button")).toBeNull()
   })
 
+  it("drops the ring mark when the focused image is replaced (a new src fires no blur)", () => {
+    const { rerender } = render(<div data-testid="frame">{ui({ onActivate: () => {} })}</div>)
+    const img = screen.getByRole("button", { name: "View image" })
+    vi.spyOn(img, "matches").mockReturnValue(true)
+    fireEvent.focus(img)
+    const frame = screen.getByTestId("frame")
+    expect(frame).toHaveAttribute("data-reveal-focus")
+    rerender(<div data-testid="frame">{ui({ onActivate: () => {}, src: "/b.jpg" })}</div>)
+    expect(screen.getByRole("button", { name: "View image" })).toHaveAttribute("src", "/b.jpg") // sentinel: replaced
+    expect(frame).not.toHaveAttribute("data-reveal-focus")
+  })
+
+  it("keeps the ring mark across a re-render of the same image", () => {
+    const { rerender } = render(<div data-testid="frame">{ui({ onActivate: () => {} })}</div>)
+    const img = screen.getByRole("button", { name: "View image" })
+    vi.spyOn(img, "matches").mockReturnValue(true)
+    fireEvent.focus(img)
+    rerender(<div data-testid="frame">{ui({ onActivate: () => {}, className: "h-full" })}</div>)
+    expect(screen.getByRole("button", { name: "View image" })).toBe(img)
+    expect(img).toHaveClass("h-full") // sentinel: the re-render happened
+    expect(screen.getByTestId("frame")).toHaveAttribute("data-reveal-focus")
+  })
+
   it("marks the parent for the keyboard focus ring only for keyboard focus", () => {
     render(<div data-testid="frame">{ui({ onActivate: () => {} })}</div>)
     const img = screen.getByRole("button", { name: "View image" })
