@@ -741,10 +741,11 @@ selectable from the New Download dialog so you don't have to re-pick them every 
   multi-selecting, or closing the panel drops it, so every selection starts blurred (with reveal-all on,
   each cover shows revealed as you select). The button only reveals what the open panel shows — with the panel closed there is nothing for it to reveal.
   The edit dialog's own cover always starts blurred and ignores reveal-all.
-- **View image** — the panel's cover has a small **View image** button (a dark circle, bottom-right corner) that opens
-  the cover fullscreen at its largest size (the original tier, up to 1920px wide), fitted to the screen. The button
-  shows only when the collection has a cover and it is not blurred, or is blurred but revealed; a click on the cover
-  itself still reveals/hides it exactly as before, and hiding it again (or reveal-all off, or another collection
+- **View image** — when the cover is not hidden (privacy off, or the collection is not private, own or inherited), a
+  click on the cover (or Enter / Space when it has keyboard focus; the pointer is a magnifier) opens it fullscreen at
+  its largest size (the original tier, up to 1920px wide), fitted to the screen. A private cover with privacy on works
+  as before: a click reveals/hides it, and once revealed a small **View image** button (a dark circle, bottom-right
+  corner) opens the viewer; that button appears only then. Hiding it again (or reveal-all off, or another collection
   selected) also closes the viewer. In the viewer: Esc, the **×** button or a click beside the picture closes it; a
   click on the picture does nothing. There is no zoom. See [Image viewer](#image-viewer).
 - **Season # (optional)** — set once on a collection that holds a single TV-style season of files.
@@ -839,12 +840,14 @@ collection's Artist default — see Collections above).
 - **Panel images** — the display picture is at most 300px square, left-aligned, and shrinks with the panel when it is
   narrower than that (no overflow); the "Other images" thumbnails sit in an auto-fill grid of square tiles
   (about 72–110px), so the column count grows with the panel width (about 3 at 280px, 6 at 500px, 7 at 584px).
-- **View image** — the display picture and every "Other images" thumbnail have a small **View image** button in the
-  bottom-right corner. It opens the [image viewer](#image-viewer) over all of the artist's images (display picture
-  first, then the others in panel order), starting at the one whose button you pressed, with ←/→, the on-screen
-  arrows or a swipe to move between them. The buttons show only when the artist's images are not blurred, or are
-  revealed (they reveal together); a click on an image itself still reveals/hides them all as before, and hiding
-  them again (or reveal-all off, another artist selected, the panel closed) also closes the viewer. Deleting an image
+- **View image** — when the artist's images are not hidden (privacy off, or the artist is not private), a click on the
+  display picture or any "Other images" thumbnail (or Enter / Space when it has keyboard focus) opens the
+  [image viewer](#image-viewer) over all of the artist's images (display picture first, then the others in panel
+  order), starting at the one you clicked, with ←/→, the on-screen arrows or a swipe to move between them (it stops at
+  the ends). A private artist's images with privacy on work as before: a click reveals/hides them all together, and
+  once revealed each image gets a small **View image** button in the bottom-right corner that opens the viewer at that
+  image; the buttons appear only then. Hiding them again (or reveal-all off, another artist selected, the panel
+  closed) also closes the viewer. Deleting an image
   in another tab while the viewer is open just shortens the list.
 - **Private flag** — with **Enable privacy** on, the artist dialog has a **Private** checkbox and the table gets a
   **Private** column (lock icon, private artists only). A private artist's *name* is shown as a hash (`Hidden-xxxxxxxx`) in the table, row
@@ -874,7 +877,8 @@ artist") and changes nothing, and the removal and the selection reset happen tog
 
 ## Image viewer
 
-The fullscreen viewer opened by the **View image** buttons on the Collections and Artists side panels and by a click on
+The fullscreen viewer opened from the Collections and Artists side panels (a click on the image, or its **View image**
+button for a revealed private image) and by a click on
 a [thumbnail gallery](#thumbnail-gallery) tile (where it also has Set as thumbnail / favorite / Remove controls) or a
 tile in an item page's Favorite thumbnails row (read-only: over the favorites, no controls). It
 shows the largest version of the image Packrat has, fitted to the screen (no zoom), on a black background in both
@@ -883,7 +887,9 @@ themes.
 - **Close:** Esc, the **×** button (top-right), or a click anywhere beside the picture. A click on the picture does
   not close it.
 - **Several images** (an artist's images, a gallery): **‹** / **›** buttons at the sides, ←/→, or a horizontal swipe on a touch
-  screen move one image; it stops at the first and last image (no wrap-around). The bottom bar shows "n / N". A single
+  screen move one image. In the thumbnail gallery it wraps around: **›** on the last image shows the first and **‹** on
+  the first shows the last (removing the last image still shows the new last one). Everywhere else (the side panels,
+  the Favorite thumbnails row) it stops at the first and last image. The bottom bar shows "n / N". A single
   image has no arrows and no counter. Vertical scrolling and pinch zoom are left to the browser.
 - While an image loads a spinner shows; an image that fails shows "This image can't be loaded" (moving to another
   image and back tries again).
