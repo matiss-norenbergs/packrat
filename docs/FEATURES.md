@@ -629,7 +629,10 @@ thumbnail, and the download itself is unaffected.
   download finishes the *same* item is filled in with the file (it keeps its id, so it doesn't jump
   or duplicate). Image downloads create no ghost. **Cancelling** a download removes the ghost it
   created and deletes the unfinished yt-dlp files (`.part`, `.ytdl`, fragment files) that run left
-  next to it; a failure or timeout keeps them so a retry resumes. A ghost that existed before (Add item, a subscription, or one kept after a failure) is
+  next to it; a failure or timeout keeps them so a retry resumes. A **Redownload** works on a scratch
+  copy in the media folder's `.packrat-tmp` that no later run can resume, so its unfinished files are
+  deleted whenever it does not succeed (cancel, failure or timeout); ones left by an app stop mid-redownload
+  are deleted at the next start. A ghost that existed before (Add item, a subscription, or one kept after a failure) is
   never removed by a cancel. **A failure, timeout or app restart keeps the ghost** (the Downloads /
   History row shows the error) — **Retry** in History reuses that ghost rather than creating a
   second item, and **Download now** is the manual alternative. While the download is *downloading*

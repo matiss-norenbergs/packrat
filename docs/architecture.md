@@ -1346,6 +1346,29 @@ broadcast so the Library refetches.
   the shared run + exit-code leniency + output validation step. On a failed library write only a file
   this run created is removed: not one yt-dlp reported as "already been downloaded" (adopted) and not
   one another row claims.
+- **Partial files and the scratch lifecycle.** A run learns which files it is writing from yt-dlp's
+  progress lines (`%(progress.filename)s`, collected into `RunResult.Destinations`; a
+  `[download] Destination:` line is collected too, but yt-dlp never prints one here because `--print`
+  implies `--quiet`). What happens to the unfinished files (`<dest>.part`, `.ytdl`,
+  `.part-Frag<N>[.part]`) when a run ends without success:
+
+  | | normal download | redownload (scratch) |
+  |---|---|---|
+  | user cancel | removed (`removePartialFiles`, exact names of the reported destinations) | removed |
+  | failure, timeout | kept: a retry resumes from the `.part` | removed |
+  | server stop | kept (row marked `interrupted` at startup) | kept, removed by the startup sweep |
+
+  A redownload writes into the shared scratch directory `<MEDIA_ROOT>/.packrat-tmp` as
+  `redownload-<library id>-<base36 UnixNano>`, a new name on every run, so nothing ever resumes its
+  partials: `finishErrorKeepingPartials` removes the files of that run's own stem on any unsuccessful end
+  (`removeAbandonedScratch`, even when yt-dlp reported nothing), and other runs' files stay. At startup,
+  before `mgr.Start`, `queue.SweepOrphanedRedownloadScratch` deletes every redownload scratch file left
+  directly in that directory (nothing runs yet, so each is an orphan) and logs one line with the count
+  and bytes when it removed any. It matches names exactly
+  (`redownload-<digits>-<base36>[.f<format>][.temp].<ext>[.part|.ytdl|.part-Frag<N>[.part]]`, `<ext>` from
+  the importer's media types plus the thumbnail extensions) and only regular files: trim previews,
+  thumbnail scratch (`thumb-*` dirs), subdirectories, symlinks and other names are never touched. It is
+  best-effort (an unreadable directory or a failed delete is logged, startup goes on).
 - **`downloads.ghost_library_item_id`** (migration 52, FK `library(id)` `ON DELETE SET NULL`) is set
   by the worker when a run creates or reuses a ghost, and by `RetryHistoryItem` on the new download
   when the earlier run's ghost still exists and is still a ghost; `ensureGhost` then reuses that row
@@ -1765,7 +1788,8 @@ state. Both kinds use `context.WithoutCancel`, so they survive that, but differ 
 
 One exception is deliberate: a download cut short *by the shutdown itself* is not written as
 "cancelled by user"; its row is left for startup recovery to mark `interrupted`, and its partial
-files are kept so a retry resumes. A frame-match item cut short by shutdown is recorded as an error
+files are kept so a retry resumes (a redownload's scratch files cannot be resumed; the startup sweep
+removes them, see "Partial files and the scratch lifecycle"). A frame-match item cut short by shutdown is recorded as an error
 row with the "Interrupted by a restart. Queue it again." message.
 
 **Budget.** 10 s (HTTP) + 15 s (jobs) = 25 s, and `docker/docker-compose.yml` /
