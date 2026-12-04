@@ -227,6 +227,10 @@ func BuildLibraryBundle(
 	if err != nil {
 		return bundle, err
 	}
+	snapshots, err := libraryRepo.DownloadSettingsByItem(ctx)
+	if err != nil {
+		return bundle, err
+	}
 
 	for _, it := range filtered {
 		entry := LibraryItemEntry{
@@ -253,10 +257,19 @@ func BuildLibraryBundle(
 		if it.CollectionID != nil {
 			entry.CollectionPath = paths[*it.CollectionID]
 		}
-		// Quality/type/audio format live on the originating Download row, not
-		// LibraryItem itself — omit them (importer falls back to defaults)
-		// when that row is gone, same as RedownloadLibraryItem already does.
-		if it.DownloadID != nil {
+		// Quality/type/audio format: the item's own snapshot first (it
+		// survives the download row), then the originating Download row;
+		// omitted when neither has them (the importer falls back to
+		// defaults) — the same precedence enqueueRedownload uses.
+		if snap, ok := snapshots[it.ID]; ok && snap.IsSet() {
+			entry.DownloadType = *snap.DownloadType
+			if snap.Quality != nil {
+				entry.Quality = *snap.Quality
+			}
+			if snap.AudioFormat != nil {
+				entry.AudioFormat = *snap.AudioFormat
+			}
+		} else if it.DownloadID != nil {
 			if dl, ok := downloadsByID[*it.DownloadID]; ok {
 				entry.DownloadType = dl.DownloadType
 				entry.Quality = dl.Quality

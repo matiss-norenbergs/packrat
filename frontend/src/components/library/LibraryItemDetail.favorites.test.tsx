@@ -127,3 +127,19 @@ describe("LibraryItemDetail favorite thumbnails", () => {
     expect(favoritesHeading()).toBeNull()
   })
 })
+
+// Not about favorites, but this file already renders the page. downloadedAt is
+// when the library row was created, so the line says "Added" for downloaded
+// and imported items alike.
+describe("LibraryItemDetail date line", () => {
+  const date = new Date("2026-01-01T00:00:00Z").toLocaleDateString()
+
+  it.each([
+    ["a downloaded item", 1],
+    ["an imported item", null],
+  ])("reads Added <date> for %s", async (_name, downloadId) => {
+    renderDetail(item(1, { downloadId }))
+    expect(await screen.findByText(`Added ${date}`)).toBeInTheDocument()
+    expect(screen.queryByText(/\b(Downloaded|Imported)\b/)).toBeNull()
+  })
+})

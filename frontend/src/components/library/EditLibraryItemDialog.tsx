@@ -305,7 +305,7 @@ export function EditLibraryItemDialog({ item, open, onOpenChange }: EditLibraryI
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Downloaded {new Date(item.downloadedAt).toLocaleString()}
+              Added {new Date(item.downloadedAt).toLocaleString()}
             </p>
           </div>
 

@@ -987,6 +987,9 @@ func (m *DownloadManager) buildLibraryItem(downloadID int64, d *models.Download,
 		SeasonNumber:   d.OverrideSeasonNumber,
 		Status:         "completed",
 		FileSizeBytes:  sizeBytes,
+		// The item keeps the settings it was fetched with, so Redownload and
+		// the backup export still have them once this download row is gone.
+		DownloadSettings: models.DownloadSettingsFrom(d),
 	}
 }
 
@@ -1136,6 +1139,9 @@ func (m *DownloadManager) completeRedownload(parentCtx, runCtx context.Context, 
 		Path:        relPath,
 		OriginalURL: d.URL,
 		VideoID:     meta.ID,
+		// The file now comes from this download: its settings replace the
+		// item's snapshot, so the next Redownload repeats them.
+		DownloadSettings: models.DownloadSettingsFrom(d),
 	}
 	if sizeBytes != nil {
 		params.FileSizeBytes = *sizeBytes
@@ -1384,6 +1390,8 @@ func (m *DownloadManager) ensureGhost(ctx context.Context, id int64, d *models.D
 		SeasonNumber:   d.OverrideSeasonNumber,
 		GenerateNFO:    d.GenerateNFO,
 		Status:         "ghost",
+		// Tied to this download from the start; completion rewrites it anyway.
+		DownloadSettings: models.DownloadSettingsFrom(d),
 	}
 	libID, err := m.libraryRepo.Create(ctx, item)
 	if err != nil {

@@ -216,15 +216,15 @@ describe("LibraryListView on DataTable: columns", () => {
       "Season/Episode",
       "Year",
       "Duration",
-      "Downloaded",
+      "Added",
       "Artist",
       "Collection",
       "Size",
       "Tags",
     ])
     expect(within(menu).getByRole("menuitemcheckbox", { name: "Year" })).toHaveAttribute("aria-checked", "false")
-    for (const name of ["Year", "Duration", "Downloaded", "Size"]) await user.click(within(screen.getByRole("menu")).getByRole("menuitemcheckbox", { name }))
-    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Year", "Duration", "Downloaded", "Artist", "Collection", "Size", "Tags"])
+    for (const name of ["Year", "Duration", "Added", "Size"]) await user.click(within(screen.getByRole("menu")).getByRole("menuitemcheckbox", { name }))
+    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Year", "Duration", "Added", "Artist", "Collection", "Size", "Tags"])
     const cells = within(row("Title 1"))
     expect(cells.getByText("1999")).toBeInTheDocument()
     expect(cells.getByText("2.0 KB")).toBeInTheDocument()
@@ -265,14 +265,14 @@ describe("LibraryListView on DataTable: saved layout", () => {
     renderList()
     await ready()
     // The saved `hidden` replaces the defaults: Year, Artist and Tags are off, everything else is on.
-    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Duration", "Downloaded", "Collection", "Size"])
+    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Duration", "Added", "Collection", "Size"])
     expect(colWidths()).toContain("260px")
     expect(screen.queryByTestId("layout-dirty-dot")).toBeNull()
     expect(libraryParams(fn)[0].get("sortKey")).toBe("title")
     expect(libraryParams(fn)[0].get("sortDir")).toBe("desc")
   })
 
-  it("a layout saved for its sort only keeps Year, Duration, Downloaded and Size hidden, and is not dirty", async () => {
+  it("a layout saved for its sort only keeps Year, Duration, Added and Size hidden, and is not dirty", async () => {
     serve(ITEMS, { layouts: { library: { v: 1, sort: { key: "title", dir: "asc" } } } })
     renderList()
     await ready()
@@ -284,7 +284,7 @@ describe("LibraryListView on DataTable: saved layout", () => {
     serve(ITEMS, { layouts: { library: { v: 1, hidden: [] } } })
     renderList()
     await ready()
-    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Year", "Duration", "Downloaded", "Artist", "Collection", "Size", "Tags"])
+    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Year", "Duration", "Added", "Artist", "Collection", "Size", "Tags"])
   })
 
   it("Restore returns to the saved layout and Clear to the defaults", async () => {
@@ -292,7 +292,7 @@ describe("LibraryListView on DataTable: saved layout", () => {
     const fn = serve(ITEMS, { layouts: { library: { v: 1, hidden: ["artist"] } } })
     renderList()
     await ready()
-    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Year", "Duration", "Downloaded", "Collection", "Size", "Tags"])
+    expect(headers()).toEqual(["", "Thumb", "Title", "Season/Episode", "Year", "Duration", "Added", "Collection", "Size", "Tags"])
 
     await user.click(screen.getByRole("button", { name: "Columns" }))
     await user.click(await screen.findByRole("menuitemcheckbox", { name: "Tags" }))
@@ -389,14 +389,14 @@ describe("LibraryListView on DataTable: sorting", () => {
     await ready()
     await user.click(screen.getByRole("button", { name: "Columns" }))
     await user.click(await screen.findByRole("menuitemcheckbox", { name: "Year" }))
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Downloaded" }))
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Added" }))
     await user.keyboard("{Escape}")
-    expect(header("Downloaded")).toHaveAttribute("aria-sort", "descending")
+    expect(header("Added")).toHaveAttribute("aria-sort", "descending")
     await user.click(sortButton("Year"))
     await waitFor(() => expect(libraryParams(fn)).toHaveLength(2))
     expect(libraryParams(fn)[1].get("sortKey")).toBe("year")
-    expect(header("Downloaded")).toHaveAttribute("aria-sort", "none")
-    await user.click(sortButton("Downloaded"))
+    expect(header("Added")).toHaveAttribute("aria-sort", "none")
+    await user.click(sortButton("Added"))
     await waitFor(() => expect(libraryParams(fn)).toHaveLength(3))
     expect(libraryParams(fn)[2].get("sortKey")).toBe("downloadedAt")
     expect(libraryParams(fn)[2].get("sortDir")).toBe("asc")

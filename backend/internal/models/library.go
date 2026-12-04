@@ -46,4 +46,39 @@ type LibraryItem struct {
 	// cleared). Only meaningful for video; music playback never sets these.
 	PlaybackPositionSeconds *int
 	LastWatchedAt           *time.Time
+	// DownloadSettings is WRITE-ONLY on this struct: Create and
+	// CompleteGhostFromDownload store it, but Get/List/Query never load it
+	// (the list queries stay as cheap as before). Read it with
+	// LibraryRepo.DownloadSettings / DownloadSettingsByItem.
+	DownloadSettings DownloadSettings
+}
+
+// DownloadSettings is the snapshot of the download settings a library item
+// was fetched with (library.download_type / download_quality /
+// download_audio_format), copied from the download when the item is tied to
+// one. It outlives the download row, so Redownload and the backup export can
+// reuse it after the download history is cleared. All nil = unknown (an
+// import, a hand-made ghost, or an item whose download row was gone before
+// the snapshot existed). Internal: never part of an API response.
+type DownloadSettings struct {
+	DownloadType *string
+	Quality      *string
+	AudioFormat  *string
+}
+
+// IsSet reports whether the snapshot holds a download type; the three are
+// always written together, so a type means the snapshot is usable.
+func (s DownloadSettings) IsSet() bool {
+	return s.DownloadType != nil && *s.DownloadType != ""
+}
+
+// DownloadSettingsFrom copies d's type, quality and audio format.
+func DownloadSettingsFrom(d *Download) DownloadSettings {
+	downloadType, quality := d.DownloadType, d.Quality
+	s := DownloadSettings{DownloadType: &downloadType, Quality: &quality}
+	if d.AudioFormat != nil {
+		format := *d.AudioFormat
+		s.AudioFormat = &format
+	}
+	return s
 }

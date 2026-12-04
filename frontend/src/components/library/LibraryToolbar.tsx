@@ -72,7 +72,7 @@ import { EditSequenceDialog } from "./EditSequenceDialog"
 import { NONE, PAGINATION_DISABLED, type LibraryToolbarState, useLibraryToolbar } from "./useLibraryToolbar"
 
 const SORT_OPTIONS: { value: LibrarySortKey; label: string }[] = [
-  { value: "downloadedAt", label: "Date downloaded" },
+  { value: "downloadedAt", label: "Date added" },
   { value: "title", label: "Title" },
   { value: "filename", label: "Filename" },
   { value: "year", label: "Year" },

@@ -72,12 +72,14 @@ func (r *LibraryRepo) create(ctx context.Context, db dbtx, item *models.LibraryI
 		INSERT INTO library (download_id, title, filename, path, collection_id, folder, original_url,
 		                      video_id, uploader, duration, resolution, media_type, thumbnail, thumbnail_small_path, thumbnail_medium_path,
 		                      description, artist_id, release_year,
-		                      sequence_number, season_number, generate_nfo, status, file_size_bytes)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		                      sequence_number, season_number, generate_nfo, status, file_size_bytes,
+		                      download_type, download_quality, download_audio_format)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		item.DownloadID, item.Title, item.Filename, item.Path, item.CollectionID, item.Folder, item.OriginalURL,
 		item.VideoID, item.Uploader, item.Duration, item.Resolution, item.MediaType, item.Thumbnail, item.ThumbnailSmallPath, item.ThumbnailMediumPath,
 		item.Description, item.ArtistID, item.ReleaseYear,
 		item.SequenceNumber, item.SeasonNumber, item.GenerateNFO, item.Status, item.FileSizeBytes,
+		item.DownloadSettings.DownloadType, item.DownloadSettings.Quality, item.DownloadSettings.AudioFormat,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("inserting library item: %w", err)
@@ -888,6 +890,10 @@ type ApplyRedownloadParams struct {
 	Title         *string
 	Uploader      *string
 	Description   *string
+	// DownloadSettings is the redownload's own type/quality/audio format;
+	// it replaces the item's snapshot (the file now comes from that
+	// download). Left alone when unset.
+	DownloadSettings models.DownloadSettings
 }
 
 // ApplyRedownload updates an existing library item in place after a
@@ -900,14 +906,20 @@ type ApplyRedownloadParams struct {
 // always means a real file now exists, including the ghost-item-fill-in
 // case (see ClearFile, the inverse operation).
 func (r *LibraryRepo) ApplyRedownload(ctx context.Context, id int64, p ApplyRedownloadParams) error {
+	// All three together or none: a nil audio format must clear an old one.
+	setDS := p.DownloadSettings.IsSet()
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE library
 		SET filename = ?, path = ?, file_size_bytes = ?, original_url = ?, video_id = ?, status = 'completed',
 		    duration = COALESCE(?, duration), resolution = COALESCE(?, resolution),
-		    title = COALESCE(?, title), uploader = COALESCE(?, uploader), description = COALESCE(?, description)
+		    title = COALESCE(?, title), uploader = COALESCE(?, uploader), description = COALESCE(?, description),
+		    download_type = CASE WHEN ? THEN ? ELSE download_type END,
+		    download_quality = CASE WHEN ? THEN ? ELSE download_quality END,
+		    download_audio_format = CASE WHEN ? THEN ? ELSE download_audio_format END
 		WHERE id = ?`,
 		p.Filename, p.Path, p.FileSizeBytes, p.OriginalURL, p.VideoID,
-		p.Duration, p.Resolution, p.Title, p.Uploader, p.Description, id,
+		p.Duration, p.Resolution, p.Title, p.Uploader, p.Description,
+		setDS, p.DownloadSettings.DownloadType, setDS, p.DownloadSettings.Quality, setDS, p.DownloadSettings.AudioFormat, id,
 	)
 	if err != nil {
 		return fmt.Errorf("applying redownload: %w", err)
@@ -921,7 +933,9 @@ func (r *LibraryRepo) ApplyRedownload(ctx context.Context, id int64, p ApplyRedo
 // probed resolution/duration/size and the metadata the download resolved,
 // with status 'completed'. Artist/year/season/sequence only overwrite when
 // the download supplies a value, so a retried download that carries no
-// overrides never blanks what the ghost already holds. keepMetadata leaves
+// overrides never blanks what the ghost already holds. The download-settings
+// snapshot is always replaced by item.DownloadSettings (the completing
+// download's). keepMetadata leaves
 // the row's own title, uploader and description untouched (a ghost the
 // download merely reused, whose text the user may have edited since); false
 // takes them from item. Only matches a row
@@ -940,14 +954,16 @@ func (r *LibraryRepo) CompleteGhostFromDownload(ctx context.Context, id int64, i
 		item.Filename, item.Path, item.CollectionID, item.Folder, item.OriginalURL,
 		item.VideoID, item.Duration, item.Resolution, item.MediaType, item.Thumbnail,
 		item.GenerateNFO, item.FileSizeBytes,
-		item.ArtistID, item.ReleaseYear, item.SequenceNumber, item.SeasonNumber, id)
+		item.ArtistID, item.ReleaseYear, item.SequenceNumber, item.SeasonNumber,
+		item.DownloadSettings.DownloadType, item.DownloadSettings.Quality, item.DownloadSettings.AudioFormat, id)
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE library
 		SET download_id = ?, `+metadataSet+`, filename = ?, path = ?, collection_id = ?, folder = ?, original_url = ?,
 		    video_id = ?, duration = ?, resolution = ?, media_type = ?, thumbnail = ?,
 		    generate_nfo = ?, file_size_bytes = ?, status = 'completed',
 		    artist_id = COALESCE(?, artist_id), release_year = COALESCE(?, release_year),
-		    sequence_number = COALESCE(?, sequence_number), season_number = COALESCE(?, season_number)
+		    sequence_number = COALESCE(?, sequence_number), season_number = COALESCE(?, season_number),
+		    download_type = ?, download_quality = ?, download_audio_format = ?
 		WHERE id = ? AND status = 'ghost'`, args...)
 	if err != nil {
 		return fmt.Errorf("completing ghost library item: %w", err)
@@ -960,6 +976,45 @@ func (r *LibraryRepo) CompleteGhostFromDownload(ctx context.Context, id int64, i
 		return ErrNotFound
 	}
 	return nil
+}
+
+// DownloadSettings returns item id's download-settings snapshot (all nil
+// when it has none). Deliberately a separate query: the snapshot is only
+// needed by Redownload, so Get/List/Query and their DTOs never carry it.
+func (r *LibraryRepo) DownloadSettings(ctx context.Context, id int64) (models.DownloadSettings, error) {
+	var s models.DownloadSettings
+	err := r.db.QueryRowContext(ctx,
+		`SELECT download_type, download_quality, download_audio_format FROM library WHERE id = ?`, id,
+	).Scan(&s.DownloadType, &s.Quality, &s.AudioFormat)
+	if err == sql.ErrNoRows {
+		return s, ErrNotFound
+	}
+	if err != nil {
+		return s, fmt.Errorf("loading download settings: %w", err)
+	}
+	return s, nil
+}
+
+// DownloadSettingsByItem returns every item's snapshot that has one, keyed by
+// library id, in one query — for the backup export, which walks the whole
+// library. Items without a snapshot are absent.
+func (r *LibraryRepo) DownloadSettingsByItem(ctx context.Context) (map[int64]models.DownloadSettings, error) {
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT id, download_type, download_quality, download_audio_format FROM library WHERE download_type IS NOT NULL`)
+	if err != nil {
+		return nil, fmt.Errorf("listing download settings: %w", err)
+	}
+	defer rows.Close()
+	out := map[int64]models.DownloadSettings{}
+	for rows.Next() {
+		var id int64
+		var s models.DownloadSettings
+		if err := rows.Scan(&id, &s.DownloadType, &s.Quality, &s.AudioFormat); err != nil {
+			return nil, fmt.Errorf("scanning download settings: %w", err)
+		}
+		out[id] = s
+	}
+	return out, rows.Err()
 }
 
 // ClearFile detaches an item's media file — used both by the "delete file

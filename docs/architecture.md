@@ -2494,6 +2494,33 @@ Where an audit found otherwise, the fix is one of these (extend the list when ad
   may carry credentials, so it is never logged and its parse error omits it. The untrusted direct path
   (`Policy.BlockPrivate`, connect-time address guard) keeps its own dedicated transport, untouched.
 
+## Library items keep their download settings
+
+`library.download_type`, `download_quality` and `download_audio_format` (migration 000057, nullable TEXT)
+are a snapshot of the download an item came from. They exist because `library.download_id` is
+`ON DELETE SET NULL`: deleting a download, "Clear download log" or the retention sweep used to lose the
+type/quality/audio format that Redownload and the backup export read from the `downloads` row. The names
+mirror the `downloads` columns; the `download_` prefix keeps them apart from `media_type` (what the item
+*is*) and `resolution` (what the file *has*): these are what was *requested*. Migration 000057 backfilled
+them in one `UPDATE` from rows that still existed; items whose row was already gone stay NULL.
+
+- **Written** (`models.DownloadSettingsFrom(d)`) wherever an item is tied to a download: the ghost
+  `ensureGhost` creates and the item `buildLibraryItem` creates (`LibraryRepo.Create`), a ghost filled by
+  `CompleteGhostFromDownload` (always replaced by the completing download's), and a redownload
+  (`ApplyRedownload`, all three replaced by the new download's; `download_id` itself is not repointed).
+  Imports, hand-made ghosts and restore-as-ghost leave them NULL; a restored ghost gets them when its
+  queued download fills it.
+- **Read** only by `enqueueRedownload` (`LibraryRepo.DownloadSettings`, one row) and `BuildLibraryBundle`
+  (`DownloadSettingsByItem`, one query over the items that have one). Both use the same precedence:
+  the snapshot, then the linked `downloads` row, then (redownload) inference from the media type and
+  extension, or (export) omitted.
+- **Not in the list paths**: `librarySelectColumns`, `scanLibraryItem`, Get/List/Query and the DTOs are
+  unchanged (see "Keeping list endpoints cheap"); `LibraryItem.DownloadSettings` is write-only and is
+  never filled by a read. The values are internal and not part of any API response.
+
+`downloaded_at` is a different thing: the row's creation time (database default, never updated), which
+the UI labels **Added**; the column, the `downloadedAt` field and the sort/layout key keep the old name.
+
 ## Served files
 
 `/media-files` (from `MEDIA_ROOT`) and `/local-images` (from `IMAGES_ROOT`) serve whatever is on disk, and
