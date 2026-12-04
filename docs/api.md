@@ -611,7 +611,10 @@ when privacy is off. The rule is the same in every endpoint that returns a libra
 compare list, refresh-metadata, trim accept, thumbnail set/redownload/quick-grab/gallery apply/frame-match
 accept, file import, ghost creation). `tags` is never `null` — `[]` if none. `mediaType` is `"video"`, `"audio"`, or
 `null` (unset ghost items only — see Ghost items below). `status` is `"completed"` for a real
-downloaded/imported item or `"ghost"` for a placeholder with no file.
+downloaded/imported item or `"ghost"` for a placeholder with no file. `downloadedAt` is when the library row
+was created (the database default, never updated: a download, an import, a restore or a ghost; filling a
+ghost or a redownload keeps it), whatever the name says; the UI labels it **Added**. The name stays for
+compatibility (saved sorts and table layouts use `downloadedAt` as the key).
 
 `nfoExists` says whether the item's `.nfo` sidecar is on disk. **Single-item** responses (`GET /api/library/:id`
 and every endpoint that returns the one item it just changed) always check the disk. **List** responses
@@ -785,8 +788,10 @@ the active-download `409` above.
 
 ### `POST /api/library/:id/redownload` — no body
 
-Re-queues a download from `originalUrl`, reusing the exact original type/quality/filename/
-audioFormat if the originating download row still exists, else falling back to app defaults.
+Re-queues a download from `originalUrl` into the item's own file name. Type/quality/audioFormat, in
+order: the item's stored download settings (written when a download created, filled or redownloaded it;
+they survive the download row being deleted), the originating download row if it still exists, else
+inferred from the item's media type (an audio item keeps its file's format) before the app default.
 `400` no source URL. `409` the item already has a queued/running download (the check and the enqueue are atomic per item, so of
 two simultaneous requests exactly one gets `201` and the other `409`; the same holds for `from-url`, bulk
 redownload, which counts it under `skippedDownloading`, and a history retry that reuses a ghost). Response `201 {"id": <newDownloadId>}`.
@@ -812,8 +817,9 @@ redownload, which counts it under `skippedDownloading`, and a history retry that
   `url` required. `overwriteFields` is a subset of `title`/`uploader`/`description`/`thumbnail`/
   `resolution`/`duration` — `400` on anything outside that set. `originalUrl` (and its video ID)
   always switch to the new URL regardless of `overwriteFields`; only the *content* of the listed
-  fields is overwritten. Reuses the original download row's type/quality/audioFormat if it still
-  exists. Response `201 {"id": <newDownloadId>}`.
+  fields is overwritten. The type/quality/audioFormat come from the item's own stored download
+  settings (internal, not in any response; see `docs/architecture.md`), else the original download row
+  if it still exists, else the item's media type / file extension. Response `201 {"id": <newDownloadId>}`.
 
 ### `POST /api/library/:id/progress`
 
@@ -1629,7 +1635,9 @@ row. The library bundle:
 Collections/artists/tags are referenced by path/name, never numeric ID, so a bundle is portable
 across installs. **Only library items with a saved `originalUrl` are included — no media bytes are
 ever shipped**; re-import re-queues downloads from those URLs. `downloadType`/`quality`/
-`audioFormat` are omitted if the originating download row is already gone at export time.
+`audioFormat` come from the item's stored download settings (kept when its download row is deleted),
+else the originating download row; they are omitted when neither has them (an imported item, or one whose
+download row was deleted before migration 000057).
 
 `artists` entries carry `name`, `isPrivate` (omitted when false) and `birthday` (omitted when
 unset; date-only `YYYY-MM-DD`) — nothing else: artist images (display picture, gallery) are never

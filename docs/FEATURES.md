@@ -383,11 +383,13 @@ not per-browser):
   pagination off it is count-only ("N items", no page buttons).
 
 **Toolbar**: full-text search (title/uploader/artist/description, backed by SQLite FTS5), a sort
-key (date downloaded, title, filename, year, duration, sequence #, season & episode) + ascending/descending toggle, a collection filter
-(Grid view only), and a year filter. The sort is a **working choice**, not a remembered setting: it applies instantly, is shared by the
+key (date added, title, filename, year, duration, sequence #, season & episode) + ascending/descending toggle, a collection filter
+(Grid view only), and a year filter. **Date added** is when the item's library entry was created
+(downloaded, imported, restored or added as a ghost; filling a ghost or redownloading doesn't change it); the card's
+details row, the item page ("Added <date>"), the Edit dialog and the list's **Added** column show the same date. The sort is a **working choice**, not a remembered setting: it applies instantly, is shared by the
 grid, the folders, the list (its header clicks change the same sort) and the "More from this collection" strip on the item page, survives
 opening an item and coming back, and goes back to the **baseline** on a reload. The baseline is the sort in your saved `library` table
-layout, else date downloaded descending. **Save as default** in the Filters & Sort dialog (enabled when the chosen sort differs from the
+layout, else date added descending. **Save as default** in the Filters & Sort dialog (enabled when the chosen sort differs from the
 baseline) applies the dialog and stores just the sort; other saved parts of the layout are kept, and saving the built-in default clears it.
 The Browse item page uses the saved sort (or the default) and cannot change it.
 
@@ -402,13 +404,13 @@ The list is the shared table (see [Table layouts](#table-layouts) below) with th
   the query. On a narrow window the right-hand controls (Filters & Sort, the search and the button group) wrap onto their own
   line(s) and stay right-aligned. The grid and the Folders view use a separate Library toolbar (the same controls) in a fixed
   row under the title.
-- **Columns**: Thumb, Title, Season/Episode, Year, Duration, Downloaded, Artist, Collection, Size and Tags (there is no "⋮" column). Year,
-  Duration, Downloaded and Size are hidden until you show them. The **Columns** menu and the **Layout** button (Save / Restore /
+- **Columns**: Thumb, Title, Season/Episode, Year, Duration, Added, Artist, Collection, Size and Tags (there is no "⋮" column). Year,
+  Duration, Added and Size are hidden until you show them. The **Columns** menu and the **Layout** button (Save / Restore /
   Clear) are in the toolbar's button group (see above); the Library toolbar has no Columns menu any more. **Hidden columns, column widths and the sort are saved with the `library` layout** (hidden columns used to last only
   until a reload). A layout saved only for its sort (**Save as default**) still hides those four columns; a saved layout that lists
   hidden columns (even none) wins. Drag a header's right edge to resize a column; Title takes the spare width.
-- **Sorting** happens on the server: click Title, Season/Episode, Year, Duration or Downloaded to sort ascending, again for
-  descending, a third time to go back to the default order (date downloaded, newest first). The header and the Filters & Sort dialog
+- **Sorting** happens on the server: click Title, Season/Episode, Year, Duration or Added to sort ascending, again for
+  descending, a third time to go back to the default order (date added, newest first). The header and the Filters & Sort dialog
   show and change the same sort, which the grid and the Folders view use too. A sort the dialog offers that has no column
   (Filename, Sequence #) is kept in the layout and can be saved, but no header shows an arrow for it.
 - **Selection** works like the other tables: a click selects only that row, **ctrl / cmd** click adds or removes a row,
@@ -500,9 +502,12 @@ same endpoint with a list of one.
 - **Refresh Metadata** — re-fetches title/uploader/duration/resolution/description from the
   original source URL, overwriting any manual edits (with a confirmation, since it's destructive
   to those edits). Never touches the file or thumbnail.
-- **Redownload** — re-queues a fresh download using the item's original URL and its original
-  type/quality/format if that download record still exists. Once the record is gone ("Clear download
-  log", the retention sweep), the item's own type decides instead — an audio item is refetched as audio
+- **Redownload** — re-queues a fresh download using the item's original URL and the type/quality/audio
+  format it was downloaded with. The item keeps those settings itself (from the download that created or
+  filled it, or its last redownload), so they survive deleting the download, "Clear download log" and the
+  retention sweep. An item that has none (imported, a ghost created by hand, or one whose download record
+  was already deleted before the item could keep them) uses its download record if it still exists, and
+  otherwise the item's own type decides — an audio item is refetched as audio
   in the format of its file (`.m4a` stays m4a, `.flac` flac; never silently mp3), an image item as an
   image, a video item as video — and only an item whose type can't be told falls back to the app's
   default download type. The new file replaces the old one in the folder it already sits in (so it
@@ -1264,7 +1269,9 @@ or just as a safety net.
   renaming. A **Preview** step shows what's new versus already-in-library before you commit. Choose
   **"Import and download"** to queue a fresh download for every item with a saved URL (items
   without one are always created as [ghosts](#ghost-items)), or **"Import as ghost items"** to
-  recreate everything as a placeholder instead of downloading anything. Tags on redownloaded items
+  recreate everything as a placeholder instead of downloading anything. Each item's type/quality/audio
+  format in the export are the ones it was downloaded with (kept on the item, so clearing the download
+  history doesn't lose them; see Redownload). Tags on redownloaded items
   aren't automatically reapplied — retag them once the redownload finishes.
 - **Full Backup** card — imports a combined settings + library file in one action (get one by
   selecting a backup in Backup History and using Download, on this install or another). Same Preview and
