@@ -840,6 +840,14 @@ does not protect a query from it, so where a query sits in the key tree decides 
   (the eligible-items dialog, mounted with the query disabled until it opens, where only `staleTime`
   is checked) has `staleTime: 0`. Pure socket channels with no server copy (`["download-progress"]`,
   the AI Enhancement page's active-item entry) are left as they are.
+  Where a forced refetch on mount is too expensive (the Library lists are 8 to 16 MB for a big
+  library), a patch is written with `patchCachedQueriesQuietly` (`lib/quietCachePatch.ts`) instead:
+  per matched query it skips one without data, writes with `{ updatedAt: <old dataUpdatedAt> }` so the
+  entry keeps its age, and re-marks an entry that was invalidated (`invalidateQueries({ exact: true,
+  refetchType: "none" })`, which never fetches). A fetch in flight is not cancelled. Today the
+  playback-position autosave (`useUpdateLibraryProgress`, the item entry and every
+  `["library", "query", …]` list) uses it, so a `library_changed` that arrives while a video plays
+  still makes the Library refetch when the user goes back to it.
 - **A socket is not trusted across a long absence.** The browser cannot see the server's ping frames
   and the client sends nothing, so a socket that dies without a close event (laptop sleep, a locked
   phone, a flaky Tailscale/mobile link, a NAT dropping an idle connection) still looks open, its events
