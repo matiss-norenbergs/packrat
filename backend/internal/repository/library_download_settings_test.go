@@ -68,6 +68,18 @@ func TestLibraryRepo_DownloadSettingsWrites(t *testing.T) {
 	if got := dsString(dsOf(t, repo, ghostID)); got != "video/480/<nil>" {
 		t.Fatalf("filled ghost = %s", got)
 	}
+	// A ghost that already holds settings (left by a failed run) takes the
+	// completing download's, all three: a retry with other settings wins.
+	retryGhost, err := repo.Create(ctx, &models.LibraryItem{Title: "r", Status: "ghost", DownloadSettings: audio})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.CompleteGhostFromDownload(ctx, retryGhost, &models.LibraryItem{Title: "r", Filename: "r.mp4", Path: "r.mp4", DownloadSettings: video}, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := dsString(dsOf(t, repo, retryGhost)); got != "video/480/<nil>" {
+		t.Fatalf("ghost refilled by another download = %s", got)
+	}
 
 	// ApplyRedownload replaces all three (a nil audio format clears the old
 	// one) and leaves them alone when the params carry none.
@@ -89,7 +101,7 @@ func TestLibraryRepo_DownloadSettingsWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(all) != 2 || dsString(all[withID]) != "video/480/<nil>" || dsString(all[ghostID]) != "video/480/<nil>" {
+	if len(all) != 3 || dsString(all[withID]) != "video/480/<nil>" || dsString(all[ghostID]) != "video/480/<nil>" {
 		t.Fatalf("by item = %v", all)
 	}
 	if _, ok := all[plainID]; ok {
