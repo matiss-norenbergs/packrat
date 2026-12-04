@@ -167,6 +167,9 @@ describe("FavoriteThumbnailsStrip", () => {
     expect(viewerSrc()).toBe(imageUrl("g/5.jpg"))
     await user.keyboard("{ArrowRight}")
     expect(counter()).toBe("4 / 4")
+    // It does not wrap (only the thumbnail gallery's viewer loops): no Next on the last image.
+    expect(within(viewer()).queryByRole("button", { name: "Next image" })).toBeNull()
+    expect(within(viewer()).getByRole("button", { name: "Previous image" })).toBeInTheDocument()
     await user.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}")
     expect(viewerSrc()).toBe(imageUrl("g/4.jpg"))
 
