@@ -37,6 +37,7 @@ function Harness({
   onOpenChange,
   actions,
   onInteractOutside,
+  loop,
 }: {
   images?: ViewerImage[]
   initialIndex?: number
@@ -44,6 +45,7 @@ function Harness({
   onOpenChange?: (open: boolean) => void
   actions?: (current: ViewerImage, index: number) => ReactNode
   onInteractOutside?: ComponentProps<typeof ImageViewer>["onInteractOutside"]
+  loop?: boolean
 }) {
   const [open, setOpen] = useState(startOpen)
   return (
@@ -62,6 +64,7 @@ function Harness({
         label="Test images"
         actions={actions}
         onInteractOutside={onInteractOutside}
+        loop={loop}
       />
     </TooltipProvider>
   )
@@ -288,6 +291,92 @@ describe("ImageViewer", () => {
     render(<Harness startOpen initialIndex={1} />)
     const srcs = set.mock.calls.map(([v]) => v)
     expect(srcs).toEqual(expect.arrayContaining(["/img/a.webp", "/img/c.webp"]))
+    set.mockRestore()
+  })
+})
+
+describe("ImageViewer with loop", () => {
+  const prevButton = () => screen.queryByRole("button", { name: "Previous image" })
+  const nextButton = () => screen.queryByRole("button", { name: "Next image" })
+
+  it("keeps both arrows at the ends and wraps with them, symmetrically", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen loop initialIndex={2} />)
+    expect(counter()).toBe("3 / 3")
+    expect(prevButton()).toBeInTheDocument()
+    await user.click(nextButton()!)
+    expect(counter()).toBe("1 / 3")
+    expect(viewerImg()).toHaveAttribute("src", "/img/a.webp")
+    expect(prevButton()).toBeInTheDocument()
+    expect(nextButton()).toBeInTheDocument()
+    await user.click(prevButton()!)
+    expect(counter()).toBe("3 / 3")
+    expect(viewerImg()).toHaveAttribute("src", "/img/c.webp")
+    // In the middle it is an ordinary step.
+    await user.click(prevButton()!)
+    expect(counter()).toBe("2 / 3")
+  })
+
+  it("wraps with the arrow keys, also when focus has fallen back to <body>", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen loop />)
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("3 / 3")
+    await user.keyboard("{ArrowRight}")
+    expect(counter()).toBe("1 / 3")
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(document.body).toHaveFocus()
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("3 / 3")
+    await user.keyboard("{ArrowRight}")
+    expect(counter()).toBe("1 / 3")
+  })
+
+  it("wraps with a swipe", () => {
+    render(<Harness startOpen loop />)
+    swipe(120, 0) // a swipe to the right on the first image: previous, which wraps to the last
+    expect(counter()).toBe("3 / 3")
+    swipe(-120, 0)
+    expect(counter()).toBe("1 / 3")
+  })
+
+  it("wraps both ways with two images", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen loop images={IMAGES.slice(0, 2)} />)
+    await user.click(prevButton()!)
+    expect(counter()).toBe("2 / 2")
+    await user.click(nextButton()!)
+    expect(counter()).toBe("1 / 2")
+    await user.click(nextButton()!)
+    await user.click(nextButton()!)
+    expect(counter()).toBe("1 / 2")
+  })
+
+  it("shows no arrows or counter with a single image", () => {
+    render(<Harness startOpen loop images={[IMAGES[0]!]} />)
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument()
+    expect(prevButton()).toBeNull()
+    expect(nextButton()).toBeNull()
+    expect(counter()).toBeNull()
+    swipe(-120, 0)
+    expect(viewerImg()).toHaveAttribute("src", "/img/a.webp")
+  })
+
+  it("still clamps (does not wrap) when the list shrinks under the last image", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Harness startOpen loop />)
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("3 / 3")
+    rerender(<Harness startOpen loop images={IMAGES.slice(0, 2)} />)
+    expect(counter()).toBe("2 / 2")
+    expect(viewerImg()).toHaveAttribute("src", "/img/b.webp")
+  })
+
+  it("preloads the wrapped neighbours", () => {
+    const set = vi.spyOn(HTMLImageElement.prototype, "src", "set")
+    render(<Harness startOpen loop initialIndex={0} />)
+    const srcs = set.mock.calls.map(([v]) => v)
+    expect(srcs).toEqual(expect.arrayContaining(["/img/b.webp", "/img/c.webp"]))
     set.mockRestore()
   })
 })

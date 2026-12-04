@@ -105,6 +105,8 @@ export function ThumbnailGalleryViewerDialog({
       onOpenChange={onOpenChange}
       // Generic on purpose: the item's title can be private (a blurred item), and a label never carries an unmasked name.
       label="Thumbnail gallery"
+      // Browsing a gallery goes round: Next on the last image shows the first again (only this viewer wraps).
+      loop
       // Remove opens the parent's confirm AlertDialog, portaled outside the viewer: a tap in it must not close the viewer.
       onInteractOutside={(e) => e.preventDefault()}
       actions={(_, index) => {
