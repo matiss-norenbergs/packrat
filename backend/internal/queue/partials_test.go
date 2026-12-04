@@ -11,9 +11,10 @@ import (
 	"packrat/backend/internal/models"
 )
 
-// The "partial" marker of fakeYtDlp makes it report
-// "[download] Destination: <dir>/Clip.f137.mp4", write Clip.f137.mp4.part and
-// .ytdl and then hang (or exit 1 with "fail"; "nodest" skips the report).
+// The "partial" marker of fakeYtDlp makes it report <dir>/Clip.f137.mp4 on a
+// progress line (the only report the real yt-dlp gives under --print), write
+// Clip.f137.mp4.part and .ytdl and then hang (or exit 1 with "fail"; "nodest"
+// skips the report, "destline" adds a "[download] Destination:" line).
 
 // partialRun starts such a download plus two unrelated files in its
 // destination directory, and returns that directory and a channel closed when

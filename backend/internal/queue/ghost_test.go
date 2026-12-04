@@ -32,6 +32,14 @@ import (
 // file's content ("data:<id>", plain "data" without one). Like the real yt-dlp, a download whose target
 // already exists is skipped (unless --force-overwrites): it prints "has already
 // been downloaded" and the path, and writes nothing.
+//
+// "partial" makes a download report its destination on a progress line (like
+// the real yt-dlp under --print, which implies --quiet, so there is no
+// "[download] Destination:" line unless "destline" is set), write <dest>.part
+// and .ytdl and then hang (or exit 1 with "fail"; "nodest" reports nothing).
+// <dest> is <dir of -o>/Clip.f137.mp4, or with "scratch" the -o template
+// itself with .mp4 (a redownload's scratch name), which also leaves a
+// .part-Frag1 and an original-format .webp thumbnail.
 const fakeYtDlp = `#!/bin/sh
 dir=$(dirname "$0")
 echo "$@" >> "$dir/calls.log"
@@ -52,8 +60,14 @@ if [ -n "$meta" ]; then
 fi
 if [ -f "$dir/partial" ]; then
   d=$(dirname "$(echo "$out" | tr '\\' '/')")
-  [ -f "$dir/nodest" ] || echo "[download] Destination: $d/Clip.f137.mp4"
-  echo x > "$d/Clip.f137.mp4.part"; echo x > "$d/Clip.f137.mp4.ytdl"
+  dest="$d/Clip.f137.mp4"
+  [ -f "$dir/scratch" ] && dest=$(echo "$out" | tr '\\' '/' | sed -e 's/[.]%(ext)s$/.mp4/')
+  if [ ! -f "$dir/nodest" ]; then
+    echo "PACKRAT-PROGRESS:downloading|$dest|1|10|NA|1|1|10.0%"
+    [ -f "$dir/destline" ] && echo "[download] Destination: $dest"
+  fi
+  echo x > "$dest.part"; echo x > "$dest.ytdl"
+  if [ -f "$dir/scratch" ]; then echo x > "$dest.part-Frag1"; echo x > "${dest%.mp4}.webp"; fi
   if [ -f "$dir/fail" ]; then echo "boom" >&2; exit 1; fi
   exec sleep 30
 fi

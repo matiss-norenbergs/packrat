@@ -17,6 +17,12 @@ var recognizedExtensions = map[string]bool{
 	".mp3": true, ".m4a": true, ".flac": true, ".wav": true, ".aac": true, ".ogg": true, ".opus": true,
 }
 
+// IsMediaExtension reports whether ext (with its dot, any case) is one of the
+// media file types the scanner imports.
+func IsMediaExtension(ext string) bool {
+	return recognizedExtensions[strings.ToLower(ext)]
+}
+
 // ScannedFile describes a media file found under a media root that isn't
 // yet tracked in the library table.
 type ScannedFile struct {

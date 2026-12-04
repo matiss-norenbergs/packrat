@@ -248,6 +248,12 @@ func run() error {
 		recordRecovery(ctx, events, len(interrupted), 0)
 	}
 
+	// No download runs yet, so every redownload scratch file left in the
+	// shared scratch directory (a stop mid-redownload keeps it) is an orphan:
+	// no later run resumes it under its random name. Must run before
+	// mgr.Start; best-effort, it never fails startup.
+	queue.SweepOrphanedRedownloadScratch(cfg.MediaRoot)
+
 	// Same for frame-match rows: one still "running" belonged to the previous process. It becomes an
 	// error row (not "queued" again — a file that crashes the process would crash-loop the server),
 	// which must happen before the queue runner starts. No clients are connected yet, so nothing to broadcast.

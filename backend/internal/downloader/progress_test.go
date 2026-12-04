@@ -1,6 +1,10 @@
 package downloader
 
-import "testing"
+import (
+	"path/filepath"
+	"strconv"
+	"testing"
+)
 
 func TestParseProgressLine(t *testing.T) {
 	cases := []struct {
@@ -96,5 +100,25 @@ func TestParseDestinationLine(t *testing.T) {
 		if got != tc.want || ok != tc.ok {
 			t.Errorf("ParseDestinationLine(%q) = %q, %v; want %q, %v", tc.line, got, ok, tc.want, tc.ok)
 		}
+	}
+}
+
+func TestAddDestination(t *testing.T) {
+	abs, err := filepath.Abs("Clip.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range []string{abs, "NA", "", "relative/Clip.mp4", abs} {
+		got = addDestination(got, p)
+	}
+	if len(got) != 1 || got[0] != abs {
+		t.Fatalf("got %v, want only %s", got, abs)
+	}
+	for i := 0; i < maxDestinations+5; i++ {
+		got = addDestination(got, filepath.Join(filepath.Dir(abs), strconv.Itoa(i)+".mp4"))
+	}
+	if len(got) != maxDestinations {
+		t.Fatalf("len = %d, want the cap %d", len(got), maxDestinations)
 	}
 }

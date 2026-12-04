@@ -397,9 +397,10 @@ func (s *YtDlpService) ExtractFrame(ctx context.Context, mediaPath string, atSec
 type RunResult struct {
 	ExitCode  int
 	FinalPath string // captured from the PACKRAT-FILEPATH print line; empty if never seen
-	// Destinations lists the files yt-dlp reported writing via
-	// "[download] Destination:" lines (deduplicated, in order, capped), so a
-	// user-cancelled run can clean up its .part/.ytdl leftovers.
+	// Destinations lists the files yt-dlp reported writing, from the
+	// progress lines' filename (and "[download] Destination:" lines, which
+	// --print's implied --quiet normally suppresses), deduplicated, in order
+	// and capped, so a user-cancelled run can clean up its .part/.ytdl leftovers.
 	Destinations []string
 	StdoutTail   string // last portion of stdout, capped
 	StderrTail   string // last portion of stderr, capped
@@ -407,6 +408,16 @@ type RunResult struct {
 }
 
 const maxDestinations = 32 // caps RunResult.Destinations
+
+// addDestination appends path to dests unless it is not an absolute path
+// (yt-dlp prints "NA" for a missing template field), already listed, or the
+// cap is reached.
+func addDestination(dests []string, path string) []string {
+	if path == "" || !filepath.IsAbs(path) || len(dests) >= maxDestinations || slices.Contains(dests, path) {
+		return dests
+	}
+	return append(dests, path)
+}
 
 const logTailCap = 8000 // characters; caps stored stdout/stderr per the Logging Hygiene requirement
 
@@ -444,6 +455,11 @@ func (s *YtDlpService) Run(ctx context.Context, job DownloadJob, onProgress func
 			line := scanner.Text()
 			stdoutTail.Append(line)
 			if ev, ok := ParseProgressLine(line); ok {
+				// The progress line names the file being written. It is the
+				// only place a run reports its destination: Packrat passes
+				// --print, which implies --quiet, so yt-dlp never prints its
+				// "[download] Destination:" line.
+				destinations = addDestination(destinations, ev.Filename)
 				if onProgress != nil {
 					onProgress(ev)
 				}
@@ -452,8 +468,8 @@ func (s *YtDlpService) Run(ctx context.Context, job DownloadJob, onProgress func
 			if path, ok := ParseFilepathLine(line); ok {
 				finalPath = path
 			}
-			if path, ok := ParseDestinationLine(line); ok && len(destinations) < maxDestinations && !slices.Contains(destinations, path) {
-				destinations = append(destinations, path)
+			if path, ok := ParseDestinationLine(line); ok {
+				destinations = addDestination(destinations, path)
 			}
 		}
 	}()
