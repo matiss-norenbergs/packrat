@@ -90,11 +90,16 @@ export function useThumbnailEnhancementStatus(enabled: boolean) {
 // useThumbnailEnhancementEligible backs the "Preview eligible items" dialog
 // — only fetched while the dialog is open (enabled), since it's a
 // point-in-time snapshot nobody needs cached in the background.
+// staleTime 0: the socket's enhance_progress handler patches this list with setQueryData while the
+// dialog is closed, which refreshes the cache's age and clears an invalidation, so the cached copy
+// can't be trusted as fresh when the dialog opens. (refetchOnMount would not help here: the dialog
+// stays mounted with the query disabled, and the disabled -> enabled switch only checks staleTime.)
 export function useThumbnailEnhancementEligible(enabled: boolean) {
   return useQuery({
     queryKey: thumbnailEnhancementEligibleQueryKey,
     queryFn: listThumbnailEnhancementEligible,
     enabled,
+    staleTime: 0,
   })
 }
 
