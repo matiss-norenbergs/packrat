@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"os"
 	"path/filepath"
@@ -158,37 +159,54 @@ func TestDownloadSettingsMigration_BackfillUpDownUp(t *testing.T) {
 	check("up again")
 }
 
-// A failure partway through leaves version 56 clean with no new columns: the
-// marker makes the ALTERs and the backfill one transaction.
-func TestDownloadSettingsMigration_IsAtomic(t *testing.T) {
+// The migration must not depend on the rest of the database being FK-clean:
+// an earlier version used the rebuild marker, whose whole-database
+// foreign_key_check refused it (and the server's start) on a database with
+// orphaned library_tags rows that had nothing to do with this change.
+func TestDownloadSettingsMigration_AppliesDespiteUnrelatedFKViolations(t *testing.T) {
 	conn := openTest(t)
-	dir, _ := stagedDirAt(t, downloadSettingsVersion)
+	dir, add := stagedDirAt(t, downloadSettingsVersion)
 	if err := Migrate(conn, dir); err != nil {
 		t.Fatal(err)
 	}
-	src := realMigrationsDir(t)
 	for _, suffix := range []string{"up", "down"} {
-		name := "000057_library_download_settings." + suffix + ".sql"
-		b, err := os.ReadFile(filepath.Join(src, name))
+		b, err := os.ReadFile(filepath.Join(realMigrationsDir(t), "000057_library_download_settings."+suffix+".sql"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.HasPrefix(strings.TrimSpace(string(b)), RebuildMarker) {
-			t.Errorf("%s must start with the rebuild marker", name)
+		if strings.HasPrefix(strings.TrimSpace(string(b)), RebuildMarker) {
+			t.Errorf("%s file must not use the rebuild marker", suffix)
 		}
-		if suffix == "up" {
-			b = append(b, []byte("\nSELECT * FROM does_not_exist;\n")...)
+	}
+	audio, _, _, _ := seedForDownloadSettings(t, conn)
+	// One pinned connection: the pragma is per connection.
+	ctx := context.Background()
+	c, err := conn.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		"PRAGMA foreign_keys = OFF",
+		"INSERT INTO library_tags (library_id, tag_id) VALUES (999999, 999999)",
+		"PRAGMA foreign_keys = ON",
+	} {
+		if _, err := c.ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
 		}
-		writeFile(t, dir, name, string(b))
 	}
-	if err := Migrate(conn, dir); err == nil {
-		t.Fatal("expected failure")
+	c.Close()
+	if n := count(t, conn, "SELECT COUNT(*) FROM pragma_foreign_key_check"); n == 0 {
+		t.Fatal("precondition: the seed must leave a foreign key violation")
 	}
-	if v, d := versionRow(t, conn); v != downloadSettingsVersion-1 || d {
-		t.Errorf("version %d dirty %v, want %d clean", v, d, downloadSettingsVersion-1)
+
+	add()
+	if err := Migrate(conn, dir); err != nil {
+		t.Fatalf("migration refused on a database with unrelated FK violations: %v", err)
 	}
-	if libraryColumns(t, conn)["download_type"] {
-		t.Error("columns added despite the failed migration")
+	if v, d := versionRow(t, conn); v != downloadSettingsVersion || d {
+		t.Fatalf("version %d dirty %v", v, d)
 	}
-	assertHealthy(t, conn)
+	if got := downloadSettingsRow(t, conn, audio); got != "audio/720/flac" {
+		t.Fatalf("backfill = %s", got)
+	}
 }

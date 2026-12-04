@@ -1,4 +1,3 @@
--- packrat:rebuild
 -- The download settings an item was fetched with (type, quality, audio
 -- format), kept on the item itself so Redownload and the backup export still
 -- have them after the download row is deleted (Clear download log, the
@@ -12,9 +11,11 @@
 -- file's own extension. All three are NULL when unknown (imports, ghosts
 -- created by hand, items whose download row was already gone).
 --
--- The marker is used for atomicity, not for a table rebuild: the three ALTERs
--- and the backfill commit together, so a failure leaves version 56 clean and
--- the next boot simply retries.
+-- Deliberately NOT marked `-- packrat:rebuild` (like the other ADD COLUMN
+-- migrations, 000045/49/52): the marker's whole-database foreign_key_check
+-- would refuse this migration, and so the server's start, on any database
+-- that already holds an unrelated FK violation (seen on a dev database with
+-- orphaned library_tags rows). Nothing here can create one.
 ALTER TABLE library ADD COLUMN download_type TEXT;
 ALTER TABLE library ADD COLUMN download_quality TEXT;
 ALTER TABLE library ADD COLUMN download_audio_format TEXT;
