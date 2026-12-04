@@ -828,6 +828,18 @@ does not protect a query from it, so where a query sits in the key tree decides 
   (`["download-progress"]`, written by the `progress` event, cleared on `completed`/`failed`/
   reconnect) instead of `GET /api/downloads`, which returns every download ever made and is
   deliberately unbounded. A card shows its strip after the first progress event (about a second).
+- **Live cache patches are not server truth.** The socket writes some lists directly with
+  `setQueryData` (`progress` into `["downloads"]`, `enhance_progress` into the eligible-items list).
+  In TanStack Query v5 every such write counts as a successful fetch: it resets the cache's age
+  (`dataUpdatedAt`) and clears `isInvalidated`, even when the updater changes no row, and a patch only
+  maps existing rows, never adds one. So a page whose cached list is patched while it is closed cannot
+  trust "fresh" when it comes back: a Library redownload's or a `queue_update`'s invalidation was
+  wiped by the next tick, and the new row stayed missing until the next queue event. Views whose
+  cache the socket patches therefore always ask the server when they show up:
+  `useDownloads` (Downloads page) has `refetchOnMount: "always"`; `useThumbnailEnhancementEligible`
+  (the eligible-items dialog, mounted with the query disabled until it opens, where only `staleTime`
+  is checked) has `staleTime: 0`. Pure socket channels with no server copy (`["download-progress"]`,
+  the AI Enhancement page's active-item entry) are left as they are.
 - **A socket is not trusted across a long absence.** The browser cannot see the server's ping frames
   and the client sends nothing, so a socket that dies without a close event (laptop sleep, a locked
   phone, a flaky Tailscale/mobile link, a NAT dropping an idle connection) still looks open, its events

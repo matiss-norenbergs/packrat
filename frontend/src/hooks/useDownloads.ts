@@ -32,6 +32,11 @@ export function useDownloads() {
     queryKey: downloadsQueryKey,
     queryFn: ({ signal }) => fetchDownloads(signal),
     refetchInterval: pollWhileSocketDown(DOWNLOADS_REFETCH_MS, socketOpen),
+    // The socket's `progress` handler patches this list with setQueryData while the page is closed. A
+    // setQueryData write refreshes the cache's age and clears any invalidation (a Library redownload's,
+    // a queue_update's), so "fresh" on mount can't be trusted: a new download would be missing until the
+    // next queue event. Always refetch when the page mounts.
+    refetchOnMount: "always",
   })
 }
 
