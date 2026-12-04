@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -28,9 +29,18 @@ func realMigrationsDir(t *testing.T) string {
 }
 
 // stagedDir copies the real migrations into a fresh dir, leaving out the
-// library_au migration, so a database can be brought to the previous version
-// first. The returned add function then copies the two files in.
+// library_au migration (and everything after it), so a database can be
+// brought to the previous version first. The returned add function then
+// copies the two files in.
 func stagedDir(t *testing.T) (dir string, add func()) {
+	t.Helper()
+	return stagedDirAt(t, 56)
+}
+
+// stagedDirAt is stagedDir for any migration version: the dir holds every
+// migration before version, and add copies in version's up/down pair. Later
+// migrations are left out, so a down step from version lands on version-1.
+func stagedDirAt(t *testing.T, version int) (dir string, add func()) {
 	t.Helper()
 	src := realMigrationsDir(t)
 	dir = t.TempDir()
@@ -43,7 +53,14 @@ func stagedDir(t *testing.T) (dir string, add func()) {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".sql") {
 			continue
 		}
-		if e.Name() == libraryAuUpFile || e.Name() == libraryAuDownFile {
+		v, err := strconv.Atoi(strings.SplitN(e.Name(), "_", 2)[0])
+		if err != nil {
+			t.Fatalf("migration %s: %v", e.Name(), err)
+		}
+		if v > version {
+			continue
+		}
+		if v == version {
 			held = append(held, e.Name())
 			continue
 		}
@@ -54,7 +71,7 @@ func stagedDir(t *testing.T) (dir string, add func()) {
 		writeFile(t, dir, e.Name(), string(b))
 	}
 	if len(held) != 2 {
-		t.Fatalf("library_au migration files not found in %s", src)
+		t.Fatalf("migration %06d up/down files not found in %s", version, src)
 	}
 	return dir, func() {
 		for _, n := range held {
