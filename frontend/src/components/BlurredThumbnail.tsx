@@ -1,4 +1,4 @@
-import type { FocusEvent } from "react"
+import type { FocusEvent, KeyboardEvent } from "react"
 import { useSettings } from "@/hooks/useSettings"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { revealToggleProps } from "@/lib/revealToggle"
@@ -27,6 +27,10 @@ interface BlurredThumbnailProps {
   // Grayscale until hovered (e.g. a ghost item's thumbnail). Blurred-and-
   // unrevealed rules win over it; see the className below.
   muted?: boolean
+  // Opens the image (e.g. a fullscreen viewer) when there is nothing to blur: with `blurred` false (and `interactive`)
+  // the image becomes a "View image" button (click, Enter, Space, zoom-in cursor). Never used while `blurred`, even
+  // revealed: a click there keeps hiding the image again, so a private image is never opened by a stray click.
+  onActivate?: () => void
 }
 
 // The image's own filter blurs anything painted on it, a focus outline included, so the keyboard focus ring is drawn on
@@ -36,6 +40,22 @@ function markFocusRing(e: FocusEvent<HTMLElement>, on: boolean) {
   if (!parent) return
   if (on && e.currentTarget.matches(":focus-visible")) parent.setAttribute("data-reveal-focus", "")
   else parent.removeAttribute("data-reveal-focus")
+}
+
+// The "View image" button an unblurred image becomes with `onActivate`: the <img> itself, like the reveal toggle, so
+// its box and object-fit stay as they are. The name is generic on purpose (never the collection's or artist's name).
+function activateProps(onActivate: () => void) {
+  return {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": "View image",
+    onClick: onActivate,
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return
+      e.preventDefault()
+      onActivate()
+    },
+  } as const
 }
 
 // Click-to-reveal: a blurred thumbnail can be temporarily un-blurred by
@@ -55,11 +75,13 @@ export function BlurredThumbnail({
   onToggleReveal,
   interactive = true,
   muted = false,
+  onActivate,
 }: BlurredThumbnailProps) {
   const { data: settings } = useSettings()
   const blurClass = BLUR_CLASS[settings?.privacyBlurStrength ?? "default"] ?? BLUR_CLASS.default
   const showBlur = blurred && !revealed
   const clickable = blurred && interactive
+  const activatable = !blurred && interactive && onActivate != null
 
   // `key={src}`: a changed src mounts a NEW <img>, which starts in its final
   // (blurred) state. Reusing the element would animate the filter from the
@@ -72,7 +94,7 @@ export function BlurredThumbnail({
       key={src}
       src={src}
       // role=button needs a name from alt on an <img> to be valid HTML; the aria-label below is the one announced.
-      alt={clickable && !alt ? (revealed ? "Hide image" : "Reveal image") : alt}
+      alt={clickable && !alt ? (revealed ? "Hide image" : "Reveal image") : activatable && !alt ? "View image" : alt}
       draggable={false}
       loading="lazy"
       decoding="async"
@@ -86,10 +108,14 @@ export function BlurredThumbnail({
           ? [blurClass, "grayscale transition-[filter] duration-150", interactive && "hover:grayscale-0"]
           : muted && "grayscale transition-[filter] duration-150 hover:grayscale-0",
         clickable && "cursor-pointer",
+        activatable && "cursor-zoom-in",
       )}
       {...(clickable ? revealToggleProps(revealed, onToggleReveal, "image") : undefined)}
-      onFocus={clickable ? (e) => markFocusRing(e, true) : undefined}
-      onBlur={clickable ? (e) => markFocusRing(e, false) : undefined}
+      {...(activatable ? activateProps(onActivate) : undefined)}
+      // The ring goes on the parent for the view button too: the image sits in an overflow-hidden box (often with a
+      // muted grayscale filter), where an outline of its own would be clipped or filtered.
+      onFocus={clickable || activatable ? (e) => markFocusRing(e, true) : undefined}
+      onBlur={clickable || activatable ? (e) => markFocusRing(e, false) : undefined}
     />
   )
 

@@ -204,8 +204,8 @@ describe("CollectionInfoPanel View image", () => {
   const PRIVATE_TIERED = col({ ...TIERED, id: 6, name: "Secret", isPrivate: true, effectiveIsPrivate: true })
   const NO_COVER = col({ id: 7, name: "Bare", coverImagePath: null })
 
-  function renderSwitcher(initial: Collection, list: Collection[]) {
-    serve()
+  function renderSwitcher(initial: Collection, list: Collection[], privacy = true) {
+    serve(privacy)
     function Switcher() {
       const [current, setCurrent] = useState(initial)
       const { toggleRevealAll } = useRevealAll()
@@ -232,7 +232,10 @@ describe("CollectionInfoPanel View image", () => {
     )
   }
 
-  const viewButton = () => screen.queryByRole("button", { name: "View image" })
+  // The corner "View image" button (a private cover, once revealed); an unblurred cover is a "View image" button itself.
+  const viewButton = () =>
+    screen.queryAllByRole("button", { name: "View image" }).find((b) => b.tagName === "BUTTON") ?? null
+  const coverButton = () => screen.queryAllByRole("button", { name: "View image" }).find((b) => b.tagName === "IMG") ?? null
   const viewer = () => screen.queryByRole("dialog", { name: "Collection cover" })
 
   it("has no button for a collection without a cover", async () => {
@@ -241,17 +244,58 @@ describe("CollectionInfoPanel View image", () => {
     await waitFor(() => expect(privateRow()).toHaveTextContent("No"))
     expect(screen.getByText("Bare")).toBeInTheDocument()
     expect(viewButton()).toBeNull()
+    expect(coverButton()).toBeNull()
   })
 
-  it("opens the viewer on the largest cover tier without touching the panel's medium cover", async () => {
+  it("a click on a non-private cover opens the viewer on the largest tier, with no button and a zoom-in cursor", async () => {
     const user = userEvent.setup()
     renderSwitcher(TIERED, [TIERED])
-    await user.click(await screen.findByRole("button", { name: "View image" }))
+    await waitFor(() => expect(coverButton()).toBe(cover()))
+    expect(viewButton()).toBeNull()
+    expect(cover()).toHaveClass("cursor-zoom-in")
+    await user.click(cover())
     const dialog = await screen.findByRole("dialog", { name: "Collection cover" })
     expect(dialog.querySelector("img")?.getAttribute("src")).toMatch(/covers\/5-original\.webp$/)
     expect(cover().getAttribute("src")).toMatch(/covers\/5-medium\.webp$/)
     // A single cover: no counter, no arrows.
     expect(screen.queryByRole("button", { name: "Next image" })).toBeNull()
+  })
+
+  it("privacy off: a private cover opens on click, Enter and Space, and never shows the button", async () => {
+    const user = userEvent.setup()
+    renderSwitcher(PRIVATE_TIERED, [PRIVATE_TIERED], false)
+    await waitFor(() => expect(privateRow()).toHaveTextContent("No"))
+    expect(blurred()).toBe(false)
+    expect(coverButton()).toBe(cover())
+    expect(viewButton()).toBeNull()
+
+    await user.click(cover())
+    let dialog = await screen.findByRole("dialog", { name: "Collection cover" })
+    expect(dialog.querySelector("img")?.getAttribute("src")).toMatch(/covers\/5-original\.webp$/)
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(viewer()).toBeNull())
+
+    cover().focus()
+    await user.keyboard("{Enter}")
+    await screen.findByRole("dialog", { name: "Collection cover" })
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(viewer()).toBeNull())
+    // Focus went back to the cover that opened it, so Space works from there.
+    await waitFor(() => expect(cover()).toHaveFocus())
+    await user.keyboard(" ")
+    dialog = await screen.findByRole("dialog", { name: "Collection cover" })
+    expect(dialog).toBeInTheDocument()
+  })
+
+  it("a click on a blurred cover only reveals it (never opens the viewer)", async () => {
+    const user = userEvent.setup()
+    renderSwitcher(PRIVATE_TIERED, [PRIVATE_TIERED])
+    await waitFor(() => expect(blurred()).toBe(true))
+    expect(coverButton()).toBeNull()
+    await user.click(cover())
+    expect(blurred()).toBe(false) // sentinel: the click was handled, by the reveal
+    expect(viewer()).toBeNull()
+    expect(coverButton()).toBeNull() // a revealed private cover stays a hide toggle
   })
 
   it("hides the button while blurred, shows it after the reveal click, and the button does not toggle the reveal", async () => {
@@ -294,12 +338,12 @@ describe("CollectionInfoPanel View image", () => {
     fireEvent.click(screen.getByText("select Tiered"))
     await waitFor(() => expect(viewer()).toBeNull())
     // Opened on the public one, switched away and back: it does not pop open again.
-    await user.click(viewButton()!)
+    await user.click(cover())
     await screen.findByRole("dialog", { name: "Collection cover" })
     fireEvent.click(screen.getByText("select Secret"))
     await waitFor(() => expect(viewer()).toBeNull())
     await user.click(screen.getByText("select Tiered"))
-    expect(await screen.findByRole("button", { name: "View image" })).toBeInTheDocument()
+    await waitFor(() => expect(coverButton()).toBe(cover()))
     await flushTasks()
     expect(viewer()).toBeNull()
   })

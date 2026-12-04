@@ -272,8 +272,9 @@ export function ArtistImagesPanel({
     revealed: isRevealed(revealKey),
     onToggleReveal: () => toggleItem(revealKey),
   }
-  // All of an artist's images blur and reveal together (one reveal key), so they are viewable together: "View image"
-  // shows only while they are not blurred or are revealed, and the viewer goes over every image in panel order (the
+  // All of an artist's images blur and reveal together (one reveal key), so they are viewable together: while they are
+  // not blurred a click on any image opens the viewer; while blurred, the "View image" button shows once they are
+  // revealed (a click on a revealed image hides it again). The viewer goes over every image in panel order (the
   // display image first), starting at the one whose button was pressed. It closes when they blur again, the selection
   // moves on or the panel closes; a deleted image just shortens the list (the viewer clamps, and closes when empty).
   const canView = !isBlurred || isRevealed(revealKey)
@@ -283,8 +284,8 @@ export function ArtistImagesPanel({
         (path) => ({ key: path, src: imageUrl(path), alt: "Artist image" }),
       )
     : []
-  const viewButton = (start: number) =>
-    canView && <ViewImageButton onView={() => setViewer({ artistId: artist.id, start })} />
+  const openViewer = (start: number) => setViewer({ artistId: artist.id, start })
+  const viewButton = (start: number) => isBlurred && canView && <ViewImageButton onView={() => openViewer(start)} />
   const otherStart = artist.selectedImagePath ? 1 : 0
 
   return (
@@ -298,6 +299,7 @@ export function ArtistImagesPanel({
                 src={imageUrl(artist.selectedImagePath)}
                 className="h-full w-full object-cover"
                 {...revealProps}
+                onActivate={() => openViewer(0)}
               />
               {viewButton(0)}
             </>
@@ -319,6 +321,7 @@ export function ArtistImagesPanel({
                   src={imageUrl(img.relativePath)}
                   className="h-full w-full object-cover"
                   {...revealProps}
+                  onActivate={() => openViewer(otherStart + i)}
                 />
                 {viewButton(otherStart + i)}
               </div>
