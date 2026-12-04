@@ -129,7 +129,7 @@ export function LibraryItemDetail({
   if (item.sequenceNumber != null) episodeParts.push(`Episode ${item.sequenceNumber}`)
 
   const summaryParts = [
-    `${item.downloadId == null ? "Imported" : "Downloaded"} ${new Date(item.downloadedAt).toLocaleDateString()}`,
+    `Added ${new Date(item.downloadedAt).toLocaleDateString()}`,
   ]
   if (item.fileSizeBytes != null) summaryParts.push(formatBytes(item.fileSizeBytes))
   if (item.year != null) summaryParts.push(String(item.year))

@@ -30,7 +30,7 @@ export const LIBRARY_LIST_COLUMN_SPECS: readonly LibraryColumnSpec[] = [
   { key: "seasonNumber", label: "Season/Episode", type: "number", width: 150, hideable: true, sortable: true },
   { key: "year", label: "Year", type: "number", width: 90, hideable: true, defaultVisible: false, sortable: true },
   { key: "duration", label: "Duration", type: "number", width: 110, hideable: true, defaultVisible: false, sortable: true },
-  { key: "downloadedAt", label: "Downloaded", type: "date", width: 130, hideable: true, defaultVisible: false, sortable: true },
+  { key: "downloadedAt", label: "Added", type: "date", width: 130, hideable: true, defaultVisible: false, sortable: true },
   { key: "artist", label: "Artist", width: 200, hideable: true },
   { key: "collection", label: "Collection", width: 200, hideable: true },
   { key: "size", label: "Size", type: "number", width: 110, hideable: true, defaultVisible: false },

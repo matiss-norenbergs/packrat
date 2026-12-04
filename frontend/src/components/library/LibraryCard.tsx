@@ -229,7 +229,7 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
               <span className="text-foreground">{item.fileSizeBytes != null ? formatBytes(item.fileSizeBytes) : "-"}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span>{item.downloadId == null ? "Imported" : "Downloaded"}</span>
+              <span>Added</span>
               <span className="text-foreground">{new Date(item.downloadedAt).toLocaleDateString()}</span>
             </div>
             <div className="flex justify-between gap-2">

@@ -605,7 +605,7 @@ export function NewDownloadDialog() {
 
           {!preview?.isPlaylist && preview?.duplicate && (
             <div className="rounded-md border border-warning/50 bg-warning/10 p-3 text-sm break-words">
-              Already in your library: <span className="font-medium">{duplicateTitle(preview.duplicate)}</span>, downloaded{" "}
+              Already in your library: <span className="font-medium">{duplicateTitle(preview.duplicate)}</span>, added{" "}
               {new Date(preview.duplicate.downloadedAt).toLocaleDateString()}.
             </div>
           )}

@@ -91,6 +91,11 @@ describe("Filters & Sort dialog", () => {
     return { user, dialog, dirButton }
   }
 
+  it("names the default sort Date added", async () => {
+    const { dialog } = await openDialog()
+    expect(within(dialog).getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Date added")
+  })
+
   it("Save as default is disabled while the draft sort equals the baseline", async () => {
     const { user, dialog, dirButton } = await openDialog()
     const save = within(dialog).getByRole("button", { name: /save as default/i })

@@ -9,6 +9,10 @@ describe("library list column specs", () => {
     expect(LIBRARY_LIST_LAYOUT_OPTIONS.sortableKeys).toEqual(keys)
   })
 
+  it("labels the downloadedAt column Added (the key stays, so saved layouts keep working)", () => {
+    expect(LIBRARY_LIST_COLUMN_SPECS.find((c) => c.key === "downloadedAt")?.label).toBe("Added")
+  })
+
   it("hides the columns that are off by default", () => {
     expect(LIBRARY_LIST_DEFAULT_LAYOUT).toEqual({ v: 1, hidden: ["year", "duration", "downloadedAt", "size"] })
   })
