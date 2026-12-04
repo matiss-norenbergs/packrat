@@ -60,6 +60,7 @@ import { tagsQueryKey } from "./useTags"
 
 import { libraryQueryKey } from "@/lib/queryKeys"
 import { invalidateLibraryContent } from "@/lib/queryInvalidation"
+import { patchCachedQueriesQuietly } from "@/lib/quietCachePatch"
 
 export { libraryQueryKey }
 // The metadata preview re-runs yt-dlp against the item's source URL, so it must not sit under
@@ -270,7 +271,11 @@ export function useUpdateLibraryItem() {
 // invalidating the library queries on every tick would force refetches
 // while the same item is still playing. Patching the cached entries directly
 // keeps the Browse page's "Continue Watching" row correct next time it
-// mounts without any of that.
+// mounts without any of that. The patch is written with
+// patchCachedQueriesQuietly: a plain setQueryData would make each entry look
+// freshly fetched (age reset, pending invalidation cleared), so a
+// library_changed that arrived while the video played would be lost and the
+// Library could show a stale list on the way back.
 export function useUpdateLibraryProgress() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -280,16 +285,17 @@ export function useUpdateLibraryProgress() {
       const lastWatchedAt = new Date().toISOString()
       const patch = (item: LibraryItem) =>
         item.id === id ? { ...item, playbackPositionSeconds: positionSeconds, lastWatchedAt } : item
-      // Exact-match setQueryData for the single-item entry (useLibraryItem).
-      queryClient.setQueryData<LibraryItem>(libraryItemQueryKey(id), (old) => (old ? patch(old) : old))
-      // Prefix-match setQueriesData for every useLibraryQuery cache entry
+      // Exact match for the single-item entry (useLibraryItem).
+      patchCachedQueriesQuietly<LibraryItem>(queryClient, { queryKey: libraryItemQueryKey(id), exact: true }, patch)
+      // Prefix match for every useLibraryQuery cache entry
       // (LibraryListResponse shape, e.g. Browse's Continue Watching row) —
       // scoped to the "query" sub-key specifically so this doesn't also try
       // (and fail) to patch differently-shaped entries like
       // useLibraryItemNFO's, which share the "library" key prefix too.
-      queryClient.setQueriesData<LibraryListResponse>({ queryKey: [...libraryQueryKey, "query"] }, (old) =>
-        old ? { ...old, items: old.items.map(patch) } : old,
-      )
+      patchCachedQueriesQuietly<LibraryListResponse>(queryClient, { queryKey: [...libraryQueryKey, "query"] }, (old) => ({
+        ...old,
+        items: old.items.map(patch),
+      }))
     },
   })
 }
