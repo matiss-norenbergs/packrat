@@ -219,6 +219,17 @@ describe("ThumbnailGalleryViewerDialog", () => {
     expect(counter()).toBe("2 / 3")
   })
 
+  it("wraps around at both ends (the gallery viewer loops)", async () => {
+    const user = userEvent.setup()
+    render(<Harness images={THREE} initialIndex={2} fns={handlers()} />)
+    await user.click(inViewer("Next image"))
+    expect(counter()).toBe("1 / 3")
+    expect(viewerSrc()).toBe(imageUrl("g/1.jpg"))
+    await user.click(inViewer("Previous image"))
+    expect(counter()).toBe("3 / 3")
+    expect(viewerSrc()).toBe(imageUrl("g/3.jpg"))
+  })
+
   it("clamps after the list shrinks and closes when it empties", async () => {
     const user = userEvent.setup()
     const fns = handlers()
@@ -329,6 +340,17 @@ describe("inside ThumbnailGalleryDialog (the parent's delete confirmation)", () 
     expect(counter()).toBe("1 / 3")
     await user.keyboard("{ArrowRight}") // sentinel: arrows do reach the viewer once it is on top again
     expect(counter()).toBe("2 / 3")
+  })
+
+  it("Next on the last tile's image shows the first one, Previous on the first shows the last", async () => {
+    const user = await openViewerAt(2)
+    expect(counter()).toBe("3 / 3")
+    await user.click(inViewer("Next image"))
+    expect(counter()).toBe("1 / 3")
+    expect(viewerSrc()).toBe(imageUrl("g/1.jpg"))
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("3 / 3")
+    expect(viewerSrc()).toBe(imageUrl("g/3.jpg"))
   })
 
   it("confirming a middle image (by touch) moves the viewer on to the next one", async () => {

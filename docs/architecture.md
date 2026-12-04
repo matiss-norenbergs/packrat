@@ -2066,22 +2066,27 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
 
 - **API:** `images: readonly ViewerImage[]` (`{ key, src, alt?, caption? }`), `initialIndex`, `open`, `onOpenChange`,
   `label` (the visually hidden `Dialog.Title`), and `actions?: (current, index) => ReactNode`, a slot in the bottom bar
-  for per-image controls (the gallery's Set as thumbnail / favorite / Remove), and `onInteractOutside` (Radix's, passed
-  through; see the gallery below).
+  for per-image controls (the gallery's Set as thumbnail / favorite / Remove), `onInteractOutside` (Radix's, passed
+  through; see the gallery below), and `loop?: boolean` (default `false`): wrap around the ends.
   The index is **uncontrolled** (`initialIndex`, applied on each open): callers only know where to start, and the viewer
   owns moving and clamping, so no caller re-implements "the list shrank under me".
 - **Behaviour:** the `<img>` fills the stage with `object-contain`, so even a small image (artist images are 400 px wide)
   is fitted to the screen. Esc, Close and a click on the background close: the stage, or the image's letterbox bars
   (`geometry.ts` works out the drawn picture from the natural size); a click on the picture does not. With more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field; handled on the viewer, plus a document listener for when focus has fallen to `<body>`, e.g. a focused action button got disabled, so a key pressed in a dialog above the viewer never moves it) and a
   one-finger horizontal swipe (`swipe.ts`: ≥ 50 px and |dx| > 2·|dy|; a second pointer cancels it; the stage is
-  `touch-action: pan-y pinch-zoom`) move, clamped, no wrap. Neighbours are preloaded. Each image has its own loading /
+  `touch-action: pan-y pinch-zoom`) move. By default the index is clamped and the arrow at an end is hidden; with `loop`
+  (and 2+ images) one step from either end wraps to the other for the buttons, keys and swipe alike (`stepIndex`), both
+  arrows stay visible, and the preloaded neighbours are the wrapped ones. **Only the thumbnail gallery's wrapper passes
+  `loop`**: the Collections/Artists panels and the Favorite thumbnails strip stay clamped. A shrinking list is always
+  clamped, never wrapped (deleting the last image shows the new last one). Neighbours are preloaded. Each image has its own loading /
   error state (keyed by `ViewerImage.key`). A shrinking list clamps the index during render; an empty list closes it.
   Focus goes to the viewer itself on open (no tooltip flash) and back to the opener on close, or `<main>` when the opener
   has gone; it carries `data-slot="dialog-content"` so `lib/focusReturn` treats it as part of a dialog chain. Chrome
   buttons are 40 px, 44 px under `pointer-coarse:`; transitions honour `motion-reduce`.
 - **The thumbnail gallery as a user.** `ThumbnailGalleryViewerDialog` is a thin wrapper: it maps the displayed gallery
   list to `ViewerImage`s (key = row id, `src` = `imageUrl(imagePath)`, the original file; caption = size and frame time,
-  the counter being the viewer's own), passes the generic label "Thumbnail gallery" (the item title can be private) and
+  the counter being the viewer's own), passes `loop` (browsing a gallery goes round), the generic label "Thumbnail
+  gallery" (the item title can be private) and
   fills `actions` with Set as thumbnail / favorite / Remove (32 px with a mouse, 44 px under `pointer-coarse:`; the icon
   ones are `TooltipIconButton`s). Remove opens the **parent's** confirm `AlertDialog`, portaled outside the viewer. With
   a mouse the confirm is the top Radix layer, so it alone gets Esc and outside clicks; but on touch Radix judges a tap
@@ -2105,16 +2110,31 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   add/remove). The caption ("1280×720 — frame at 0:12.345") is `galleryImageCaption` in `lib/thumbnailGalleryView.ts`,
   used by both the gallery's wrapper and the strip so they can't drift. A backend `favoriteCount` on the item would
   save the request for items with gallery images but no favorites; not added (yet).
-- **Deliberately not:** zoom/pan, slideshow, wrap-around, downloads, or fetching another size: the caller passes the
+- **Deliberately not:** zoom/pan, slideshow, downloads, or fetching another size: the caller passes the
   largest `src` it has (`collectionLargestCoverUrl` for a cover: original tier, then medium, then small; the artist's
   single capped tier).
 - **Privacy is the caller's job.** The viewer shows whatever it is given unblurred, so callers pass an image only while
   it is not blurred or is revealed, and close the viewer when that stops (the panels derive `open` from the selection id
   and that state, so a re-blur, a selection change or a closed panel closes it in the same render). `label`, `alt` and
   `caption` must never contain an unmasked private name.
-- **Entry point:** `ViewImageButton` (same folder), an always-visible 24 px dark circle in the image box's corner (the box
-  is `relative`; a 10 px offset keeps its 44 px `touchHitArea(24)` inside an `overflow-hidden` box), labelled "View
-  image", `stopPropagation` so the image's own reveal click is untouched.
+- **Entry points on the panels (the click rule).** An image that is **not blurred** (privacy off, or the collection/artist
+  not private) opens the viewer itself: the panels pass `onActivate` to `BlurredThumbnail`, which then makes the `<img>`
+  a button (`role="button"`, `tabIndex=0`, name "View image", Enter/Space, `cursor-zoom-in`; same pattern as its reveal
+  toggle, so the image's box and `object-fit` don't change). Its keyboard focus ring goes on the parent through the
+  same `[data-reveal-focus]` attribute as the reveal toggle (an outline on the image would be clipped by the
+  `overflow-hidden` box or caught in a `muted` grayscale filter); a stable ref callback clears that mark when the
+  `<img>` unmounts, since a focused image replaced by a new `src` (another selection) fires no blur. The whole image is the touch target, so no extra 44 px
+  work is needed. `onActivate` is ignored while `blurred`, even revealed: there a click keeps hiding the image again,
+  so a private image is never opened by a stray click. For a **blurred** image that is revealed, the entry is
+  `ViewImageButton` (same folder), a 24 px dark circle in the image box's corner (the box is `relative`; a 10 px offset
+  keeps its 44 px `touchHitArea(24)` inside an `overflow-hidden` box), labelled "View image", `stopPropagation` so the
+  image's own hide click is untouched; it is not rendered for a non-blurred image.
+
+  | Image state | Click on the image | Corner "View image" button |
+  | --- | --- | --- |
+  | Not blurred (privacy off, or not private) | opens the viewer | not rendered |
+  | Blurred, hidden | reveals | not rendered |
+  | Blurred, revealed | hides again (closes an open viewer) | shown, opens the viewer |
 - **Loading:** imported statically by the Collections and Artists pages and by the thumbnail gallery dialog (Library item
   actions), all of which load with their route-lazy pages, so it is not on the startup path (same as the other
   fullscreen dialogs).

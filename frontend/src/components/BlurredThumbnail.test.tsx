@@ -171,3 +171,93 @@ describe("BlurredThumbnail reveal toggle (accessibility)", () => {
     expect(frame).not.toHaveAttribute("data-reveal-focus")
   })
 })
+
+describe("BlurredThumbnail onActivate (open the image when there is nothing to blur)", () => {
+  function ui(props: Partial<React.ComponentProps<typeof BlurredThumbnail>>) {
+    return (
+      <TooltipProvider>
+        <BlurredThumbnail src="/a.jpg" blurred={false} revealed={false} onToggleReveal={() => {}} {...props} />
+      </TooltipProvider>
+    )
+  }
+
+  it("is a 'View image' button with a zoom-in cursor when not blurred, and keeps the layout classes", () => {
+    render(ui({ onActivate: () => {}, className: "h-full w-full object-cover" }))
+    const button = screen.getByRole("button", { name: "View image" })
+    expect(button.tagName).toBe("IMG")
+    expect(button).toHaveAttribute("tabindex", "0")
+    expect(button).not.toHaveAttribute("aria-pressed")
+    expect(button).toHaveClass("h-full", "w-full", "object-cover", "cursor-zoom-in")
+    expect(button).not.toHaveClass("cursor-pointer")
+  })
+
+  it("activates with a click, Enter and Space (Space does not scroll), and ignores other keys", () => {
+    const onActivate = vi.fn()
+    const onToggle = vi.fn()
+    render(ui({ onActivate, onToggleReveal: onToggle }))
+    const button = screen.getByRole("button", { name: "View image" })
+    fireEvent.keyDown(button, { key: "a" })
+    fireEvent.click(button)
+    fireEvent.keyDown(button, { key: "Enter" })
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true })
+    button.dispatchEvent(space)
+    expect(onActivate).toHaveBeenCalledTimes(3)
+    expect(space.defaultPrevented).toBe(true)
+    expect(onToggle).not.toHaveBeenCalled()
+  })
+
+  it("is never used while blurred, hidden or revealed: the click still toggles the reveal", () => {
+    const onActivate = vi.fn()
+    const onToggle = vi.fn()
+    const { rerender } = render(ui({ blurred: true, onActivate, onToggleReveal: onToggle }))
+    fireEvent.click(screen.getByRole("button", { name: "Reveal image" }))
+    rerender(ui({ blurred: true, revealed: true, onActivate, onToggleReveal: onToggle }))
+    fireEvent.click(screen.getByRole("button", { name: "Hide image" }))
+    expect(onToggle).toHaveBeenCalledTimes(2) // sentinel: both clicks were handled, by the reveal toggle
+    expect(onActivate).not.toHaveBeenCalled()
+    expect(screen.queryByRole("button", { name: "View image" })).toBeNull()
+  })
+
+  it("is no button when not interactive", () => {
+    render(ui({ onActivate: () => {}, interactive: false, alt: "thumb" }))
+    expect(screen.getByAltText("thumb")).not.toHaveAttribute("tabindex")
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it("drops the ring mark when the focused image is replaced (a new src fires no blur)", () => {
+    const { rerender } = render(<div data-testid="frame">{ui({ onActivate: () => {} })}</div>)
+    const img = screen.getByRole("button", { name: "View image" })
+    vi.spyOn(img, "matches").mockReturnValue(true)
+    fireEvent.focus(img)
+    const frame = screen.getByTestId("frame")
+    expect(frame).toHaveAttribute("data-reveal-focus")
+    rerender(<div data-testid="frame">{ui({ onActivate: () => {}, src: "/b.jpg" })}</div>)
+    expect(screen.getByRole("button", { name: "View image" })).toHaveAttribute("src", "/b.jpg") // sentinel: replaced
+    expect(frame).not.toHaveAttribute("data-reveal-focus")
+  })
+
+  it("keeps the ring mark across a re-render of the same image", () => {
+    const { rerender } = render(<div data-testid="frame">{ui({ onActivate: () => {} })}</div>)
+    const img = screen.getByRole("button", { name: "View image" })
+    vi.spyOn(img, "matches").mockReturnValue(true)
+    fireEvent.focus(img)
+    rerender(<div data-testid="frame">{ui({ onActivate: () => {}, className: "h-full" })}</div>)
+    expect(screen.getByRole("button", { name: "View image" })).toBe(img)
+    expect(img).toHaveClass("h-full") // sentinel: the re-render happened
+    expect(screen.getByTestId("frame")).toHaveAttribute("data-reveal-focus")
+  })
+
+  it("marks the parent for the keyboard focus ring only for keyboard focus", () => {
+    render(<div data-testid="frame">{ui({ onActivate: () => {} })}</div>)
+    const img = screen.getByRole("button", { name: "View image" })
+    const frame = screen.getByTestId("frame")
+    const matches = vi.spyOn(img, "matches").mockReturnValue(true)
+    fireEvent.focus(img)
+    expect(frame).toHaveAttribute("data-reveal-focus")
+    fireEvent.blur(img)
+    expect(frame).not.toHaveAttribute("data-reveal-focus")
+    matches.mockReturnValue(false)
+    fireEvent.focus(img)
+    expect(frame).not.toHaveAttribute("data-reveal-focus")
+  })
+})

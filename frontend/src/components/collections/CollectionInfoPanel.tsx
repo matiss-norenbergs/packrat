@@ -70,7 +70,8 @@ export function CollectionInfoPanel({
       : null
   const revealKey = collectionRevealKey(collection.id)
   const gaps = collection.sequenceGaps
-  // "View image" is offered only for a cover the user can already see: not blurred, or blurred but revealed. When
+  // The viewer opens only for a cover the user can already see: not blurred (a click on the cover itself opens it), or
+  // blurred but revealed (the "View image" button, since a click on a revealed private cover hides it again). When
   // that stops being true (hidden again, privacy switched on, another collection selected) the viewer closes too.
   const canView = coverUrl != null && (!isBlurred || isRevealed(revealKey))
   if (viewerFor != null && (viewerFor !== collection.id || !canView)) setViewerFor(null)
@@ -88,9 +89,10 @@ export function CollectionInfoPanel({
                 blurred={isBlurred}
                 revealed={isRevealed(revealKey)}
                 onToggleReveal={() => toggleItem(revealKey)}
+                onActivate={() => setViewerFor(collection.id)}
                 className="h-full w-full object-cover"
               />
-              {canView && <ViewImageButton onView={() => setViewerFor(collection.id)} />}
+              {isBlurred && canView && <ViewImageButton onView={() => setViewerFor(collection.id)} />}
             </>
           ) : (
             <div className="flex h-full w-full items-center justify-center">

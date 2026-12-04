@@ -40,6 +40,12 @@ export interface ImageViewerProps {
    * on its Cancel / confirm button would otherwise count as outside the viewer and close it too.
    */
   onInteractOutside?: ComponentProps<typeof DialogPrimitive.Content>["onInteractOutside"]
+  /**
+   * Wrap around at the ends (default false: clamped, the arrow at an end hidden). With more than one image, Next on the
+   * last image goes to the first and Previous on the first to the last, for the buttons, the arrow keys and a swipe;
+   * both arrows stay visible. A list that shrinks under the viewer is still clamped, never wrapped.
+   */
+  loop?: boolean
 }
 
 type LoadState = "loading" | "loaded" | "error"
@@ -51,16 +57,22 @@ const CHROME_BUTTON =
 
 const clampIndex = (i: number, length: number) => Math.min(Math.max(0, i), Math.max(0, length - 1))
 
+/** One step from `i` (taken as clamped first): wrapped around the ends with `loop` and 2+ images, otherwise clamped. */
+const stepIndex = (i: number, delta: number, length: number, loop: boolean) => {
+  const next = clampIndex(i, length) + delta
+  return loop && length > 1 ? ((next % length) + length) % length : clampIndex(next, length)
+}
+
 /**
  * A fullscreen, display-only image viewer: fit to screen (no zoom), Escape or a click on the background closes, and with
- * more than one image Previous/Next buttons, the arrow keys and a horizontal swipe move between them (clamped, no
- * wrap-around). It knows nothing about galleries, collections or artists: callers hand it `ViewerImage`s with the
+ * more than one image Previous/Next buttons, the arrow keys and a horizontal swipe move between them (clamped by default,
+ * wrapping around the ends with `loop`). It knows nothing about galleries, collections or artists: callers hand it `ViewerImage`s with the
  * largest `src` they have and decide what may be shown (a private image is passed only once it is revealed).
  *
  * Raw Radix Dialog (no boxed card, no overlay), the whole dynamic viewport, body scroll locked by Radix. The thumbnail
  * gallery's viewer (ThumbnailGalleryViewerDialog) is a thin wrapper around it that fills the `actions` slot.
  */
-export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, label, actions, onInteractOutside }: ImageViewerProps) {
+export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, label, actions, onInteractOutside, loop = false }: ImageViewerProps) {
   const count = images.length
   const [rawIndex, setRawIndex] = useState(() => clampIndex(initialIndex, count))
   const [load, setLoad] = useState<{ key: ViewerImage["key"] | null; state: LoadState }>({ key: null, state: "loading" })
@@ -87,12 +99,13 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
     if (open && count === 0) onOpenChange(false)
   }, [open, count, onOpenChange])
 
-  // Warm the browser cache for the neighbours so Previous/Next shows them at once.
-  const prevSrc = images[index - 1]?.src
-  const nextSrc = images[index + 1]?.src
+  // Warm the browser cache for the neighbours so Previous/Next shows them at once (the wrapped ones with `loop`).
+  const prevSrc = count > 1 ? images[stepIndex(index, -1, count, loop)]?.src : undefined
+  const nextSrc = count > 1 ? images[stepIndex(index, 1, count, loop)]?.src : undefined
   useEffect(() => {
     if (!open) return
-    for (const src of [prevSrc, nextSrc]) {
+    // A Set: with two looping images both neighbours are the same one.
+    for (const src of new Set([prevSrc, nextSrc])) {
       if (!src) continue
       const img = new Image()
       img.decoding = "async"
@@ -112,7 +125,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
       if (t instanceof Element && t.closest("input, textarea, select, [contenteditable=true], [role=slider]")) return
       e.preventDefault()
       const delta = e.key === "ArrowLeft" ? -1 : 1
-      setRawIndex((i) => clampIndex(clampIndex(i, count) + delta, count))
+      setRawIndex((i) => stepIndex(i, delta, count, loop))
     }
   })
   useEffect(() => {
@@ -130,7 +143,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
   if (load.key !== current.key) setLoad({ key: current.key, state: "loading" })
   const state: LoadState = load.key === current.key ? load.state : "loading"
   const multiple = count > 1
-  const go = (delta: number) => setRawIndex((i) => clampIndex(clampIndex(i, count) + delta, count))
+  const go = (delta: number) => setRawIndex((i) => stepIndex(i, delta, count, loop))
 
   // Swipe: one finger (or pen) moving clearly sideways. `touch-action: pan-y pinch-zoom` on the stage leaves vertical
   // panning and pinch zoom to the browser; a second pointer cancels the gesture so a pinch never turns into a swipe.
@@ -262,7 +275,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
             <XIcon />
           </TooltipIconButton>
 
-          {multiple && index > 0 && (
+          {multiple && (loop || index > 0) && (
             <TooltipIconButton
               label="Previous image"
               variant="ghost"
@@ -273,7 +286,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
               <ChevronLeftIcon className="size-6" />
             </TooltipIconButton>
           )}
-          {multiple && index < count - 1 && (
+          {multiple && (loop || index < count - 1) && (
             <TooltipIconButton
               label="Next image"
               variant="ghost"
