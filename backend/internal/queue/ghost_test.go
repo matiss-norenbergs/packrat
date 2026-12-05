@@ -30,8 +30,11 @@ import (
 // path and then exit 1 (a failed thumbnail postprocessing step). The video id is
 // the "vid=" query value of the URL (default "vid1") and ends up in the written
 // file's content ("data:<id>", plain "data" without one). Like the real yt-dlp, a download whose target
-// already exists is skipped (unless --force-overwrites): it prints "has already
-// been downloaded" and the path, and writes nothing.
+// already exists is skipped (unless --force-overwrites): it prints only the path
+// and writes nothing. It prints no "has already been downloaded" line, because
+// the real one does not under --print (which implies --quiet). "writethumb"
+// makes every run also write the thumbnail sidecar <stem>.jpg, as
+// --write-thumbnail does, overwriting one that is already there.
 //
 // "partial" makes a download report its destination on a progress line (like
 // the real yt-dlp under --print, which implies --quiet, so there is no
@@ -79,11 +82,10 @@ fi
 if [ -f "$dir/fail" ]; then echo "boom" >&2; exit 1; fi
 if [ -f "$dir/nopath" ]; then exit 0; fi
 path=$(echo "$out" | sed -e 's/%(ext)s/mp4/' -e 's/%(title)s/Fake_Title/')
-if [ -f "$path" ] && [ -z "$force" ]; then
-  echo "[download] $path has already been downloaded"
-else
+if [ ! -f "$path" ] || [ -n "$force" ]; then
   echo "data${vid:+:$vid}" > "$path"
 fi
+[ -f "$dir/writethumb" ] && echo "thumb" > "${path%.mp4}.jpg"
 echo "PACKRAT-FILEPATH:$path"
 if [ -f "$dir/exitafter" ]; then echo "thumbnail conversion failed" >&2; exit 1; fi
 `

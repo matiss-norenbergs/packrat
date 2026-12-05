@@ -161,13 +161,6 @@ None are scheduled. Sizes are guesses.
 
 **Behavior to decide or finish**
 
-- **"Already downloaded" is never detected, so a failed library write can delete an adopted file (S, verified
-  2026-12-04).** `runOne` sets `adopted` from `alreadyDownloadedMarker` in yt-dlp's stdout, but Packrat runs yt-dlp
-  with `--print`, which implies `--quiet`, and yt-dlp 2026.11.23 then never prints "… has already been downloaded"
-  (checked in packrat-dev: the line appears only with `--no-quiet`). When a download's target already exists as an
-  untracked file (no row claims it) and the library write then fails, the cleanup removes that file although this
-  run did not create it. Fix idea: decide "adopted" from whether the output existed before the run (stat before
-  `Run`) rather than from stdout; the fake yt-dlp in `queue/ghost_test.go` prints the line, so tests don't see it.
 - **The untracked-file scan/import still doesn't know a collection's old folder name (S to M, verified by tests).**
   A library bundle restore now finds a renamed collection by display name and never modifies an existing one, but
   the Import page's untracked-file scan (`CollectionsRepo.EnsureChain` through `api/import_handler.go`) still
