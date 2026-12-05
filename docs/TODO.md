@@ -201,6 +201,15 @@ None are scheduled. Sizes are guesses.
   decided: list timestamps with `-show_packets` instead of decoding, run ffprobe and ffmpeg concurrently, or scale
   the timeout with the window's expected frame count. Unmeasured on slow hardware; not scheduled.
 
+- **Migration `-- packrat:rebuild` marker: the foreign-key check is whole-database (S).** After a marked
+  migration's body runs, `execRebuild` in `backend/internal/db/rebuild.go` runs a plain `PRAGMA foreign_key_check`
+  (no table argument) and fails and rolls back the migration if any table reports a row. So a pre-existing orphan
+  row in an unrelated table blocks a migration that never touched it, and with it the server's start. Seen on a
+  dev database with orphaned `library_tags` rows; migration 000057 avoids the marker (plain `ADD COLUMN`) for that
+  reason (see its header comment). Fix idea: scope the check to the table(s) the migration rebuilt
+  (`PRAGMA foreign_key_check(<table>)`), or compare against the violations present before the body ran, so old
+  orphans don't block it. Update `database/migrations/README.md` with it.
+
 ## CI flakes
 
 - **`internal/queue` `TestImageConversionDoesNotOverwriteExistingTarget`: "TempDir RemoveAll cleanup: directory not
@@ -210,6 +219,11 @@ None are scheduled. Sizes are guesses.
   the cause. Open suspects: SQLite WAL files of `newGhostEnv`'s DB (opened with `synchronous(FULL)`) or an orphaned
   fake-ffmpeg/yt-dlp child on the contended runner. Next step: on the next CI failure, log the leftover entries
   of the directory that failed to delete.
+- **Load-sensitive 5 s test timeouts (S).** `frontend/src/pages/ImportPage.table.test.tsx` and
+  `frontend/src/pages/ThumbnailEnhancementPage.table.test.tsx` occasionally hit Vitest's default 5 s per-test
+  timeout (no `testTimeout` is configured and neither file sets one) on a loaded machine or CI runner; they pass on
+  a re-run. Both render a full table page per test. Ideas, none decided: a higher per-test timeout on the heavy
+  table renders, or cheaper rendering in those tests. Not a case for sleeps, and not for raising the lint ratchet.
 - **CI `desktop` job, "Install Linux dependencies" failed after about 5 minutes (twice).** Not a timeout mismatch:
   `apt-install.sh` worst case is 3 x 150 s + 2 x 10 s pauses + kill grace (about 8.5 min), under the steps'
   `timeout-minutes: 10`. A stop at about 5 minutes means apt itself failed. Needs the job logs to say why.
@@ -217,6 +231,15 @@ None are scheduled. Sizes are guesses.
   in a full `go test -race ./...` in a Docker container on a Windows host ("bulk add of 300 took 5.86s"), passed on
   an isolated re-run (`internal/api` alone, 114 s). Found while verifying, outside the ws/queue scope, not fixed.
   Same family as the other flakes: a timing bound on a contended machine.
+
+## Watch list
+
+Seen once or intermittently, not reproduced, no known cause. Investigate only if one recurs, and capture the
+request and the console log when it does.
+
+- One `500` from `GET /api/library/facets`.
+- One `401` on a media file under `/media-files` for a signed-in session.
+- An intermittent `Uncaught (in promise)` in the console on mobile.
 
 ## Dependencies
 
