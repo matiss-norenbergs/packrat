@@ -1,10 +1,8 @@
 # Architecture
 
 Packrat's backend is a Go/Gin service with SQLite (WAL mode) storage; the frontend is a
-React/TypeScript SPA served by the same binary in production. See the root
-[`docker-app-plan.md`](../../docker-app-plan.md) for the original long-term spec/vision doc — this
-document covers what's actually implemented today, which has grown well past that document's
-"working skeleton" starting point.
+React/TypeScript SPA served by the same binary in production. This document covers what's actually
+implemented today.
 
 ## Backend package layout
 
@@ -660,7 +658,7 @@ With migrations pending it writes the copy first, then migrates, then prunes.
   applied and the database is unchanged, the likely causes and the escape hatch. The old image can still run.
   `SKIP_PRE_MIGRATION_BACKUP=true` skips the copy with a logged warning (default off).
 - **Not in the copy:** `packrat-secret.key` sits next to the live database and a migration never changes it,
-  so restoring a copy keeps the existing key in place. Rollback steps are in the README.
+  so restoring a copy keeps the existing key in place. Rollback steps are in [`operations.md`](operations.md#rolling-back-an-update).
 
 ## Collection root paths stay under `MEDIA_ROOT`
 
