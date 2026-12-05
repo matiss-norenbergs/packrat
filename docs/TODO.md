@@ -186,8 +186,9 @@ request and the console log when it does.
 - CI `desktop` job, "Install Linux dependencies" failed after about 5 minutes (twice, before 2026-11-20). Not a
   timeout mismatch: `apt-install.sh` worst case is about 8.5 min, under the steps' `timeout-minutes: 10`, so apt
   itself failed. Not seen since the apt retry and the step/job timeouts were added (2026-11-20, "CI: step and job
-  timeouts, apt retry"): no run of `ci.yml` (last 100, to 2026-12-05) or `desktop-e2e.yml` failed in that step.
-  Capture the job log if it recurs.
+  timeouts, apt retry"): of the last 100 `ci.yml` runs none failed in that step (the only failures were
+  `cargo clippy`, `go test` and `npm run lint`), the last 30 `desktop-e2e.yml` runs all succeeded, and
+  `desktop.yml` (manual) last ran on 2026-10-27. Capture the job log if it recurs.
 
 ## Frontend tooling
 
