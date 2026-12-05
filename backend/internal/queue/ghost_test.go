@@ -162,6 +162,13 @@ func newGhostEnv(t *testing.T) *ghostEnv {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	e.mgr.rootCtx = ctx
+	// A finished download or redownload hands its metadata embed to a background
+	// goroutine (metaembed.Scheduler) that reads the database and writes a temp
+	// file next to the media. Cleanups run last-in-first-out, so registered last
+	// this runs first: the embeds finish before the context is cancelled, the
+	// TempDirs (media, images, bin, DB) are removed and the connection is closed.
+	// Without it t.TempDir's RemoveAll can race the embed ("directory not empty").
+	t.Cleanup(e.mgr.Embedder().Wait)
 	return e
 }
 

@@ -18,6 +18,7 @@ import (
 // is just the deterministic size-tracking part.
 func TestSetWorkerCount(t *testing.T) {
 	mgr := NewDownloadManager("", "", "", nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr.Embedder().Wait)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

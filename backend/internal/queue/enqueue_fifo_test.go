@@ -296,6 +296,7 @@ func TestEnqueueAfterShutdownReturnsErrShuttingDown(t *testing.T) {
 // context and must not read as shutting down, so Enqueue keeps working there.
 func TestNotShuttingDownBeforeStart(t *testing.T) {
 	m := NewDownloadManager("", "", "", nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(m.Embedder().Wait)
 	if m.shuttingDown() {
 		t.Fatal("a manager that was never started reports shutting down")
 	}

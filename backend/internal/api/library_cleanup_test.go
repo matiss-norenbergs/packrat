@@ -44,6 +44,7 @@ func newCleanupEnv(t *testing.T) *cleanupEnv {
 		imagesRoot: t.TempDir(),
 	}
 	e.mgr = queue.NewDownloadManager(e.mediaRoot, e.imagesRoot, "", nil, e.downloads, e.library, nil, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(e.mgr.Embedder().Wait)
 	return e
 }
 

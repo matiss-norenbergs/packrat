@@ -89,6 +89,7 @@ func (g *guardEnv) preview(t *testing.T, url string) (int, PreviewDownloadRespon
 func (g *guardEnv) createPlaylist(t *testing.T, url, mode string) (int, string) {
 	t.Helper()
 	mgr := queue.NewDownloadManager(g.f.mediaRoot, t.TempDir(), "", g.ytdlp, g.f.downloads, g.f.library, nil, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr.Embedder().Wait)
 	h := CreatePlaylistDownload(mgr, g.f.collections, g.f.settings, g.f.library, repository.NewHistoryRepo(g.f.conn), g.f.responder(), g.ytdlp)
 	e := &cleanupEnv{}
 	body := `{"url":"` + url + `","downloadType":"video","playlistMode":"` + mode + `"}`

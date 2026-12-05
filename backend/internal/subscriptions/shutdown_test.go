@@ -21,6 +21,7 @@ func TestShuttingDownEnqueueReleasesClaimAndStops(t *testing.T) {
 	env := newTestEnv(t)
 	downloads := repository.NewDownloadsRepo(env.conn)
 	mgr := queue.NewDownloadManager("", "", "", nil, downloads, nil, nil, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr.Embedder().Wait)
 	env.deps.Manager = mgr
 
 	sub := models.Subscription{URL: "https://example.test/c", Title: "t", MediaType: "video", CheckIntervalHours: 6, Enabled: true, AutoDownload: true}
@@ -52,6 +53,7 @@ func TestShuttingDownEnqueueReleasesClaimAndStops(t *testing.T) {
 
 	// After the "restart" (a live manager) the same entries are acted on once.
 	live := queue.NewDownloadManager("", "", "", nil, downloads, nil, nil, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(live.Embedder().Wait)
 	env.deps.Manager = live
 	n, err := CheckOne(context.Background(), env.deps, sub)
 	if err != nil || n != 3 {

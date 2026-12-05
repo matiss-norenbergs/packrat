@@ -31,6 +31,7 @@ func newPatchFixture(t *testing.T) *patchFixture {
 	conn := openMigratedTestDB(t)
 	repo := repository.NewCollectionsRepo(conn)
 	mgr := queue.NewDownloadManager(t.TempDir(), t.TempDir(), "", nil, nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), nil)
+	t.Cleanup(mgr.Embedder().Wait)
 	artists := repository.NewArtistsRepo(conn)
 	artist, err := artists.CreateWithPrivacy(context.Background(), "A", nil, false)
 	if err != nil {
@@ -216,6 +217,7 @@ func TestCreateCollectionDuplicateFolder409(t *testing.T) {
 	conn := openMigratedTestDB(t)
 	repo := repository.NewCollectionsRepo(conn)
 	mgr := queue.NewDownloadManager(t.TempDir(), t.TempDir(), "", nil, nil, nil, repo, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), nil)
+	t.Cleanup(mgr.Embedder().Wait)
 	r := gin.New()
 	r.POST("/api/collections", CreateCollection(repo, mgr))
 	post := func(body string) (int, string) {
