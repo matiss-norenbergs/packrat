@@ -840,6 +840,24 @@ does not protect a query from it, so where a query sits in the key tree decides 
   (the eligible-items dialog, mounted with the query disabled until it opens, where only `staleTime`
   is checked) has `staleTime: 0`. Pure socket channels with no server copy (`["download-progress"]`,
   the AI Enhancement page's active-item entry) are left as they are.
+- **Downloads queued from elsewhere refresh the cached list in the background.** The mount refetch alone
+  still painted the cached list first and added a new row only when it returned (about 0.1 to 0.5 s; the
+  Library redownload, from-URL and bulk endpoints answer only an id or counts, so there is nothing to
+  insert, and no placeholder row is invented). So the mutations that queue downloads away from the
+  Downloads page (`useRedownloadLibraryItem`, `useRedownloadLibraryItemFromUrl`,
+  `useBulkRedownloadLibraryItems`, a subscription's Queue download, a History retry) call
+  `refreshDownloadsInBackground` (`hooks/useDownloads.ts`) after their invalidation:
+  `refetchQueries({ queryKey: ["downloads"], exact: true, type: "all" }, { cancelRefetch: false })`.
+  `invalidateQueries` only refetches *active* queries; `type: "all"` also takes the cached, unobserved
+  list, while a list never loaded has no entry (or counts as disabled) and costs no request. It is not
+  awaited and its failure is swallowed, so it never touches the mutation's result or toasts. With
+  `cancelRefetch: false` a fetch already running is reused, and the page's mount fetch (no
+  `cancelRefetch`) likewise reuses this one while it is in flight, so opening the page right away makes
+  one request, not two; `refetchOnMount: "always"` still asks the server otherwise. Socket events
+  (`queue_update`) still refresh only an active list through the coalescing scheduler: refetching an
+  unobserved list on every queue event would be too chatty. A second GET seen about a second after
+  opening the page is that scheduler's coalesced `queue_update` refresh (the queued row turning into a
+  running one), a request of its own, not a duplicate of the mount fetch.
   Where a forced refetch on mount is too expensive (the Library lists are 8 to 16 MB for a big
   library), a patch is written with `patchCachedQueriesQuietly` (`lib/quietCachePatch.ts`) instead:
   per matched query it skips one without data, writes with `{ updatedAt: <old dataUpdatedAt> }` so the

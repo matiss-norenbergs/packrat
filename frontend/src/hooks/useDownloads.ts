@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
   cancelDownload,
@@ -38,6 +38,20 @@ export function useDownloads() {
     // next queue event. Always refetch when the page mounts.
     refetchOnMount: "always",
   })
+}
+
+/**
+ * After something outside the Downloads page queued downloads (a Library redownload, a subscription's "Queue download",
+ * a History retry), fetch the cached Downloads list in the background so it already has the new rows when the page
+ * opens. Those answers carry only ids or counts, so there is nothing to patch the list with, and `invalidateQueries` only
+ * refetches an *active* query: without this the page painted the old list first and added the row when its own mount
+ * fetch returned. `type: "all"` includes the unobserved, cached list; a list that was never loaded matches nothing (or
+ * counts as disabled), so no request is made. `cancelRefetch: false` reuses a fetch that is already running (the page
+ * mounting at that moment) instead of restarting it, and the page's own mount fetch reuses this one while it runs.
+ * Fire-and-forget: never awaited, and a failure is swallowed (the mount fetch is still the guarantee).
+ */
+export function refreshDownloadsInBackground(queryClient: QueryClient) {
+  void queryClient.refetchQueries({ queryKey: downloadsQueryKey, exact: true, type: "all" }, { cancelRefetch: false }).catch(() => {})
 }
 
 export interface DownloadProgress {

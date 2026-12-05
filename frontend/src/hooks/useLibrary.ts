@@ -55,7 +55,7 @@ import type {
   UpdateLibraryItemRequest,
 } from "@/types/api"
 import { withSkippedNote } from "@/lib/bulkSkipped"
-import { downloadsQueryKey } from "./useDownloads"
+import { downloadsQueryKey, refreshDownloadsInBackground } from "./useDownloads"
 import { tagsQueryKey } from "./useTags"
 
 import { libraryQueryKey } from "@/lib/queryKeys"
@@ -347,6 +347,7 @@ export function useBulkRedownloadLibraryItems() {
     onSuccess: (result) => {
       toast.success(withSkippedNote(`Queued ${result.queued} ${result.queued === 1 ? "download" : "downloads"}`, result.skippedDownloading))
       queryClient.invalidateQueries({ queryKey: downloadsQueryKey })
+      if (result.queued > 0) refreshDownloadsInBackground(queryClient)
     },
     onError: (err: Error) => toast.error(`Failed to queue downloads: ${err.message}`),
   })
@@ -448,6 +449,7 @@ export function useRedownloadLibraryItem() {
     onSuccess: () => {
       toast.success("Redownload queued")
       queryClient.invalidateQueries({ queryKey: downloadsQueryKey })
+      refreshDownloadsInBackground(queryClient)
     },
     onError: (err: Error) => toast.error(`Failed to redownload: ${err.message}`),
   })
@@ -471,6 +473,7 @@ export function useRedownloadLibraryItemFromUrl() {
     onSuccess: () => {
       toast.success("Redownload queued")
       queryClient.invalidateQueries({ queryKey: downloadsQueryKey })
+      refreshDownloadsInBackground(queryClient)
     },
     onError: (err: Error) => toast.error(`Failed to redownload: ${err.message}`),
   })

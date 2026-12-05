@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { bulkDeleteHistory, bulkRetryHistory, clearHistory, fetchHistory } from "@/lib/api"
-import { downloadsQueryKey } from "./useDownloads"
+import { downloadsQueryKey, refreshDownloadsInBackground } from "./useDownloads"
 
 export const historyQueryKey = ["history"] as const
 
@@ -41,6 +41,7 @@ export function useBulkRetryHistoryItems() {
         toast.error(`${failed} ${failed === 1 ? "retry" : "retries"} failed${first ? `: ${first}` : ""}`)
       }
       queryClient.invalidateQueries({ queryKey: downloadsQueryKey })
+      if (succeeded > 0) refreshDownloadsInBackground(queryClient)
       queryClient.invalidateQueries({ queryKey: historyQueryKey })
     },
     onError: (err: Error) => {

@@ -13,7 +13,7 @@ import {
   updateSubscription,
 } from "@/lib/api"
 import { libraryQueryKey } from "./useLibrary"
-import { downloadsQueryKey } from "./useDownloads"
+import { downloadsQueryKey, refreshDownloadsInBackground } from "./useDownloads"
 import type { AddSubscriptionEntryMode, CreateSubscriptionRequest, UpdateSubscriptionRequest } from "@/types/api"
 
 export const subscriptionsQueryKey = ["subscriptions"] as const
@@ -125,6 +125,7 @@ export function useBulkAddSubscriptionEntries() {
       queryClient.invalidateQueries({ queryKey: [...subscriptionsQueryKey, subscriptionId, "entries"] })
       queryClient.invalidateQueries({ queryKey: libraryQueryKey })
       queryClient.invalidateQueries({ queryKey: downloadsQueryKey })
+      if (mode === "download" && succeeded > 0) refreshDownloadsInBackground(queryClient)
     },
     onError: (err: Error) => toast.error(`Failed to add items: ${err.message}`),
   })
