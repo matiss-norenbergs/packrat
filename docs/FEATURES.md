@@ -765,7 +765,7 @@ selectable from the New Download dialog so you don't have to re-pick them every 
   The edit dialog's own cover always starts blurred and ignores reveal-all.
 - **View image** — when the cover is not hidden (privacy off, or the collection is not private, own or inherited), a
   click on the cover (or Enter / Space when it has keyboard focus; the pointer is a magnifier) opens it fullscreen at
-  its largest size (the original tier, up to 1920px wide), fitted to the screen. A private cover with privacy on works
+  its largest size (the original tier, up to 1920px wide), at actual size (shrunk to fit when larger than the screen). A private cover with privacy on works
   as before: a click reveals/hides it, and once revealed a small **View image** button (a dark circle, bottom-right
   corner) opens the viewer; that button appears only then. Hiding it again (or reveal-all off, or another collection
   selected) also closes the viewer. In the viewer: Esc, the **×** button or a click beside the picture closes it; a
@@ -904,11 +904,18 @@ The fullscreen viewer opened from the Collections and Artists side panels (a cli
 button for a revealed private image) and by a click on
 a [thumbnail gallery](#thumbnail-gallery) tile (where it also has Set as thumbnail / favorite / Remove controls) or a
 tile in an item page's Favorite thumbnails row (read-only: over the favorites, no controls). It
-shows the largest version of the image Packrat has, fitted to the screen (no zoom), on a black background in both
-themes.
+shows the largest version of the image Packrat has (no zoom), on a black background in both themes.
 
-- **Close:** Esc, the **×** button (top-right), or a click anywhere beside the picture. A click on the picture does
-  not close it.
+- **Size:** it opens at **actual size**: the picture at its own pixel size (as a browser shows an image opened on its
+  own), centred; a picture larger than the screen is shrunk to fit, never enlarged. When the picture is smaller than
+  the screen, a **Fit to screen** button (top-right, left of **×**) enlarges it to fill the screen; it then reads
+  **Actual size** and switches back. The button only appears when it would change something (a picture as large as
+  the screen or larger looks the same both ways, so there is none), after the image has loaded, and it follows window
+  resizes and rotation. The choice stays while you move between images and resets to actual size the next time the
+  viewer opens. Not saved anywhere, no keyboard shortcut.
+
+- **Close:** Esc, the **×** button (top-right), or a click anywhere beside the picture (at either size, including the
+  black bars beside a fitted picture). A click on the picture does not close it.
 - **Several images** (an artist's images, a gallery): **‹** / **›** buttons at the sides, ←/→, or a horizontal swipe on a touch
   screen move one image. In the thumbnail gallery it wraps around: **›** on the last image shows the first and **‹** on
   the first shows the last (removing the last image still shows the new last one). Everywhere else (the side panels,
@@ -918,7 +925,8 @@ themes.
   image and back tries again).
 - Keyboard focus returns to the button that opened it (or to the page when that button has gone, e.g. the image was
   hidden again).
-- Controls in the bottom bar are 44 px on a touch screen. ←/→ keep working after you clicked one of them.
+- Controls in the bottom bar and the size button are 44 px on a touch screen. ←/→ keep working after you clicked one
+  of them.
 - Privacy: the viewer is only offered for an image you can already see unblurred, and never names the private
   collection, artist or item (its screen-reader title is "Collection cover" / "Artist images" / "Thumbnail gallery" /
   "Favorite thumbnails").

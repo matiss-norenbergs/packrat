@@ -2191,7 +2191,7 @@ transition is switched off only while dragging.
 ## `ImageViewer` (fullscreen, display-only)
 
 `components/image-viewer/ImageViewer.tsx` is a generic fullscreen image viewer: raw Radix `Dialog` (no boxed card, no
-overlay), black in both themes, `h-dvh`, `object-contain` fit, body scroll locked by Radix. It imports nothing
+overlay), black in both themes, `h-dvh`, actual size by default with a fit-to-screen toggle, body scroll locked by Radix. It imports nothing
 feature-specific (no gallery, collection or artist types). Users: the Collections and Artists panels (read-only) and the
 thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item page's Favorite thumbnails strip
 (`FavoriteThumbnailsStrip`, read-only, without `actions`).
@@ -2202,9 +2202,24 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   through; see the gallery below), and `loop?: boolean` (default `false`): wrap around the ends.
   The index is **uncontrolled** (`initialIndex`, applied on each open): callers only know where to start, and the viewer
   owns moving and clamping, so no caller re-implements "the list shrank under me".
-- **Behaviour:** the `<img>` fills the stage with `object-contain`, so even a small image (artist images are 400 px wide)
-  is fitted to the screen. Esc, Close and a click on the background close: the stage, or the image's letterbox bars
-  (`geometry.ts` works out the drawn picture from the natural size); a click on the picture does not. With more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field; handled on the viewer, plus a document listener for when focus has fallen to `<body>`, e.g. a focused action button got disabled, so a key pressed in a dialog above the viewer never moves it) and a
+- **Two display modes** (`mode`, plain `useState`): **"actual"**, the default, renders the `<img>` at its natural size
+  in CSS pixels (`naturalWidth` x `naturalHeight`, not divided by `devicePixelRatio`, like a browser showing an image
+  on its own), centred with `absolute inset-2 m-auto` and auto width/height, capped by `max-w/max-h-[calc(100%-1rem)]`
+  (the 8 px inset), so a larger picture shrinks to fit with its aspect ratio and the element's box *is* the drawn
+  picture. **"fit"** is the old markup: the `<img>` fills the stage with `object-contain`, enlarging a small picture.
+  **State lifetime:** reset to "actual" whenever `open` turns true (adjusted during render, next to the `initialIndex`
+  reset, no effect), kept across Previous/Next/swipe/loop, never persisted (no localStorage, no preference).
+  **Visibility rule:** the toggle (top-right, `right-17`/`pointer-coarse:right-18`, 12 px left of Close, before it in Tab
+  order; a `TooltipIconButton` labelled with the action, "Fit to screen" / "Actual size", no `aria-pressed`) renders only
+  when `fitScale(stage, natural) > 1` (`geometry.ts`: min(stageW / natW, stageH / natH) after the inset): the stage
+  is measured with a `ResizeObserver` on a callback-ref'd stage (window resize and rotation update it), the natural
+  size is read at `load`; unknown sizes (still loading, 0 x 0, no `ResizeObserver`) mean no button. When the focused
+  toggle unmounts (the next image is large or still loading) a stable ref cleanup moves focus to the viewer, not
+  `<body>`.
+- **Behaviour:** Esc, Close and a click on the background close. In "fit" that is the stage or the image's letterbox
+  bars (`isOnContainedPicture` works out the drawn picture from the natural size); in "actual" the image box equals
+  the picture, so any click on the `<img>` is on the picture and only the stage itself closes. A click on the picture
+  never closes, and a click within 400 ms of a swipe is ignored in both modes. With more than one image, Previous/Next buttons, ←/→ (only when focus is not in a text field; handled on the viewer, plus a document listener for when focus has fallen to `<body>`, e.g. a focused action button got disabled, so a key pressed in a dialog above the viewer never moves it) and a
   one-finger horizontal swipe (`swipe.ts`: ≥ 50 px and |dx| > 2·|dy|; a second pointer cancels it; the stage is
   `touch-action: pan-y pinch-zoom`) move. By default the index is clamped and the arrow at an end is hidden; with `loop`
   (and 2+ images) one step from either end wraps to the other for the buttons, keys and swipe alike (`stepIndex`), both
@@ -2256,7 +2271,7 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   add/remove). The caption ("1280×720 — frame at 0:12.345") is `galleryImageCaption` in `lib/thumbnailGalleryView.ts`,
   used by both the gallery's wrapper and the strip so they can't drift. A backend `favoriteCount` on the item would
   save the request for items with gallery images but no favorites; not added (yet).
-- **Deliberately not:** zoom/pan, slideshow, downloads, or fetching another size: the caller passes the
+- **Deliberately not:** zoom/pan (the size toggle is the only size control, with no keyboard shortcut), slideshow, downloads, or fetching another size: the caller passes the
   largest `src` it has (`collectionLargestCoverUrl` for a cover: original tier, then medium, then small; the artist's
   single capped tier).
 - **Privacy is the caller's job.** The viewer shows whatever it is given unblurred, so callers pass an image only while
