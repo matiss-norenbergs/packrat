@@ -1,5 +1,5 @@
 # Weekly dependency PRs. Minor + patch bumps arrive as one grouped PR per ecosystem; major bumps
-# stay separate so they can be reviewed on their own. See README, "Dependabot".
+# stay separate so they can be reviewed on their own. See docs/development.md, "Dependabot".
 version: 2
 updates:
   - package-ecosystem: gomod

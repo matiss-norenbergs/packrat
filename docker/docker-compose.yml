@@ -37,7 +37,7 @@ services:
       # version the image was built with. The entrypoint rebuilds it when an
       # image upgrade changes the Python version (needs network once).
       - ./data/ytdlp-venv:/app/data/ytdlp-venv
-    # Uncomment if your Jellyfin URL uses a bare LAN hostname (e.g. "mnx")
+    # Uncomment if your Jellyfin URL uses a bare LAN hostname (e.g. "jellyfin")
     # that isn't resolvable from inside the container — Docker's default
     # bridge network doesn't forward Windows/mDNS hostname resolution the
     # way the host's own resolver does. Point it at the host's real IP, or

@@ -1359,7 +1359,7 @@ password-protected file to store off-site.
 apply, Packrat first saves a full copy of the database to `pre-migration/` inside the backups folder
 (`packrat-pre-migration-v<from>-to-v<to>.db`) and keeps the newest 5. They do not appear in Backup
 History, are not counted by its retention, and cannot be restored from this page; they exist for rolling
-back to an older version (README → "Rolling back an update"). If a copy cannot be made, the server stops
+back to an older version ([Rolling back an update](operations.md#rolling-back-an-update)). If a copy cannot be made, the server stops
 before changing the database instead of migrating without one.
 
 ## Table layouts
@@ -1622,7 +1622,7 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   the same way. Too many wrong attempts show "Too many attempts — try again in N minutes"; blocks are
   temporary delays, never a permanent lockout.
   If the key can't be read or the authenticator is lost with no recovery codes left, run
-  `docker exec -it <container> /app/packrat --disable-2fa` (see the README).
+  `docker exec -it <container> /app/packrat --disable-2fa` (see [Security and admin commands](operations.md#security-and-admin-commands)).
   After you sign in, a dismissible notice reports "N failed login attempts since your last login
   (latest: …)" when there were any; dismissing acknowledges them.
   Below it, an **Active sessions** card lists every signed-in device: device (the desktop app, or

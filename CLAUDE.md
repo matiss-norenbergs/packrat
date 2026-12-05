@@ -6,7 +6,11 @@ shadcn frontend, shipped as one Docker image. Single admin user, session auth + 
 
 ## Read these first (in this order, only what the task needs)
 
-- `README.md` — stack, how to run, Docker dev container, Jellyfin/AI-enhancement networking caveats.
+- `README.md` — short front page: what Packrat is, Docker quick start, stack, links to the docs below.
+- `docs/development.md` — native dev, the Docker dev container, desktop client mode in a browser, Dependabot.
+- `docs/configuration.md` — environment variables, request size limits, the Docker image / yt-dlp venv.
+- `docs/operations.md` — security/admin commands (`--reset-password`, `--disable-2fa`), rolling back an update.
+- `docs/integrations.md` — Jellyfin / AI-enhancement / Stable Diffusion launcher, container-networking caveats.
 - `docs/FEATURES.md` — page-by-page behavior. **The source of truth for "how should X work".**
 - `docs/architecture.md` — backend package layout, data flow, "Deliberate scope cuts" (check before
   adding something that may have been ruled out on purpose).
@@ -74,8 +78,10 @@ shadcn frontend, shipped as one Docker image. Single admin user, session auth + 
 - **Docs are part of the change.** Whenever a feature is added or behavior changes (UI behavior, API,
   settings, environment variables, desktop behavior), update the docs in the same branch:
   `docs/FEATURES.md` (how it behaves), `docs/api.md` (any endpoint, field or setting), `docs/architecture.md`
-  (design decisions, new packages, or something moving in/out of "Deliberate scope cuts"), `README.md`
-  (setup, environment variables), `desktop/README.md` and `desktop/TESTING.md` (desktop changes, and the
+  (design decisions, new packages, or something moving in/out of "Deliberate scope cuts"), `docs/configuration.md`
+  (environment variables, request limits), `docs/operations.md` (admin commands, rollback), `docs/integrations.md`,
+  `docs/development.md` (dev setup), `README.md` (only if the front page's feature list or quick start goes
+  stale), `desktop/README.md` and `desktop/TESTING.md` (desktop changes, and the
   Windows checklist when a step changes), plus a bullet under the day's section in `CHANGELOG.md`
   (newest first). Not needed for purely visual fixes (spacing, colors, wording), refactors with no
   behavior change, or dependency bumps. If you notice a doc that's wrong while you're in there, fix it.
