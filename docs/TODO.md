@@ -7,6 +7,14 @@ test items that haven't been run live in [`../desktop/TESTING.md`](../desktop/TE
 
 Effort is a rough guess: **S** = under an hour of agent work, **M** = a few hours, **L** = a project.
 
+## Dependencies
+
+- **Node 22 to the next LTS (S), the most time-sensitive item here.** Node 22 ("Jod") entered maintenance in
+  October 2025 and reaches end of life on **30 April 2027** (nodejs/Release schedule, checked 2026-12-05).
+  Node 24 is in maintenance and **26 ("Lithium")** is the current LTS (since 2026-10-28, supported to April
+  2029). Moved by hand across `docker/Dockerfile` and the four workflows that pin it (`android.yml`, `ci.yml`,
+  `desktop.yml`, `desktop-e2e.yml`); Dependabot ignores Node major versions on purpose. Do it well before April 2027.
+
 ## Security hardening
 
 - **Short-lived media tokens (L).** The desktop app puts its real session token in `?token=` on media
@@ -36,87 +44,25 @@ Effort is a rough guess: **S** = under an hour of agent work, **M** = a few hour
 
 ## Large libraries
 
-- **Virtualized grid and DataTable (L).** Pagination defaults to off, so the Library grid, Folders view and list
-  view render every item: about 2 s at 3,000 items and about 10 s at 10,000, with select/clear about 0.4 s,
-  even after the grid render-cost work (see [`architecture.md` → List tables](architecture.md#list-tables-datatable); the grid and the list are windowed now). With pagination on, 10,000 items show in well under a second, so this only matters for
-  very large libraries kept on one page. Plan, in order, one PR each:
-  1. **Done: `ResponsiveGrid` (`components/responsive-grid/`), no virtualization.** The Library grid and the Folders view
-     render it; it owns the scroll region and takes `items`, `getKey`, `renderItem`, column presets, `resetKey` and the
-     loading / error / empty slots (see [`architecture.md` → ResponsiveGrid](architecture.md#responsivegrid)). Behavior and
-     look unchanged. `LibraryCard` and `LibraryCardsProvider` kept their names and stay Library-side.
-  2. **Done: virtualization behind a prop.** `ResponsiveGrid` takes `virtualize` (off by default, a page's choice, never a
-     user setting) and a threshold (`VIRTUALIZE_THRESHOLD`, 200 items: at or below it the grid is the plain DOM). On for the
-     Library grid and the Folders view: rows of `columns` cells, measured row heights, the column count from `matchMedia`,
-     `@tanstack/react-virtual` in its own `vendor-virtual` chunk (see [`architecture.md` → ResponsiveGrid](architecture.md#responsivegrid)).
-  3. **Done: the thumbnail gallery uses `ResponsiveGrid`, `virtualize` stays off (measured).** The dialog renders the
-     `gallery` preset (2 / 4 / 6 columns) with the skeletons, the two empty messages and a `resetKey` of sort, direction and
-     filter; the tile is a memoized `ThumbnailGalleryTile` with stable callbacks, so a selection change re-renders only the
-     tiles that changed. Measured in the dev container with galleries of 50 to 1,000 generated 1280x720 JPEGs (ghost items
-     filled through `POST /api/library/:id/thumbnail/gallery`), in the browser pane with `performance.now()` + two
-     `requestAnimationFrame`s, on a fresh page load per size:
+The windowing work is finished and documented: the Library grid, the Folders view and the Library list are
+windowed above 200 items (pagination off no longer renders everything; it used to take about 2 s at 3,000
+items and 10 s at 10,000), and the memory measurements are recorded too. See
+[`architecture.md` → ResponsiveGrid](architecture.md#responsivegrid) and
+[`architecture.md` → List tables](architecture.md#list-tables-datatable). One optional item is left:
 
-     | Images | Mode | Open to painted grid | DOM nodes | Select all | Clear |
-     |---|---|---|---|---|---|
-     | 50 | plain | about 0.2 s (0.4 s cold, with the fetch) | 1,032 | 57 ms | 45 ms |
-     | 200 | plain (the threshold) | 0.38 s | 4,017 | 83 ms | 76 ms |
-     | 500 | plain | 0.76 s | 9,987 | 198 ms | 154 ms |
-     | 500 | `virtualize` | about 0.15 s plus the fetch | 1,126 | 52 ms | 49 ms |
-     | 1,000 | plain | 1.45 s | 19,937 | 428 ms | 306 ms |
-     | 1,000 | `virtualize` | about 0.15 s plus the fetch (0.6 s) | 1,126 | 75 ms | 61 ms |
-
-     Scrolling (a 90-frame programmatic sweep over the whole grid, median frame time): with the images already loaded the
-     plain grid at 500 is smooth (7 ms, no frame over 33 ms) and the windowed one is not (25 ms, 10 frames over 33 ms: rows
-     are mounted while scrolling); a first sweep is bound by the server resizing and the browser decoding the images, so
-     it is slow in both modes (plain 41 ms, windowed 27 ms at 500). **Decision: off.** At 500 images (the most a hand-saved
-     gallery plausibly reaches) the dialog opens in under a second and select all is not janky, and windowing makes warm
-     scrolling worse. 1,000 images take about 1.5 s to open, which is not a realistic gallery; if one ever matters, add
-     `virtualize` to the dialog's grid (ranges and select all work on ids and the viewer indexes the full list, so they should carry over, but
-     check shift-click, select all and the viewer's next/prev in the windowed grid, and
-     the kept-rows logic) and re-measure.
-  4. **Done: an opt-in `virtualize` on DataTable**, switched on for the Library list only. Spacer rows keep the sticky
-     header and the column widths, `scrollMargin` is the header's height, the body is lazy-loaded, rows carry
-     `aria-rowindex` (see [`architecture.md` → List tables](architecture.md#list-tables-datatable)).
-  - Costs accepted for the grid (step 2, done): browser find-in-page no longer finds offscreen items (the Library's own
-    search covers it); tab order and screen readers see only the mounted items; the scrollbar can move a little while
-    far rows are measured; tests need `src/test/layoutMock.ts`. Step 4 (DataTable) has the same costs, with
-    `aria-rowcount` / `aria-rowindex` kept on the real table.
-
-- **Memory of the big Library views (measured, nothing planned).** Looked at because a 10.5k-item Folders view
-  seemed to hold a lot: the list is one copy per item in the query cache (JS heap 14.9 MB at 10.5k items, about
-  0.57 KB per item), the grid and Folders views windowing bound the DOM, so nothing scales with the library except
-  that one list. The plain-DOM band just under the windowing threshold (170 to 199 cells, about 5 to 6k nodes,
-  about +6 MB) is left as is on purpose. The list payload is about 800 B per item on the wire (trimming fields or
-  paginating the endpoint was judged not worth the churn: the pages already window, and pagination is a user
-  setting). A leak check over 5 open/close cycles was inconclusive (the noise was larger than any drift).
-  What did waste memory was fixed: the first socket open re-downloaded and re-parsed the list, and every visited
-  folder or search stayed cached for 5 minutes (see `architecture.md` → "The first socket open of a page…" and
-  "Big list queries are not held…"). Not touched: the downloads, history and logs lists are unbounded too, but
-  small per row.
+- **Window the thumbnail gallery (S, only if it ever matters).** `virtualize` is off for the gallery dialog:
+  500 images open in under a second and windowing made warm scrolling worse. Only a gallery of about 1,000
+  images would justify it; the checks to make then are in
+  [`architecture.md` → ResponsiveGrid](architecture.md#responsivegrid) ("Gallery windowing, measured").
 
 ## Image caching leftovers
 
-Left over from the long-cache work (`architecture.md` → Image caching). Measured in the dev container (a 300-item
-library, Chromium; numbers in that PR): with the setting on, the tier images of the Library grid, Folders, the
-Browse home and show pages, the item page and the Collections detail come from the browser cache on a normal
-visit. What still revalidates is a small part of the image traffic on those pages, so versioned URLs for the
-in-place files (below) were **not built**:
-
-- **Browse hero** — `/api/image?root=media&path=<sidecar>.jpg` (and its hidden preload): 2 of the 42 image
-  requests on the Browse home (about 5%); the sidecar is overwritten in place, and `ResizeRequest.Key` already
-  includes mtime and size, so a version in the URL would be safe.
-- **Sidecar fallback** — `/media-files/<name>.jpg` shown for an item without tiers (a ghost with a failed
-  thumbnail fetch, or a library not yet backfilled); one image per such item.
-- **Frame-match snapshots** — `frame-match/<queueId>/{found,reference}.jpg`, fixed names written when a queue
-  row completes; stay `no-cache`.
-
-If the sidecar/hero revalidations ever matter (a Browse-heavy library), Part B of the original design applies:
-return an `mtime`-based `?v=` from the API only while `image_cache_long` is on, centralize it in `lib/api.ts`
-(`mediaFileUrl`, `resizedImageUrl`, `resizedImageSrcSet`, `BrowseHero`, `ThumbnailGalleryTile`, `urlToBase64`
-callers), and give `/media-files`, `/local-images` and `/api/image` the immutable header only for requests that
-carry `?v=`.
-
-The remote-thumbnail proxy (`/api/downloads/preview-image`) answers `private, max-age=3600` — an hour is
-deliberate (the remote image can change); not worth lengthening.
+- **Versioned `?v=` URLs for in-place images (M, deliberately not built).** The Browse hero, the sidecar
+  fallback (`/media-files/<name>.jpg`) and the frame-match snapshots still revalidate on every visit (a small
+  share of image traffic: 2 of 42 requests on the Browse home). Build them only if a Browse-heavy library shows
+  it matters. The measurements and the design (helpers in `lib/api.ts`, immutable header only with `?v=`, the
+  remote-thumbnail proxy's deliberate one-hour max-age) are in
+  [`architecture.md` → Image caching](architecture.md#image-caching).
 
 ## Desktop app
 
@@ -224,9 +170,6 @@ None are scheduled. Sizes are guesses.
   timeout (no `testTimeout` is configured and neither file sets one) on a loaded machine or CI runner; they pass on
   a re-run. Both render a full table page per test. Ideas, none decided: a higher per-test timeout on the heavy
   table renders, or cheaper rendering in those tests. Not a case for sleeps, and not for raising the lint ratchet.
-- **CI `desktop` job, "Install Linux dependencies" failed after about 5 minutes (twice).** Not a timeout mismatch:
-  `apt-install.sh` worst case is 3 x 150 s + 2 x 10 s pauses + kill grace (about 8.5 min), under the steps'
-  `timeout-minutes: 10`. A stop at about 5 minutes means apt itself failed. Needs the job logs to say why.
 - **`internal/api` `TestBulkAddSubscriptionEntriesQueuesHundredsInstantly` asserts wall-clock time (S).** Failed once
   in a full `go test -race ./...` in a Docker container on a Windows host ("bulk add of 300 took 5.86s"), passed on
   an isolated re-run (`internal/api` alone, 114 s). Found while verifying, outside the ws/queue scope, not fixed.
@@ -240,22 +183,26 @@ request and the console log when it does.
 - One `500` from `GET /api/library/facets`.
 - One `401` on a media file under `/media-files` for a signed-in session.
 - An intermittent `Uncaught (in promise)` in the console on mobile.
-
-## Dependencies
-
-- **Node 22 to the next LTS (S).** Moved by hand across the Dockerfile and the three workflows (Dependabot
-  ignores Node major versions on purpose). Do it when 22 nears end of life.
+- CI `desktop` job, "Install Linux dependencies" failed after about 5 minutes (twice, before 2026-11-20). Not a
+  timeout mismatch: `apt-install.sh` worst case is about 8.5 min, under the steps' `timeout-minutes: 10`, so apt
+  itself failed. Not seen since the apt retry and the step/job timeouts were added (2026-11-20, "CI: step and job
+  timeouts, apt retry"): of the last 100 `ci.yml` runs none failed in that step (the only failures were
+  `cargo clippy`, `go test` and `npm run lint`), the last 30 `desktop-e2e.yml` runs all succeeded, and
+  `desktop.yml` (manual) last ran on 2026-10-27. Capture the job log if it recurs.
 
 ## Frontend tooling
 
 - **`noUncheckedIndexedAccess` outside `src/lib` (M, incremental).** Only the non-test `src/lib` files are
-  checked (`tsconfig.lib-strict.json`, `npm run typecheck:lib`). Turning it on for all of `src/` reports about
-  487 errors today: 63 in non-test code (DataTable, BulkDownloadDialog, EditSequenceDialog, `player/playerMath.ts`,
-  `LibraryListView`, the two slider components, …) and about 424 in tests. Widen the `include` of that tsconfig
-  directory by directory as each one is fixed (handle `undefined`, no `!`), tests last.
-- **oxlint `--type-aware` (S to enable, M to clear).** Works here with `oxlint-tsgolint` as a dev dependency and
-  runs in about 2 s, but adds about 254 warnings on top of the 65 (151 `no-floating-promises`, 72 `unbound-method`,
-  18 `no-meaningless-void-operator`, 10 `require-array-sort-compare`, 3 `no-misused-spread`, 1 `await-thenable`),
-  which would blow the `--max-warnings` ratchet. Enable it, with the ratchet raised once to the new honest total,
-  after the floating promises are triaged (most are `mutate()` calls that are fine to leave unawaited, so
-  decide the rule's scope first).
+  checked (`tsconfig.lib-strict.json`, `npm run typecheck:lib`). Turning it on for all of `src/` reports 568
+  errors (counted 2026-12-05 with a throwaway tsconfig extending `tsconfig.app.json`): 63 in non-test code
+  (DataTable, BulkDownloadDialog, EditSequenceDialog, `player/playerMath.ts`, `LibraryListView`,
+  `BackupHistoryTable`, the two slider components, …) and 505 in tests and `src/test`. Widen the `include` of
+  that tsconfig directory by directory as each one is fixed (handle `undefined`, no `!`), tests last.
+- **oxlint `--type-aware` (S to enable, M to clear).** Works with `oxlint-tsgolint` as a dev dependency and runs
+  in about 2 s, but adds a few hundred warnings on top of the current ratchet (`--max-warnings=63` in
+  `frontend/package.json`), which would blow it. The breakdown below was measured when the ratchet was 65 and
+  is approximate (about 254 warnings: 151 `no-floating-promises`, 72 `unbound-method`, 18
+  `no-meaningless-void-operator`, 10 `require-array-sort-compare`, 3 `no-misused-spread`, 1 `await-thenable`);
+  re-measure before starting. Enable it, with the ratchet raised once to the new honest total, after the
+  floating promises are triaged (most are `mutate()` calls that are fine to leave unawaited, so decide the
+  rule's scope first).
