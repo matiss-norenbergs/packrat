@@ -687,6 +687,11 @@ without re-extracting or re-fetching anything.
   the viewer on to the next one (the previous one at the end); removing the last image closes it.
   ←/→, the **‹** / **›** buttons or a swipe on a touch screen move between images; Esc, **×** or a
   click beside the picture closes it.
+- **Keyboard:** Tab reaches each tile's image (announced as "View thumbnail N", with a focus ring) and then
+  its Set as thumbnail / favorite / Remove buttons, which appear while focused; Enter or Space opens the
+  viewer at that image. Closing the viewer (Esc, **×** or a click beside the picture) puts focus back on
+  the tile that opened it, or on the grid if that image was removed meanwhile. In manage mode Space / Enter
+  select a tile instead, as before.
 - Frames saved from "Choose from Video…" or a Frame Matching result remember the video time they
   came from, shown on the tile (precise to the millisecond in the tile tooltip and the viewer).
   Copies of an existing thumbnail, enhancement compare images, and images saved before this

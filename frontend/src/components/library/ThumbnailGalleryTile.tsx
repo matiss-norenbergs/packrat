@@ -72,9 +72,30 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
           loading="lazy"
           decoding="async"
           title={manageMode ? undefined : "Click to view"}
-          onClick={manageMode ? undefined : () => onOpen(index)}
           draggable={!manageMode}
-          className={cn("aspect-video w-full object-cover", !manageMode && "cursor-zoom-in")}
+          // Outside manage mode the image is the tile's "view" button (like BlurredThumbnail's onActivate): the <img>
+          // itself, so its box, object-fit and lazy loading stay as they are. The name is index-based, never the item's
+          // title (which can be private). The focus outline is drawn inside the image (negative offset): the tile's
+          // overflow-hidden would clip one drawn outside, and an inset box-shadow would sit under the picture.
+          {...(!manageMode && {
+            role: "button",
+            tabIndex: 0,
+            "aria-label": `View thumbnail ${index + 1}`,
+            // A tap (or Safari's click) doesn't focus an <img>: focus it first, so the viewer hands focus back to this tile.
+            onClick: (e: MouseEvent<HTMLImageElement>) => {
+              e.currentTarget.focus({ preventScroll: true })
+              onOpen(index)
+            },
+            onKeyDown: (e: KeyboardEvent<HTMLImageElement>) => {
+              if (e.key !== "Enter" && e.key !== " ") return
+              e.preventDefault() // Space would scroll the dialog
+              onOpen(index)
+            },
+          })}
+          className={cn(
+            "aspect-video w-full object-cover",
+            !manageMode && "cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring/80",
+          )}
         />
         {manageMode ? (
           <>

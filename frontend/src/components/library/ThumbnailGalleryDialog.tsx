@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useIdSelection } from "@/hooks/useIdSelection"
+import { armFocusReturn, restoreFocusAfterDialog } from "@/lib/focusReturn"
 import {
   useApplyThumbnailFromGallery,
   useDeleteThumbnailGalleryImages,
@@ -156,8 +157,16 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
       <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Content
+            // The same focus-return wiring as the shared DialogContent (lib/focusReturn): this dialog takes the origin of
+            // the menu item that opened it (so the image viewer opened from a tile never inherits it) and counts as a
+            // dialog for a chain, so closing the viewer hands focus to its tile and closing this to the menu's trigger.
+            data-slot="dialog-content"
             className="fixed inset-0 z-50 flex flex-col bg-background outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
-            onOpenAutoFocus={(e) => e.preventDefault()}
+            onOpenAutoFocus={(e) => {
+              armFocusReturn()
+              e.preventDefault()
+            }}
+            onCloseAutoFocus={restoreFocusAfterDialog}
             // Without this, clicking inside the nested delete-confirm
             // AlertDialog (portaled outside this Content's DOM subtree)
             // reads as an outside click and closes this dialog too — same

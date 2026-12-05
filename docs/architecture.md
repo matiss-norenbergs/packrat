@@ -2194,8 +2194,9 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   `loop`**: the Collections/Artists panels and the Favorite thumbnails strip stay clamped. A shrinking list is always
   clamped, never wrapped (deleting the last image shows the new last one). Neighbours are preloaded. Each image has its own loading /
   error state (keyed by `ViewerImage.key`). A shrinking list clamps the index during render; an empty list closes it.
-  Focus goes to the viewer itself on open (no tooltip flash) and back to the opener on close, or `<main>` when the opener
-  has gone; it carries `data-slot="dialog-content"` so `lib/focusReturn` treats it as part of a dialog chain. Chrome
+  Focus goes to the viewer itself on open (no tooltip flash) and back to the opener on close; when the opener has gone
+  (a removed gallery tile) to the grid / table region it was in (`focusRegionOf`, remembered at open, focused through
+  `focusFirst` from `lib/focusReturn`), then `<main>`; it carries `data-slot="dialog-content"` so `lib/focusReturn` treats it as part of a dialog chain. Chrome
   buttons are 40 px, 44 px under `pointer-coarse:`; transitions honour `motion-reduce`.
 - **The thumbnail gallery as a user.** `ThumbnailGalleryViewerDialog` is a thin wrapper: it maps the displayed gallery
   list to `ViewerImage`s (key = row id, `src` = `imageUrl(imagePath)`, the original file; caption = size and frame time,
@@ -2208,6 +2209,19 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   tap as outside and close. The wrapper therefore passes `onInteractOutside={(e) => e.preventDefault()}` (the viewer is
   fullscreen, so "outside" is only ever another layer). Tests: `ThumbnailGalleryViewerDialog.test.tsx`, including an
   integration with the real `ThumbnailGalleryDialog`.
+- **Gallery tiles are keyboard buttons.** Outside manage mode a tile's `<img>` is its "view" control, the same pattern as
+  `BlurredThumbnail`'s `onActivate` (the image itself, so its `aspect-video object-cover` box and lazy loading stay):
+  `role="button"`, `tabIndex=0`, an index-based name "View thumbnail N" (never the item's title), Enter / Space (default
+  prevented, so Space doesn't scroll the dialog) open the viewer at that index exactly like a click. Tab order per tile:
+  the image, then its hover buttons (revealed on focus). The focus ring is an outline with a negative offset
+  (`focus-visible:outline-3 -outline-offset-3 outline-ring/80`): drawn on top of the picture and inside its box, so the
+  tile's `overflow-hidden` doesn't clip it (an inset box-shadow would sit under the image). A click focuses the image
+  first (`preventScroll`), because a tap or Safari's click doesn't, and the viewer returns focus to whatever was
+  focused when it opened. The gallery's own raw `DialogPrimitive.Content` carries the shared focus-return wiring
+  (`data-slot="dialog-content"`, `armFocusReturn` on open, `restoreFocusAfterDialog` on close): without it the menu origin of
+  "View Gallery…" stayed pending, and a tile opened within 1.5 s of choosing it sent focus back to the ⋮ trigger behind the
+  gallery. Manage mode is unchanged (the tile is a `role="checkbox"`; the image is not focusable). The handlers are made
+  inside the memoized tile from its own props, so a selection change still re-renders only the changed tiles.
 - **The item page's favorites strip as a user (read-only).** `FavoriteThumbnailsStrip` (rendered by
   `LibraryItemDetail` above "More from this collection", so the admin and Browse item pages both have it) is the
   viewer's second gallery consumer and passes no `actions`. It takes the page's `locked` (blurred, privacy not ignored,
