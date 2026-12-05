@@ -535,7 +535,7 @@ func (m *DownloadManager) runOne(parentCtx context.Context, id int64) {
 		// conversion instead of a subprocess invocation.
 		result, err = m.runImageDownload(runCtx, id, d, destDir, filename, isRedownload)
 		if err != nil {
-			m.finishError(parentCtx, runCtx, id, d.URL, err.Error(), "", "")
+			m.finishErrorKeepingPartials(parentCtx, runCtx, id, d.URL, err.Error(), "", "", redownloadScratch(d, destDir, filename))
 			return
 		}
 	} else {
@@ -573,7 +573,7 @@ func (m *DownloadManager) runOne(parentCtx context.Context, id int64) {
 	// resolved to zero entries) must not become a "completed" item with an
 	// empty path. A ghost made for this run stays as an ordinary ghost.
 	if !outputFileExists(result.FinalPath) {
-		m.finishError(parentCtx, runCtx, id, d.URL, "yt-dlp finished without reporting an output file", result.StdoutTail, result.StderrTail)
+		m.finishErrorKeepingPartials(parentCtx, runCtx, id, d.URL, "yt-dlp finished without reporting an output file", result.StdoutTail, result.StderrTail, redownloadScratch(d, destDir, filename))
 		return
 	}
 
@@ -1632,7 +1632,8 @@ func (m *DownloadManager) runYtDlp(parentCtx, runCtx context.Context, id int64, 
 	result, runErr := m.ytdlp.Run(runCtx, job, func(ev downloader.ProgressEvent) {
 		m.onProgress(id, ev)
 	})
-	partials := partialFiles{dir: job.DestDir, destinations: result.Destinations}
+	partials := redownloadScratch(d, job.DestDir, job.Filename)
+	partials.dir, partials.destinations = job.DestDir, result.Destinations
 	if runErr != nil {
 		m.finishErrorKeepingPartials(parentCtx, runCtx, id, d.URL, runErr.Error(), "", "", partials)
 		return result, false
@@ -1765,12 +1766,28 @@ func (m *DownloadManager) finishError(parentCtx, runCtx context.Context, id int6
 type partialFiles struct {
 	dir          string
 	destinations []string
+	// scratchStem is set for a redownload run: its "redownload-<id>-<uid>"
+	// file stem in the scratch directory dir. Those files are never resumed
+	// (the next run picks a new name), so they go on any unsuccessful end.
+	scratchStem string
+}
+
+// redownloadScratch is the partialFiles of a run in destDir under filename:
+// a redownload's (TargetLibraryItemID set) scratch stem, else nothing.
+func redownloadScratch(d *models.Download, destDir, filename string) partialFiles {
+	if d.TargetLibraryItemID == nil {
+		return partialFiles{}
+	}
+	return partialFiles{dir: destDir, scratchStem: filename}
 }
 
 // finishErrorKeepingPartials is finishError for a yt-dlp run. A failed or timed-out
 // run keeps its partial files (a retry resumes from the .part file); only a user
 // cancel abandons the work, so only that branch removes them. A cancel caused by
 // the server shutting down (parentCtx done) keeps them too, like the ghost.
+// A redownload's scratch files (partials.scratchStem) are the exception: no run
+// ever resumes them, so failure, timeout and user cancel all remove them; on
+// shutdown they stay for the startup sweep (SweepOrphanedRedownloadScratch).
 func (m *DownloadManager) finishErrorKeepingPartials(parentCtx, runCtx context.Context, id int64, url, errMsg, stdoutTail, stderrTail string, partials partialFiles) {
 	// The outcome is recorded with a context that survives shutdown (the
 	// parent is cancelled by then), bounded so a wedged DB can't stall it.
@@ -1786,6 +1803,7 @@ func (m *DownloadManager) finishErrorKeepingPartials(parentCtx, runCtx context.C
 		if _, err := m.historyRepo.Create(ctx, &id, url, "failed", &timeoutMsg); err != nil {
 			log.Printf("queue: recording history for %d failed: %v", id, err)
 		}
+		removeAbandonedScratch(partials)
 		m.broadcaster.Broadcast(ws.Event{Type: ws.EventFailed, Payload: ws.FailedPayload{DownloadID: id, Status: "failed", Error: timeoutMsg}})
 		return
 	case "cancelled":
@@ -1796,6 +1814,7 @@ func (m *DownloadManager) finishErrorKeepingPartials(parentCtx, runCtx context.C
 			return
 		}
 		removePartialFiles(partials)
+		removeAbandonedScratch(partials)
 		m.removeRunGhost(ctx, id)
 		if err := m.downloadsRepo.MarkCancelled(ctx, id); err != nil {
 			log.Printf("queue: mark cancelled failed for %d: %v", id, err)
@@ -1813,6 +1832,7 @@ func (m *DownloadManager) finishErrorKeepingPartials(parentCtx, runCtx context.C
 	if _, err := m.historyRepo.Create(ctx, &id, url, "failed", &errMsg); err != nil {
 		log.Printf("queue: recording history for %d failed: %v", id, err)
 	}
+	removeAbandonedScratch(partials)
 	m.broadcaster.Broadcast(ws.Event{Type: ws.EventFailed, Payload: ws.FailedPayload{DownloadID: id, Status: "failed", Error: errMsg}})
 }
 

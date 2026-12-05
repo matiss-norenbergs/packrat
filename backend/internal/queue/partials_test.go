@@ -5,15 +5,35 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"packrat/backend/internal/models"
 )
 
-// The "partial" marker of fakeYtDlp makes it report
-// "[download] Destination: <dir>/Clip.f137.mp4", write Clip.f137.mp4.part and
-// .ytdl and then hang (or exit 1 with "fail"; "nodest" skips the report).
+// The "partial" marker of fakeYtDlp makes it report <dir>/Clip.f137.mp4 on a
+// progress line (the only report the real yt-dlp gives under --print), write
+// Clip.f137.mp4.part and .ytdl and then hang (or exit 1 with "fail"; "nodest"
+// skips the report, "destline" adds a "[download] Destination:" line).
+
+// waitPartialsWritten waits until the fake yt-dlp has written its partials
+// (the "partials-written" marker next to the script, outside the media root,
+// which nothing under test deletes) and returns the destinations it recorded.
+func (e *ghostEnv) waitPartialsWritten() []string {
+	e.t.Helper()
+	marker := filepath.Join(e.binDir, "partials-written")
+	var dests []string
+	waitFor(e.t, "the fake's partials-written marker", func() bool {
+		b, err := os.ReadFile(marker)
+		if err != nil {
+			return false
+		}
+		dests = strings.Fields(string(b))
+		return len(dests) > 0
+	})
+	return dests
+}
 
 // partialRun starts such a download plus two unrelated files in its
 // destination directory, and returns that directory and a channel closed when
@@ -28,7 +48,10 @@ func partialRun(t *testing.T, e *ghostEnv, flags ...string) (id int64, dir strin
 	dir = filepath.Join(e.mediaRoot, "sub")
 	done = make(chan struct{})
 	go func() { e.mgr.runOne(context.Background(), id); close(done) }()
-	waitFor(t, "partial files", func() bool { return exists(filepath.Join(dir, "Clip.f137.mp4.ytdl")) })
+	// The marker, not the files: a run may remove its partials at once.
+	if dests := e.waitPartialsWritten(); len(dests) != 1 || dests[0] != filepath.ToSlash(filepath.Join(dir, "Clip.f137.mp4")) {
+		t.Fatalf("fake reported partials for %v, want %s", dests, filepath.Join(dir, "Clip.f137.mp4"))
+	}
 	for _, name := range []string{"Clip.nfo", "Clip.f140.m4a", "Clip.f137.mp4.part-other"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("keep"), 0o644); err != nil {
 			t.Fatal(err)
