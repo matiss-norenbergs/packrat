@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useIdSelection } from "@/hooks/useIdSelection"
-import { armFocusReturn, restoreFocusAfterDialog } from "@/lib/focusReturn"
+import { armFocusReturn, focusFirst, focusRegionOf, restoreFocusAfterDialog } from "@/lib/focusReturn"
 import {
   useApplyThumbnailFromGallery,
   useDeleteThumbnailGalleryImages,
@@ -61,6 +61,11 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
   // cleared whenever manage mode is left.
   const [manageMode, setManageMode] = useState(false)
   const selection = useIdSelection()
+  const contentRef = useRef<HTMLDivElement>(null)
+  // The control that opened the remove confirmation (a tile's or the viewer's Remove, the bulk Delete) and whether it
+  // was confirmed: the confirm is controlled (no AlertDialogTrigger), so Radix has nowhere to return focus to.
+  const deleteOriginRef = useRef<HTMLElement | null>(null)
+  const deleteConfirmedRef = useRef(false)
   const anchorIdRef = useRef<number | null>(null)
   const manageModeRef = useRef(manageMode)
   useEffect(() => {
@@ -160,11 +165,16 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
             // The same focus-return wiring as the shared DialogContent (lib/focusReturn): this dialog takes the origin of
             // the menu item that opened it (so the image viewer opened from a tile never inherits it) and counts as a
             // dialog for a chain, so closing the viewer hands focus to its tile and closing this to the menu's trigger.
+            ref={contentRef}
             data-slot="dialog-content"
+            tabIndex={-1}
             className="fixed inset-0 z-50 flex flex-col bg-background outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
             onOpenAutoFocus={(e) => {
               armFocusReturn()
+              // Focus the dialog itself (not the menu's trigger behind it, nor its first control: the "About this
+              // gallery" button would pop its tooltip, the Close button its ring), so the first Tab starts inside.
               e.preventDefault()
+              contentRef.current?.focus({ preventScroll: true })
             }}
             onCloseAutoFocus={restoreFocusAfterDialog}
             // Without this, clicking inside the nested delete-confirm
@@ -344,7 +354,23 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
       />
 
       <AlertDialog open={confirmDeleteIds != null} onOpenChange={(open) => !open && setConfirmDeleteIds(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          onOpenAutoFocus={() => {
+            const active = document.activeElement
+            deleteOriginRef.current = active instanceof HTMLElement && active !== document.body ? active : null
+          }}
+          onCloseAutoFocus={(e) => {
+            const origin = deleteOriginRef.current
+            const confirmed = deleteConfirmedRef.current
+            deleteOriginRef.current = null
+            deleteConfirmedRef.current = false
+            // Kept (Cancel / Esc): back to the control that opened it. Removed: its image is going away (and the
+            // viewer's Remove button is about to show another image), so focus goes to the grid region the tile was
+            // in, else to the layer the control was in (the viewer, or this dialog). Never <body>.
+            const layer = origin?.closest<HTMLElement>("[data-slot=dialog-content]") ?? contentRef.current
+            if (focusFirst(confirmed ? null : origin, focusRegionOf(origin), layer)) e.preventDefault()
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>
               {confirmDeleteIds && confirmDeleteIds.length > 1
@@ -357,6 +383,7 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
+                deleteConfirmedRef.current = true
                 if (confirmDeleteIds != null) {
                   deleteImages.mutate({ id: item.id, galleryIds: confirmDeleteIds })
                   selection.clear()

@@ -2497,7 +2497,9 @@ get overwritten in place at the same path.
 A file whose final extension (case-insensitive) is on the inline allowlist gets an explicit `Content-Type`
 and no `Content-Disposition`; every other file (`.svg`, `.html`, `.xml`, `.nfo`, `.json`, unknown or no
 extension) gets `Content-Type: application/octet-stream` and `Content-Disposition: attachment` (no filename),
-so opening its URL downloads it instead of rendering it. `<img>`, `<video>`, `<audio>`, `<track>` and `fetch`
+so opening its URL downloads it instead of rendering it. That `Content-Type` and `Content-Disposition` are only
+sent on a successful response (`200`, `206`, `304`): a `404` (missing file) has no `Content-Type` (or `text/plain`)
+and a `401` is `application/json`, never the file's media type. `<img>`, `<video>`, `<audio>`, `<track>` and `fetch`
 are unaffected. The allowlist and reasoning: [`architecture.md` → Served files](architecture.md#served-files).
 Range/`206`, `ETag`/`Last-Modified`/`304` and `Cache-Control` behave as before. Every other route
 (API and SPA) carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`.

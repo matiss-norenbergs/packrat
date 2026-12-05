@@ -315,7 +315,7 @@ describe("inside ThumbnailGalleryDialog (the parent's delete confirmation)", () 
     expect(store.remove.mutate).not.toHaveBeenCalled()
   })
 
-  it("Escape in the confirmation closes only the confirmation; the next Escape closes the viewer", async () => {
+  it("Escape in the confirmation closes only the confirmation; the viewer closes on a later Escape", async () => {
     const user = await openViewerAt(0)
     await user.click(inViewer("Remove from gallery"))
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument()
@@ -324,6 +324,12 @@ describe("inside ThumbnailGalleryDialog (the parent's delete confirmation)", () 
     expect(queryViewer()).toBeInTheDocument()
     expect(counter()).toBe("1 / 3")
 
+    // Focus is back on the Remove button that opened the confirmation, so its tooltip shows: the next Escape dismisses
+    // the tooltip (Radix, as for any focused tooltip button) and the one after closes the viewer.
+    await waitFor(() => expect(inViewer("Remove from gallery")).toHaveFocus())
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull())
+    expect(queryViewer()).toBeInTheDocument()
     await user.keyboard("{Escape}")
     await waitFor(() => expect(queryViewer()).toBeNull())
     // Only the viewer closed: the gallery dialog underneath is still open.

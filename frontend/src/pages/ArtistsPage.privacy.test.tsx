@@ -250,6 +250,22 @@ describe("ArtistImagesPanel View image", () => {
     expect(viewButtons()).toHaveLength(0)
   })
 
+  it("only the small Other images tiles get the compact button; the display image keeps the regular one", async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await waitFor(() => expect(imgs()).toHaveLength(4))
+    await user.click(imgs()[0]!)
+    const [display, ...small] = viewButtons()
+    expect(small).toHaveLength(3)
+    expect(display).toHaveClass("right-2.5", "bottom-2.5", "size-6")
+    expect(display).not.toHaveClass("right-1", "bottom-1", "size-5")
+    for (const b of small) {
+      expect(b).toHaveClass("right-1", "bottom-1", "size-5")
+      // Touch keeps the regular size and inset, and the 44 px tap area.
+      expect(b).toHaveClass("pointer-coarse:right-2.5", "pointer-coarse:bottom-2.5", "pointer-coarse:size-6", "pointer-coarse:after:-inset-2.5")
+    }
+  })
+
   it("opens over all of the artist's images at the one whose button was pressed, without toggling the reveal", async () => {
     const user = userEvent.setup()
     renderPanel()

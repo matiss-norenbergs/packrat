@@ -840,6 +840,24 @@ does not protect a query from it, so where a query sits in the key tree decides 
   (the eligible-items dialog, mounted with the query disabled until it opens, where only `staleTime`
   is checked) has `staleTime: 0`. Pure socket channels with no server copy (`["download-progress"]`,
   the AI Enhancement page's active-item entry) are left as they are.
+- **Downloads queued from elsewhere refresh the cached list in the background.** The mount refetch alone
+  still painted the cached list first and added a new row only when it returned (about 0.1 to 0.5 s; the
+  Library redownload, from-URL and bulk endpoints answer only an id or counts, so there is nothing to
+  insert, and no placeholder row is invented). So the mutations that queue downloads away from the
+  Downloads page (`useRedownloadLibraryItem`, `useRedownloadLibraryItemFromUrl`,
+  `useBulkRedownloadLibraryItems`, a subscription's Queue download, a History retry) call
+  `refreshDownloadsInBackground` (`hooks/useDownloads.ts`) after their invalidation:
+  `refetchQueries({ queryKey: ["downloads"], exact: true, type: "all" }, { cancelRefetch: false })`.
+  `invalidateQueries` only refetches *active* queries; `type: "all"` also takes the cached, unobserved
+  list, while a list never loaded has no entry (or counts as disabled) and costs no request. It is not
+  awaited and its failure is swallowed, so it never touches the mutation's result or toasts. With
+  `cancelRefetch: false` a fetch already running is reused, and the page's mount fetch (no
+  `cancelRefetch`) likewise reuses this one while it is in flight, so opening the page right away makes
+  one request, not two; `refetchOnMount: "always"` still asks the server otherwise. Socket events
+  (`queue_update`) still refresh only an active list through the coalescing scheduler: refetching an
+  unobserved list on every queue event would be too chatty. A second GET seen about a second after
+  opening the page is that scheduler's coalesced `queue_update` refresh (the queued row turning into a
+  running one), a request of its own, not a duplicate of the mount fetch.
   Where a forced refetch on mount is too expensive (the Library lists are 8 to 16 MB for a big
   library), a patch is written with `patchCachedQueriesQuietly` (`lib/quietCachePatch.ts`) instead:
   per matched query it skips one without data, writes with `{ updatedAt: <old dataUpdatedAt> }` so the
@@ -2256,7 +2274,11 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   so a private image is never opened by a stray click. For a **blurred** image that is revealed, the entry is
   `ViewImageButton` (same folder), a 24 px dark circle in the image box's corner (the box is `relative`; a 10 px offset
   keeps its 44 px `touchHitArea(24)` inside an `overflow-hidden` box), labelled "View image", `stopPropagation` so the
-  image's own hide click is untouched; it is not rendered for a non-blurred image.
+  image's own hide click is untouched; it is not rendered for a non-blurred image. Its `compact` variant, used only
+  by the Artists panel's small "Other images" tiles (about 72 px, where the 10 px inset put the button near the
+  middle), is 20 px and 4 px from the corner with a mouse (the 3 px focus ring still fits inside the box); under
+  `pointer-coarse:` it keeps the regular 24 px and 10 px inset, so its 44 px tap area stays inside the tile. The main
+  artist image and the Collections panel use the regular button.
 
   | Image state | Click on the image | Corner "View image" button |
   | --- | --- | --- |
@@ -2672,6 +2694,13 @@ get it too) therefore sets, before the file is served:
   already set) and no `Content-Disposition`. For everything else: `application/octet-stream` and
   `Content-Disposition: attachment`. Only the final extension counts, case-insensitively, so
   `x.mp4.svg` is an attachment.
+- Those two describe the *file*, so they are kept only on a successful status (`200`, `206`, `304`). An
+  error (`404` for a missing file, gin's static 404 or a directory; `401` from `RequireAuth`) drops the preset
+  `Content-Type` and the `attachment` disposition the moment its status is known, and goes out as its writer
+  sets it (`text/plain`, `application/json`) or, for an empty `404`, with no `Content-Type`; nosniff and the CSP
+  stay. The status is only known inside the handler (`http.FileServer`, gin's static 404 and `c.JSON` write
+  the header block there), so this is the same status-aware response writer (`statusHookWriter`,
+  `status_writer.go`) that `LongCacheImmutableImages` uses to set its `Cache-Control` on success only.
 
 **The allowlist** (`inlineFileTypes`) is built from what the app writes, imports and plays: images
 (`jpg jpeg png webp gif bmp avif tif tiff` — `imagefetch`'s accepted types, `imageproc`, `thumbwrite`),

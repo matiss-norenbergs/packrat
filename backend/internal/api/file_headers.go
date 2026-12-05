@@ -67,17 +67,38 @@ func fileExt(p string) string {
 // as application/octet-stream. Content-Type is set before the handler runs;
 // http.ServeContent keeps a Content-Type that is already set. Nothing else
 // about the response (Range, ETag, Last-Modified, Cache-Control) is touched.
+//
+// The media type (and the attachment disposition) describe the file, so they
+// are only kept on a successful response (200, 206, 304): when the status
+// turns out to be an error (a 404 for a missing file, a 401 from RequireAuth)
+// they are dropped the moment the status is known (statusHookWriter), and the
+// error body goes out as whatever its writer sets (text/plain, JSON) or with
+// no Content-Type at all for an empty 404. nosniff and the CSP stay on it.
 func ServedFileHeaders(c *gin.Context) {
 	h := c.Writer.Header()
 	h.Set("X-Content-Type-Options", "nosniff")
-	if ct, ok := inlineFileTypes[fileExt(c.Request.URL.Path)]; ok {
+	ct, inline := inlineFileTypes[fileExt(c.Request.URL.Path)]
+	if inline {
 		h.Set("Content-Security-Policy", inlineFilesCSP)
-		h.Set("Content-Type", ct)
 	} else {
+		ct = "application/octet-stream"
 		h.Set("Content-Security-Policy", sandboxFilesCSP)
-		h.Set("Content-Type", "application/octet-stream")
 		h.Set("Content-Disposition", "attachment")
 	}
+	h.Set("Content-Type", ct)
+	c.Writer = &statusHookWriter{ResponseWriter: c.Writer, onStatus: func(code int) {
+		if isServedSuccess(code) {
+			return
+		}
+		// Only what this middleware preset: a Content-Type an error writer
+		// already chose (http.Error's text/plain) stays.
+		if h.Get("Content-Type") == ct {
+			h.Del("Content-Type")
+		}
+		if !inline && h.Get("Content-Disposition") == "attachment" {
+			h.Del("Content-Disposition")
+		}
+	}}
 	c.Next()
 }
 

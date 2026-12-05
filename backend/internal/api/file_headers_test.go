@@ -305,3 +305,99 @@ func TestServeSPA_ContentTypesUnderNosniff(t *testing.T) {
 	})
 	run(dist, real)
 }
+
+// assertNoPresetMediaType fails when an error response still carries the media type (or the forced-download
+// disposition) that ServedFileHeaders presets for the requested file: the body is an error, not that file.
+func assertNoPresetMediaType(t *testing.T, label string, w *httptest.ResponseRecorder) {
+	t.Helper()
+	ct := w.Header().Get("Content-Type")
+	for _, prefix := range []string{"image/", "video/", "audio/", "application/octet-stream", "text/vtt"} {
+		if strings.HasPrefix(ct, prefix) {
+			t.Errorf("%s: error response has the file's media type %q", label, ct)
+		}
+	}
+	if d := w.Header().Get("Content-Disposition"); d != "" {
+		t.Errorf("%s: error response has Content-Disposition %q", label, d)
+	}
+}
+
+func TestServedFiles_ErrorStatusesDropPresetMediaType(t *testing.T) {
+	e := newBkEnv(t)
+	for _, prefix := range []string{"/media-files", "/local-images"} {
+		for _, name := range []string{"missing.webp", "missing.mp4", "sub/missing.m4a", "missing.nfo", "missing"} {
+			wantCSP := wantSandboxCSP
+			if _, ok := inlineFileTypes[fileExt(name)]; ok {
+				wantCSP = wantInlineCSP
+			}
+			p := prefix + "/" + name
+			for _, method := range []string{http.MethodGet, http.MethodHead} {
+				label := method + " " + p
+				w := e.fileReq(method, p, nil)
+				if w.Code != http.StatusNotFound {
+					t.Fatalf("%s: status %d, want 404", label, w.Code)
+				}
+				assertHardened(t, label, wantCSP, w) // nosniff + CSP stay on the error
+				assertNoPresetMediaType(t, label, w)
+				if ct := w.Header().Get("Content-Type"); ct != "" && !strings.HasPrefix(ct, "text/plain") {
+					t.Errorf("%s: Content-Type = %q, want text/plain or none", label, ct)
+				}
+			}
+
+			// No session: RequireAuth's 401 is JSON, still hardened.
+			req := httptest.NewRequest(http.MethodGet, p, nil)
+			w := httptest.NewRecorder()
+			e.r.ServeHTTP(w, req)
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("401 %s: status %d", p, w.Code)
+			}
+			assertHardened(t, "401 "+p, wantCSP, w)
+			assertNoPresetMediaType(t, "401 "+p, w)
+			if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+				t.Errorf("401 %s: Content-Type = %q, want application/json", p, ct)
+			}
+		}
+	}
+}
+
+// A file that exists keeps exactly the preset headers on every successful status (the error handling must not
+// touch them): 200 and HEAD with the media type / attachment, 206 for a Range, 304 for a conditional request.
+func TestServedFiles_SuccessHeadersUnchanged(t *testing.T) {
+	e := newBkEnv(t)
+	old := time.Now().Add(-time.Hour)
+	for _, name := range []string{"c.webp", "v.mp4", "a.nfo"} {
+		for _, root := range []string{e.mediaRoot, e.imagesRoot} {
+			writeServedFile(t, root, name, "0123456789")
+			if err := os.Chtimes(filepath.Join(root, name), old, old); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	want := map[string][2]string{ // Content-Type, Content-Disposition
+		"c.webp": {"image/webp", ""}, "v.mp4": {"video/mp4", ""}, "a.nfo": {"application/octet-stream", "attachment"},
+	}
+	for _, prefix := range []string{"/media-files/", "/local-images/"} {
+		for name, hdr := range want {
+			p := prefix + name
+			check := func(label string, w *httptest.ResponseRecorder, code int) {
+				t.Helper()
+				if w.Code != code {
+					t.Fatalf("%s: status %d, want %d", label, w.Code, code)
+				}
+				if got := w.Header().Get("Content-Disposition"); got != hdr[1] {
+					t.Errorf("%s: Content-Disposition = %q, want %q", label, got, hdr[1])
+				}
+				if code == http.StatusNotModified {
+					return // net/http drops Content-Type on a 304, as before
+				}
+				if got := w.Header().Get("Content-Type"); got != hdr[0] {
+					t.Errorf("%s: Content-Type = %q, want %q", label, got, hdr[0])
+				}
+			}
+			check("GET "+p, e.fileReq(http.MethodGet, p, nil), http.StatusOK)
+			check("HEAD "+p, e.fileReq(http.MethodHead, p, nil), http.StatusOK)
+			check("Range "+p, e.fileReq(http.MethodGet, p, map[string]string{"Range": "bytes=1-3"}), http.StatusPartialContent)
+			lm := e.fileReq(http.MethodGet, p, nil).Header().Get("Last-Modified")
+			check("304 "+p, e.fileReq(http.MethodGet, p, map[string]string{"If-Modified-Since": lm}), http.StatusNotModified)
+		}
+	}
+}
