@@ -1,11 +1,11 @@
 import { useState, type ComponentProps, type ReactNode } from "react"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeAll, describe, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { flushTasks } from "@/test/settle"
 import { ImageViewer, type ViewerImage } from "@/components/image-viewer"
-import { isOnContainedPicture } from "./geometry"
+import { fitScale, isOnContainedPicture } from "./geometry"
 import { swipeStep } from "./swipe"
 
 // jsdom has no PointerEvent: a MouseEvent that also carries pointerId / pointerType (fireEvent copies the init onto it).
@@ -411,17 +411,278 @@ describe("isOnContainedPicture", () => {
   })
 })
 
-it("a click on the letterbox bar beside a loaded picture closes", async () => {
-  const user = userEvent.setup()
-  const onOpenChange = vi.fn()
-  render(<Harness startOpen onOpenChange={onOpenChange} />)
+// jsdom has no layout: the stage's size comes from this ResizeObserver (the mechanism the viewer measures it with), and
+// an image's natural size is stubbed on the <img> before its load event.
+const stageObservers = new Set<{ cb: ResizeObserverCallback; el: Element; self: ResizeObserver }>()
+let stageBox = { width: 1000, height: 800 } // 984 x 784 after the 8 px inset
+function reportStage(o: { cb: ResizeObserverCallback; el: Element; self: ResizeObserver }) {
+  o.cb([{ target: o.el, contentRect: { ...stageBox } } as unknown as ResizeObserverEntry], o.self)
+}
+class FakeStageObserver {
+  private readonly cb: ResizeObserverCallback
+  private entry: { cb: ResizeObserverCallback; el: Element; self: ResizeObserver } | null = null
+  constructor(cb: ResizeObserverCallback) {
+    this.cb = cb
+  }
+  observe(el: Element) {
+    this.entry = { cb: this.cb, el, self: this as unknown as ResizeObserver }
+    stageObservers.add(this.entry)
+    reportStage(this.entry)
+  }
+  unobserve() {}
+  disconnect() {
+    if (this.entry) stageObservers.delete(this.entry)
+  }
+}
+function resizeStage(width: number, height: number) {
+  stageBox = { width, height }
+  act(() => {
+    for (const o of stageObservers) reportStage(o)
+  })
+}
+function loadImage(width: number, height: number) {
   const img = viewerImg()!
-  Object.defineProperty(img, "naturalWidth", { value: 100 })
-  Object.defineProperty(img, "naturalHeight", { value: 100 })
-  img.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) })
-  await user.pointer({ keys: "[MouseLeft]", target: img, coords: { clientX: 500, clientY: 250 } })
-  // Sentinel: that click on the picture was handled and did not close; the next one, on the bar, does.
-  expect(onOpenChange).not.toHaveBeenCalled()
-  await user.pointer({ keys: "[MouseLeft]", target: img, coords: { clientX: 50, clientY: 250 } })
-  expect(onOpenChange).toHaveBeenCalledWith(false)
+  Object.defineProperty(img, "naturalWidth", { value: width, configurable: true })
+  Object.defineProperty(img, "naturalHeight", { value: height, configurable: true })
+  fireEvent.load(img)
+}
+const sizeToggle = () => screen.queryByRole("button", { name: /^(Fit to screen|Actual size)$/ })
+const FIT_CLASSES = ["absolute", "top-2", "left-2", "h-[calc(100%-1rem)]", "w-[calc(100%-1rem)]", "object-contain"]
+const ACTUAL_CLASSES = ["absolute", "inset-2", "m-auto", "max-h-[calc(100%-1rem)]", "max-w-[calc(100%-1rem)]", "object-contain"]
+function expectActualSizing() {
+  const img = viewerImg()!
+  expect(img).toHaveAttribute("data-mode", "actual")
+  expect(img).toHaveClass(...ACTUAL_CLASSES)
+  // Never stretched to the stage: no fill width/height (a small picture stays at its natural size).
+  expect(img).not.toHaveClass("w-[calc(100%-1rem)]")
+  expect(img).not.toHaveClass("h-[calc(100%-1rem)]")
+}
+function expectFitSizing() {
+  const img = viewerImg()!
+  expect(img).toHaveAttribute("data-mode", "fit")
+  expect(img).toHaveClass(...FIT_CLASSES)
+}
+
+describe("ImageViewer size toggle (actual size / fit to screen)", () => {
+  beforeEach(() => {
+    stageBox = { width: 1000, height: 800 }
+    stageObservers.clear()
+    vi.stubGlobal("ResizeObserver", FakeStageObserver)
+  })
+
+  it("starts at actual size every time it opens, even after switching to fit", async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByText("open viewer"))
+    loadImage(400, 400)
+    expectActualSizing()
+    await user.click(screen.getByRole("button", { name: "Fit to screen" }))
+    expectFitSizing()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByTestId("image-viewer")).toBeNull())
+
+    await user.click(screen.getByText("open viewer"))
+    loadImage(400, 400)
+    expectActualSizing()
+    expect(screen.getByRole("button", { name: "Fit to screen" })).toBeInTheDocument()
+  })
+
+  it("a small image offers the toggle, which switches between actual size and fit and back", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen images={[IMAGES[0]!]} />)
+    // Not before the image has loaded: the natural size is unknown until then.
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument()
+    expect(sizeToggle()).toBeNull()
+    loadImage(400, 400)
+    const toggle = screen.getByRole("button", { name: "Fit to screen" })
+    expect(toggle).not.toHaveAttribute("aria-pressed")
+    expectActualSizing()
+
+    await user.click(toggle)
+    expectFitSizing()
+    expect(screen.getByRole("button", { name: "Actual size" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Fit to screen" })).toBeNull()
+
+    await user.click(screen.getByRole("button", { name: "Actual size" }))
+    expectActualSizing()
+    expect(screen.getByRole("button", { name: "Fit to screen" })).toBeInTheDocument()
+  })
+
+  it("keeps the chosen mode across next, previous, swipe and loop", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen loop />)
+    loadImage(400, 400)
+    await user.click(screen.getByRole("button", { name: "Fit to screen" }))
+
+    await user.click(screen.getByRole("button", { name: "Next image" }))
+    expect(counter()).toBe("2 / 3")
+    expectFitSizing()
+    loadImage(300, 200)
+    expect(screen.getByRole("button", { name: "Actual size" })).toBeInTheDocument()
+
+    swipe(-120, 0)
+    expect(counter()).toBe("3 / 3")
+    expectFitSizing()
+
+    await user.keyboard("{ArrowRight}") // wraps
+    expect(counter()).toBe("1 / 3")
+    expectFitSizing()
+
+    await user.click(screen.getByRole("button", { name: "Previous image" })) // wraps back
+    expect(counter()).toBe("3 / 3")
+    expectFitSizing()
+    loadImage(64, 64)
+    expect(screen.getByRole("button", { name: "Actual size" })).toBeInTheDocument()
+  })
+
+  it("offers no toggle for an image as large as the stage or larger; it shrinks to fit in both modes", async () => {
+    const user = userEvent.setup()
+    const images: ViewerImage[] = [IMAGES[0]!, IMAGES[1]!, IMAGES[2]!, { key: "d", src: "/img/d.webp" }]
+    render(<Harness startOpen images={images} />)
+    loadImage(3000, 300) // wider than the stage
+    // Sentinel: the image has loaded and the chrome is up, so the missing toggle was decided, not pending.
+    expect(viewerImg()).toHaveClass("opacity-100")
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument()
+    expect(sizeToggle()).toBeNull()
+    // Actual size with max-width/max-height to the stage: shrunk to fit, the same as fit would show it.
+    expectActualSizing()
+
+    await user.keyboard("{ArrowRight}")
+    loadImage(400, 400)
+    await user.click(screen.getByRole("button", { name: "Fit to screen" }))
+    expectFitSizing()
+
+    await user.keyboard("{ArrowRight}")
+    loadImage(984, 784) // exactly the stage: fit would not enlarge it
+    expect(viewerImg()).toHaveClass("opacity-100")
+    expect(sizeToggle()).toBeNull()
+    expectFitSizing() // the mode is kept; the picture is fitted (shrunk / not enlarged) either way
+
+    await user.keyboard("{ArrowRight}")
+    loadImage(64, 64)
+    expect(screen.getByRole("button", { name: "Actual size" })).toBeInTheDocument()
+    expectFitSizing()
+  })
+
+  it("offers no toggle when the natural size is unknown", () => {
+    render(<Harness startOpen images={[IMAGES[0]!]} />)
+    loadImage(0, 0)
+    expect(viewerImg()).toHaveClass("opacity-100")
+    expect(sizeToggle()).toBeNull()
+  })
+
+  it("follows the stage's size: a resize shows or hides the toggle", () => {
+    render(<Harness startOpen images={[IMAGES[0]!]} />)
+    loadImage(400, 400)
+    expect(sizeToggle()).toHaveAccessibleName("Fit to screen")
+    resizeStage(375, 400) // 359 px wide after the inset: the picture is now larger than the stage
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument()
+    expect(sizeToggle()).toBeNull()
+    resizeStage(1920, 1000)
+    expect(sizeToggle()).toHaveAccessibleName("Fit to screen")
+  })
+
+  it("actual size: a click on the picture does not close, a click on the background does", async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    render(<Harness startOpen onOpenChange={onOpenChange} />)
+    loadImage(400, 400)
+    // Even where the fit-mode letterbox maths would see a bar: in actual mode the image box is the picture.
+    const img = viewerImg()!
+    img.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) })
+    await user.pointer({ keys: "[MouseLeft]", target: img, coords: { clientX: 20, clientY: 250 } })
+    // Sentinel: the viewer still works after that click.
+    await user.click(screen.getByRole("button", { name: "Next image" }))
+    expect(counter()).toBe("2 / 3")
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await user.click(stage())
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(isOpen()).toBe(false)
+  })
+
+  it("fit: a click on the letterbox bar beside the picture closes, a click on the picture does not", async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    render(<Harness startOpen onOpenChange={onOpenChange} />)
+    loadImage(100, 100)
+    await user.click(screen.getByRole("button", { name: "Fit to screen" }))
+    const img = viewerImg()!
+    img.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) })
+    await user.pointer({ keys: "[MouseLeft]", target: img, coords: { clientX: 500, clientY: 250 } })
+    // Sentinel: that click on the picture was handled and did not close; the next one, on the bar, does.
+    expect(onOpenChange).not.toHaveBeenCalled()
+    await user.pointer({ keys: "[MouseLeft]", target: img, coords: { clientX: 50, clientY: 250 } })
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it.each(["actual", "fit"] as const)("%s: a click right after a swipe does not close, a later one does", async (mode) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const onOpenChange = vi.fn()
+    render(<Harness startOpen onOpenChange={onOpenChange} />)
+    loadImage(400, 400)
+    if (mode === "fit") await user.click(screen.getByRole("button", { name: "Fit to screen" }))
+    swipe(-120, 0)
+    expect(counter()).toBe("2 / 3")
+    fireEvent.click(stage())
+    expect(onOpenChange).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(500)
+    fireEvent.click(stage())
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it("arrow keys, Escape and swipe keep working after pressing the toggle", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen />)
+    loadImage(400, 400)
+    await user.click(screen.getByRole("button", { name: "Fit to screen" }))
+    expect(screen.getByRole("button", { name: "Actual size" })).toHaveFocus()
+    await user.keyboard("{ArrowRight}")
+    expect(counter()).toBe("2 / 3")
+    // The focused toggle unmounted while the next image loads: focus went to the viewer, not to <body>.
+    expect(screen.getByRole("dialog")).toHaveFocus()
+    loadImage(400, 400)
+    expect(screen.getByRole("button", { name: "Actual size" })).not.toHaveFocus() // appearing never steals focus
+    await user.keyboard("{ArrowLeft}")
+    expect(counter()).toBe("1 / 3")
+    swipe(-120, 0)
+    expect(counter()).toBe("2 / 3")
+    await user.keyboard("{Escape}")
+    expect(isOpen()).toBe(false)
+  })
+
+  it("sits left of Close, before it in Tab order, with the chrome sizes and a focus ring", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen images={[IMAGES[0]!]} />)
+    loadImage(400, 400)
+    const toggle = screen.getByRole("button", { name: "Fit to screen" })
+    const close = screen.getByRole("button", { name: "Close" })
+    expect(toggle.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(toggle).toHaveClass("size-10", "pointer-coarse:size-11", "top-4", "right-17", "pointer-coarse:right-18", "focus-visible:ring-white/70")
+    expect(close).toHaveClass("top-4", "right-4", "size-10", "pointer-coarse:size-11")
+    await user.tab()
+    expect(toggle).toHaveFocus()
+    await user.tab()
+    expect(close).toHaveFocus()
+  })
+
+  it("its label never carries the image's alt text or caption", async () => {
+    const user = userEvent.setup()
+    render(<Harness startOpen images={[{ key: "p", src: "/img/p.webp", alt: "Private artist", caption: "Private caption" }]} />)
+    loadImage(400, 400)
+    expect(sizeToggle()).toHaveAccessibleName("Fit to screen")
+    await user.click(sizeToggle()!)
+    expect(sizeToggle()).toHaveAccessibleName("Actual size")
+  })
+})
+
+describe("fitScale", () => {
+  it("is the fit-to-stage scale after the 8 px inset, or null when a size is unknown", () => {
+    expect(fitScale({ width: 1016, height: 816 }, { width: 500, height: 400 })).toBe(2)
+    expect(fitScale({ width: 1016, height: 816 }, { width: 1000, height: 800 })).toBe(1)
+    expect(fitScale({ width: 1016, height: 816 }, { width: 3000, height: 300 })).toBeCloseTo(1000 / 3000)
+    expect(fitScale({ width: 1016, height: 816 }, { width: 0, height: 0 })).toBeNull()
+    expect(fitScale({ width: 0, height: 0 }, { width: 400, height: 400 })).toBeNull()
+  })
 })
