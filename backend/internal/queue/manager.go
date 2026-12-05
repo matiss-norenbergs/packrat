@@ -528,6 +528,14 @@ func (m *DownloadManager) runOne(parentCtx context.Context, id int64) {
 	}
 	m.broadcastQueueUpdate()
 
+	// Which names the destination held before this run, so a failed library
+	// write below removes only files this run created (see createdByRun).
+	// Redownloads write a fresh scratch name and never reach that cleanup.
+	var preRun dirSnapshot
+	if !isRedownload {
+		preRun = snapshotDir(destDir)
+	}
+
 	var result downloader.RunResult
 	if d.DownloadType == "image" {
 		// No yt-dlp involved at all — a bare image URL isn't a video-hosting
@@ -616,7 +624,6 @@ func (m *DownloadManager) runOne(parentCtx context.Context, id int64) {
 
 	// The library row comes first: the download is only recorded as completed
 	// once the file has an item to belong to.
-	adopted := strings.Contains(result.StdoutTail, alreadyDownloadedMarker)
 	ghostID := m.runGhostID(id)
 	libItem := m.buildLibraryItem(id, d, effectiveTitle, meta, result.FinalPath, resolution, finalDuration, sizeBytes)
 	libItem.GenerateNFO = d.GenerateNFO
@@ -631,14 +638,16 @@ func (m *DownloadManager) runOne(parentCtx context.Context, id int64) {
 	if err != nil {
 		termDone()
 		log.Printf("queue: creating library item failed for %d: %v", id, err)
-		// Remove what this run wrote so a retry doesn't hit "already
-		// downloaded" — but only what this run created: a file yt-dlp skipped
-		// because it already existed (adopted, or owned by another item) stays.
-		// An image's "sidecar" path could be another item's jpg.
-		if !adopted && !m.pathClaimedByOther(parentCtx, result.FinalPath, ghostID) {
-			os.Remove(result.FinalPath)
+		// Remove what this run wrote so a retry doesn't skip the download as
+		// already there, but only what this run created: a file that was on
+		// disk before yt-dlp ran (an untracked file yt-dlp skipped and adopted,
+		// or a thumbnail sidecar that was already there) stays, and so does
+		// anything another item owns. An image's "sidecar" path could be
+		// another item's jpg.
+		if !m.pathClaimedByOther(parentCtx, result.FinalPath, ghostID) {
+			removeIfCreatedByRun(preRun, result.FinalPath)
 			if d.DownloadType != "image" {
-				os.Remove(thumbnailPathFor(result.FinalPath))
+				removeIfCreatedByRun(preRun, thumbnailPathFor(result.FinalPath))
 			}
 		}
 		m.finishError(parentCtx, runCtx, id, d.URL, "creating library item: "+err.Error(), result.StdoutTail, result.StderrTail)
@@ -1590,9 +1599,62 @@ func thumbnailPathFor(finalPath string) string {
 // is deliberately absent: that is the wanted thumbnail.
 var orphanThumbnailExts = []string{".webp", ".avif", ".png", ".jpeg", ".gif", ".bmp", ".heic"}
 
-// alreadyDownloadedMarker is what yt-dlp prints (and then exits 0) when the
-// output path already exists and it therefore skipped the download.
-const alreadyDownloadedMarker = "has already been downloaded"
+// dirSnapshot is the set of names a download's destination directory held
+// before yt-dlp (or the image fetch) ran. yt-dlp's stdout cannot say whether it
+// skipped a download because the output already existed: Packrat runs it with
+// --print, which implies --quiet, and the "has already been downloaded" line is
+// then never printed. Only names are read (one directory listing, no stat per
+// entry), so a large folder stays cheap.
+type dirSnapshot struct {
+	dir   string
+	names map[string]struct{} // lower-cased, see existedBefore
+	ok    bool
+}
+
+// snapshotDir lists dir. A failed listing gives a snapshot that reports every
+// path as pre-existing: when in doubt, nothing is deleted.
+func snapshotDir(dir string) dirSnapshot {
+	f, err := os.Open(dir)
+	if err != nil {
+		log.Printf("queue: listing %s before the download failed: %v", dir, err)
+		return dirSnapshot{}
+	}
+	defer f.Close()
+	names, err := f.Readdirnames(-1)
+	if err != nil {
+		log.Printf("queue: listing %s before the download failed: %v", dir, err)
+		return dirSnapshot{}
+	}
+	s := dirSnapshot{dir: filepath.Clean(dir), names: make(map[string]struct{}, len(names)), ok: true}
+	for _, n := range names {
+		s.names[strings.ToLower(n)] = struct{}{}
+	}
+	return s
+}
+
+// existedBefore reports whether path was on disk when the snapshot was taken.
+// Names compare case-insensitively, so a case-insensitive filesystem (yt-dlp
+// may report "Clip.mp4" for an existing "clip.mp4") never makes an existing
+// file look new; on a case-sensitive one the cost is at most a leftover file.
+// A path outside the snapshotted directory, or a failed snapshot, counts as
+// pre-existing.
+func (s dirSnapshot) existedBefore(path string) bool {
+	if !s.ok || filepath.Clean(filepath.Dir(path)) != s.dir {
+		return true
+	}
+	_, ok := s.names[strings.ToLower(filepath.Base(path))]
+	return ok
+}
+
+// removeIfCreatedByRun deletes path unless it existed before the run. Best-effort.
+func removeIfCreatedByRun(pre dirSnapshot, path string) {
+	if path == "" || pre.existedBefore(path) {
+		return
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		log.Printf("queue: removing %s after a failed library write failed: %v", path, err)
+	}
+}
 
 // maxNameClashRetries bounds the re-runs under a disambiguated name.
 const maxNameClashRetries = 5
@@ -1674,7 +1736,7 @@ func disambiguatedName(base string, defaultNaming bool, videoID string, attempt 
 
 // resolveNameClash checks, once yt-dlp has reported its output path, that no
 // other library row owns that file. If one does, yt-dlp skipped the download
-// ("already been downloaded"), so it is re-run under a disambiguated name
+// (it exists, so yt-dlp does not download it again), so it is re-run under a disambiguated name
 // until the output is free (a name not on disk makes it download for real).
 // The clashing file and its sidecars are never touched. A file that exists but
 // no row claims is not a clash: it is adopted as before. Returns ok=false after
