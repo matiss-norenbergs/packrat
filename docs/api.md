@@ -2299,8 +2299,14 @@ fails, `204` on success.
 { "currentVersion": "2024.08.06", "latestVersion": "2024.09.27", "updateAvailable": true }
 ```
 
-`latestVersion` is `null` if the best-effort PyPI lookup fails (that alone never fails the
-request). `POST /api/ytdlp/update` — no body, `502` on failure (the message says whether yt-dlp was
+Both values come from a server-side cache (see docs/architecture.md, "The yt-dlp version cache"): the
+installed version is read at most once per 10 minutes and right after an update, and the PyPI lookup is
+cached for 6 hours. `latestVersion` is `null` if the best-effort PyPI lookup fails or has not answered
+within about 2 seconds of the first request (that alone never fails the request; a later call has it).
+When the installed version cannot be read and none is known yet (yt-dlp is missing or did not answer
+within 10 s), the answer is `503 {"error": "The yt-dlp version could not be read right now. Try again in a
+moment."}` with a `Retry-After: 10` header, never a `500`; when an earlier value is known it is returned
+instead. `POST /api/ytdlp/update` — no body, `502` on failure (the message says whether yt-dlp was
 reinstalled or could not be repaired after the failed update), `409` `{"error": "yt-dlp is already being
 updated. Try again in a moment."}` while another update is running, else `200 {"version": "2024.09.27"}`.
 When the server has a curl_cffi requirement (`YTDLP_CURL_CFFI_SPEC`, set in the Docker image) it re-applies

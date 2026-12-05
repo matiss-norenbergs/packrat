@@ -913,6 +913,27 @@ Playlist (`POST /downloads/playlist`) and batch (`POST /downloads/batch`) submis
 through the same per-item enqueue path (`enqueueDownload`), just with the entry list resolved
 server-side (playlist) or supplied as an array (batch) instead of one URL at a time.
 
+### Quality tiers: the yt-dlp format selector (`downloader/format.go`)
+
+`best` and `worst` are `bestvideo*+bestaudio/best` and `worstvideo*+worstaudio/worst`. A capped tier
+(`2160p` … `360p`, height N) is
+
+```
+bestvideo[height<=N]+bestaudio/best[height<=N]/bestvideo[height<=?N]+bestaudio/best[height<=?N]
+```
+
+read left to right: separate streams of known height within the cap, then a progressive format of known
+height within the cap, then the same two with yt-dlp's "or unknown" operator `<=?`, which also accepts a
+format whose height is unknown. That last step is what makes a capped tier work on a bare direct-file URL
+(the generic extractor reports no height, so `[height<=N]` alone excluded its only format and the download
+failed with "Requested format is not available", leaving a ghost). Because it comes last, a format of
+unknown height is only taken when nothing of known height fits, and a source whose formats are all known and
+all taller than the cap still fails (no silent `/best` fallback: that one was rejected because it downloads
+above the cap). Two alternatives were checked with yt-dlp 2026.11.23 against crafted info files and rejected:
+adding `/best` (breaks the cap) and only appending `best[height<=?N]` (fails a video-only stream of unknown
+height that needs merging). `TestFormatSelectorsWithRealYtDlp` keeps that matrix (it runs the real yt-dlp
+when one is installed or `YTDLP_BIN` points at one, and skips otherwise).
+
 ## `downloadType=image`: a direct-URL download with no `yt-dlp` involved
 
 `yt-dlp`'s extractors are built for video-hosting pages, not a bare link straight to an image file —
@@ -1026,6 +1047,43 @@ with no yt-dlp at all, so the flow is built to never do that:
   `YtDlpService.CurlCffiSpec`), so the two cannot drift; an env var rather than a baked file so a native
   install simply leaves it unset (no curl_cffi step, exactly the old behavior) and the range stays
   overridable in compose.
+
+### The yt-dlp version cache (`downloader/version_cache.go`)
+
+Every page's sidebar (and Settings → yt-dlp) asks `GET /api/ytdlp/version`. Reading the installed
+version means starting yt-dlp's Python (`yt-dlp --version`), which takes 3 to 10 s on a Windows bind
+mount and longer while downloads run, and the PyPI lookup is a network call. Doing both per request made
+the endpoint slow and, past the 10 s exec timeout, a `500`. `YtDlpService` now keeps both in a small
+in-memory cache (`versionCache`, zero value ready, nothing persisted):
+
+- **Installed version (`CurrentVersion`).** Served from the cache for `currentVersionTTL` (10 minutes).
+  On a miss one `yt-dlp --version` runs, detached from any single request and shared by every caller
+  that arrives meanwhile (a mutex plus one in-flight record; `golang.org/x/sync` is not a dependency). The
+  binary only changes through `Update` (which refreshes the cache itself) or an image upgrade (a restart,
+  which empties it), so the TTL only bounds how long a change made behind Packrat's back (a manual `pip`
+  in the container) stays unseen, at the cost of one exec per 10 minutes however many pages are open.
+- **Invalidation.** `Update` bumps the cache's generation before pip runs (an exec that started earlier
+  never stores its result, and new callers never join it) and every fresh read it already makes (after
+  the upgrade, after a failure, after the repair) goes through `freshVersion`, which stores the result. A
+  fresh read that *fails* there forgets the last known value: after an update, a yt-dlp that does not
+  run is broken, not slow, and the old version must not be passed off as installed.
+- **Serve stale on failure.** When the exec fails or times out and a last known value exists, that value
+  is served (logged once per failure streak) and kept for `currentVersionRetry` (1 minute) before the next
+  exec is tried, so a struggling volume is not hit by every request. With no value known the handler
+  answers `503` with `Retry-After: 10` and "The yt-dlp version could not be read right now. Try again in a
+  moment." (never a `500`); the sidebar simply hides the version line while the query has no data.
+- **Latest version (`CachedLatestVersion`), stale-while-revalidate.** Cached for `latestVersionTTL`
+  (6 hours: yt-dlp releases a few times a month). A cached value, even an expired one, is returned at once;
+  an expired one starts a background refresh (one at a time, its own 10 s timeout). With nothing cached
+  the request waits at most `latestVersionWait` (2 s) and otherwise answers without `latestVersion`
+  (exactly like a PyPI failure) while the lookup continues, so the next call has it. A failed refresh keeps
+  the last good value and is not retried for `latestVersionRetry` (5 minutes).
+- **Warm start.** `main` calls `WarmVersionCache()` in the background at startup (the startup system event's
+  version read joins it), so the first sidebar load is served from the cache; it never blocks or fails
+  startup.
+- **Tests.** The TTLs, the PyPI URL and the clock are unexported package variables (`versionNow`,
+  `pypiURL`, plus `SetPyPIURLForTest` for the `api` tests), not settings. The app's own GitHub
+  "latest release" check (`internal/version.Cache`) is a separate, simpler cache.
 
 ### The yt-dlp venv guard (`docker/entrypoint.sh`)
 
@@ -2136,8 +2194,9 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   `loop`**: the Collections/Artists panels and the Favorite thumbnails strip stay clamped. A shrinking list is always
   clamped, never wrapped (deleting the last image shows the new last one). Neighbours are preloaded. Each image has its own loading /
   error state (keyed by `ViewerImage.key`). A shrinking list clamps the index during render; an empty list closes it.
-  Focus goes to the viewer itself on open (no tooltip flash) and back to the opener on close, or `<main>` when the opener
-  has gone; it carries `data-slot="dialog-content"` so `lib/focusReturn` treats it as part of a dialog chain. Chrome
+  Focus goes to the viewer itself on open (no tooltip flash) and back to the opener on close; when the opener has gone
+  (a removed gallery tile) to the grid / table region it was in (`focusRegionOf`, remembered at open, focused through
+  `focusFirst` from `lib/focusReturn`), then `<main>`; it carries `data-slot="dialog-content"` so `lib/focusReturn` treats it as part of a dialog chain. Chrome
   buttons are 40 px, 44 px under `pointer-coarse:`; transitions honour `motion-reduce`.
 - **The thumbnail gallery as a user.** `ThumbnailGalleryViewerDialog` is a thin wrapper: it maps the displayed gallery
   list to `ViewerImage`s (key = row id, `src` = `imageUrl(imagePath)`, the original file; caption = size and frame time,
@@ -2150,6 +2209,19 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   tap as outside and close. The wrapper therefore passes `onInteractOutside={(e) => e.preventDefault()}` (the viewer is
   fullscreen, so "outside" is only ever another layer). Tests: `ThumbnailGalleryViewerDialog.test.tsx`, including an
   integration with the real `ThumbnailGalleryDialog`.
+- **Gallery tiles are keyboard buttons.** Outside manage mode a tile's `<img>` is its "view" control, the same pattern as
+  `BlurredThumbnail`'s `onActivate` (the image itself, so its `aspect-video object-cover` box and lazy loading stay):
+  `role="button"`, `tabIndex=0`, an index-based name "View thumbnail N" (never the item's title), Enter / Space (default
+  prevented, so Space doesn't scroll the dialog) open the viewer at that index exactly like a click. Tab order per tile:
+  the image, then its hover buttons (revealed on focus). The focus ring is an outline with a negative offset
+  (`focus-visible:outline-3 -outline-offset-3 outline-ring/80`): drawn on top of the picture and inside its box, so the
+  tile's `overflow-hidden` doesn't clip it (an inset box-shadow would sit under the image). A click focuses the image
+  first (`preventScroll`), because a tap or Safari's click doesn't, and the viewer returns focus to whatever was
+  focused when it opened. The gallery's own raw `DialogPrimitive.Content` carries the shared focus-return wiring
+  (`data-slot="dialog-content"`, `armFocusReturn` on open, `restoreFocusAfterDialog` on close): without it the menu origin of
+  "View Gallery…" stayed pending, and a tile opened within 1.5 s of choosing it sent focus back to the ⋮ trigger behind the
+  gallery. Manage mode is unchanged (the tile is a `role="checkbox"`; the image is not focusable). The handlers are made
+  inside the memoized tile from its own props, so a selection change still re-renders only the changed tiles.
 - **The item page's favorites strip as a user (read-only).** `FavoriteThumbnailsStrip` (rendered by
   `LibraryItemDetail` above "More from this collection", so the admin and Browse item pages both have it) is the
   viewer's second gallery consumer and passes no `actions`. It takes the page's `locked` (blurred, privacy not ignored,

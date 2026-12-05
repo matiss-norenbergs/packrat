@@ -190,6 +190,9 @@ func run() error {
 	} else if changed {
 		log.Printf("yt-dlp cookies file brought in line with the saved setting")
 	}
+	// Warm the yt-dlp version cache (current + PyPI latest) in the background so the first sidebar
+	// load is served from it; never blocks or fails startup.
+	ytdlpSvc.WarmVersionCache()
 	// Tool versions are gathered off the startup path, then one startup event is recorded.
 	go func() {
 		schema, _ := db.SchemaVersion(conn)

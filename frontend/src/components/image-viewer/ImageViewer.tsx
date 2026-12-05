@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { ChevronLeftIcon, ChevronRightIcon, ImageOffIcon, Loader2Icon, XIcon } from "lucide-react"
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
-import { armFocusReturn, restoreFocusAfterDialog } from "@/lib/focusReturn"
+import { armFocusReturn, focusFirst, focusRegionOf, restoreFocusAfterDialog } from "@/lib/focusReturn"
 import { cn } from "@/lib/utils"
 import { isOnContainedPicture } from "./geometry"
 import { swipeStep } from "./swipe"
@@ -78,6 +78,8 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
   const [load, setLoad] = useState<{ key: ViewerImage["key"] | null; state: LoadState }>({ key: null, state: "loading" })
   const contentRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
+  // The opener's grid / table region, remembered at open: the fallback when the opener is gone (its tile was removed).
+  const openerRegionRef = useRef<HTMLElement | null>(null)
   const swipeRef = useRef<{ id: number; x: number; y: number } | null>(null)
   const pointersRef = useRef(new Set<number>())
   const swipedAtRef = useRef(0)
@@ -195,6 +197,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
           onOpenAutoFocus={(e) => {
             // Focus the viewer itself rather than its first button, so the Close tooltip doesn't pop up on open.
             openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+            openerRegionRef.current = focusRegionOf(openerRef.current)
             armFocusReturn()
             e.preventDefault()
             contentRef.current?.focus({ preventScroll: true })
@@ -204,11 +207,15 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
             if (e.defaultPrevented) return
             // No Radix Trigger here (the callers open it from state), so the viewer hands focus back itself, as the
             // controlled AlertDialogs do: to the control that opened it, or, when that is gone (its button hid because
-            // the image got blurred again), to the page's main region. Never <body>.
+            // the image got blurred again, or its gallery tile was removed), to the grid / table region it was in, then
+            // to the page's main region. Never <body>.
             e.preventDefault()
             const opener = openerRef.current
+            const region = openerRegionRef.current
             openerRef.current = null
+            openerRegionRef.current = null
             if (opener?.isConnected) opener.focus({ preventScroll: true })
+            else if (focusFirst(region)) return
             else {
               const main = document.querySelector<HTMLElement>("main")
               if (main && !main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1")

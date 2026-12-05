@@ -90,6 +90,16 @@ function tryFocus(el: HTMLElement | null): boolean {
   return document.activeElement === el
 }
 
+/** The table / grid region `el` sits in: where focus falls back to when `el` itself is gone. */
+export function focusRegionOf(el: HTMLElement | null): HTMLElement | null {
+  return el?.closest<HTMLElement>(REGION) ?? null
+}
+
+/** Focuses the first of `els` that is still in the DOM and takes focus (a region gets `tabindex=-1`); false if none did. */
+export function focusFirst(...els: (HTMLElement | null)[]): boolean {
+  return els.some(tryFocus)
+}
+
 /** The `onCloseAutoFocus` of a dialog: put focus back on the armed origin instead of letting it fall to <body>. */
 export function restoreFocusAfterDialog(e: Event) {
   if (!armed) return

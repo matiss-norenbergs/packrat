@@ -45,7 +45,7 @@ func (s *YtDlpService) LatestVersion(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, versionCheckTimeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://pypi.org/pypi/yt-dlp/json", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pypiURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("building PyPI request: %w", err)
 	}
@@ -97,7 +97,8 @@ type UpdateResult struct {
 }
 
 // Update runs `pip install --upgrade --break-system-packages yt-dlp` and, on success, returns the
-// new version by calling Version again. When CurlCffiSpec is set it then makes sure curl_cffi
+// new version by calling Version again (each such read also refreshes the version cache, see
+// freshVersion). When CurlCffiSpec is set it then makes sure curl_cffi
 // still satisfies that requirement (ensureCurlCffi), because a newer yt-dlp may move the window
 // of curl_cffi versions its impersonation accepts and an old volume would otherwise keep a
 // version that silently turns impersonation off. If pip rejects --break-system-packages (older pip that
@@ -118,6 +119,9 @@ func (s *YtDlpService) Update(ctx context.Context) (UpdateResult, error) {
 		return UpdateResult{}, ErrUpdateInProgress
 	}
 	defer s.updateMu.Unlock()
+	// pip is about to replace yt-dlp: nothing cached before this point may be served as fresh.
+	// Every outcome below ends in a fresh read (freshVersion) that refreshes or forgets the cache.
+	s.invalidateVersion()
 
 	base := context.WithoutCancel(ctx)
 
@@ -126,13 +130,13 @@ func (s *YtDlpService) Update(ctx context.Context) (UpdateResult, error) {
 	cancel()
 	if err != nil {
 		upErr := fmt.Errorf("updating yt-dlp: %w: %s", err, strings.TrimSpace(out))
-		if _, verr := s.Version(base); verr == nil {
+		if _, verr := s.freshVersion(base); verr == nil {
 			return UpdateResult{}, upErr
 		}
 		return UpdateResult{}, s.repair(base, upErr)
 	}
 
-	version, err := s.Version(base)
+	version, err := s.freshVersion(base)
 	if err != nil {
 		return UpdateResult{}, err
 	}
@@ -173,7 +177,7 @@ func (s *YtDlpService) repair(base context.Context, upErr error) error {
 	defer cancel()
 	out, err := s.runPip(rCtx, "yt-dlp", "--force-reinstall")
 	if err == nil {
-		_, err = s.Version(base)
+		_, err = s.freshVersion(base)
 	}
 	if err != nil {
 		return fmt.Errorf("%w; the update failed and yt-dlp could not be repaired: %v %s", upErr, err, strings.TrimSpace(out))

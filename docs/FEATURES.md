@@ -261,6 +261,11 @@ The live download queue.
     gallery/multi-image support (a real gallery-site integration is a possible future addition, not
     this). The image is re-encoded per Settings → Downloads → "Image conversion format" (default
     JPEG) and doubles as its own thumbnail.
+  - **Video quality** — Best, a height cap (2160p, 1440p, 1080p, 720p, 480p, 360p) or Worst. A cap picks the
+    highest version of known height at or below it. When the source does not say how tall its video is (a
+    bare link to a video file, for example), a cap can't be checked, so the file is downloaded as it is
+    instead of failing; a source whose versions are all known and all taller than the cap still fails with
+    "Requested format is not available".
   - A live preview card (thumbnail/title/uploader/duration for video/audio; the image itself for
     Image) fetches before you submit, unless "I trust this source" is enabled in Settings →
     Downloads. If the URL matches something already in the library, a duplicate warning is shown
@@ -682,6 +687,11 @@ without re-extracting or re-fetching anything.
   the viewer on to the next one (the previous one at the end); removing the last image closes it.
   ←/→, the **‹** / **›** buttons or a swipe on a touch screen move between images; Esc, **×** or a
   click beside the picture closes it.
+- **Keyboard:** Tab reaches each tile's image (announced as "View thumbnail N", with a focus ring) and then
+  its Set as thumbnail / favorite / Remove buttons, which appear while focused; Enter or Space opens the
+  viewer at that image. Closing the viewer (Esc, **×** or a click beside the picture) puts focus back on
+  the tile that opened it, or on the grid if that image was removed meanwhile. In manage mode Space / Enter
+  select a tile instead, as before.
 - Frames saved from "Choose from Video…" or a Frame Matching result remember the video time they
   came from, shown on the tile (precise to the millisecond in the tile tooltip and the viewer).
   Copies of an existing thumbnail, enhancement compare images, and images saved before this
@@ -1625,7 +1635,8 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   its feature off is allowed to finish. AI Enhancement keeps its own switch in its own tab, since it
   also needs a connection set up.
 - **yt-dlp** — shows the installed version and whether a newer one is available on PyPI; one-click
-  update. The update keeps running if you close the tab or reload (the result lands in the system log and
+  update. The server re-reads the installed version every 10 minutes and right after an update, and checks
+  PyPI every 6 hours (the sidebar's version line uses the same values). The update keeps running if you close the tab or reload (the result lands in the system log and
   the new version shows when you come back); a second click, or a second tab, while it runs answers
   "yt-dlp is already being updated. Try again in a moment." In the Docker image the update also makes sure
   curl_cffi (browser impersonation) is in the version range yt-dlp accepts; if only that step fails you get a

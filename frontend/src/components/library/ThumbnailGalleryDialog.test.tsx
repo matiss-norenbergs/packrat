@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { noteDropdownSelect, resetFocusReturn } from "@/lib/focusReturn"
 import type { LibraryItem, ThumbnailGalleryImage } from "@/types/api"
 import { ThumbnailGalleryDialog } from "./ThumbnailGalleryDialog"
 
@@ -262,6 +263,160 @@ describe("viewing and per-tile actions", () => {
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }))
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument() // sentinel: the dialog closed
     expect(gallery.remove.mutate).not.toHaveBeenCalled()
+  })
+})
+
+describe("keyboard", () => {
+  // A tile's image is its "view" button outside manage mode; n is its 1-based place in the displayed list.
+  const view = (n: number) => screen.getByRole("button", { name: `View thumbnail ${n}` })
+  const viewer = () => screen.queryByTestId("image-viewer")
+  const counter = () => screen.getByTestId("image-viewer-counter").textContent
+
+  it("names each tile image by its place, never by the item's title", () => {
+    renderDialog()
+    const views = screen.getAllByRole("button", { name: /^View thumbnail \d+$/ })
+    expect(views.map((v) => v.getAttribute("aria-label"))).toEqual(["View thumbnail 1", "View thumbnail 2", "View thumbnail 3", "View thumbnail 4", "View thumbnail 5"])
+    expect(views[0]).toHaveAttribute("tabindex", "0")
+    expect(views[0].tagName).toBe("IMG") // the image itself: its box, object-fit and lazy loading are unchanged
+    expect(views[0]).toHaveAttribute("loading", "lazy")
+    expect(views[0]).toHaveClass("aspect-video", "w-full", "object-cover", "cursor-zoom-in")
+    for (const v of views) expect(v.getAttribute("aria-label")).not.toContain(item.title)
+  })
+
+  it("Tab reaches the image first, then the tile's hover buttons, then the next tile", async () => {
+    const user = renderDialog()
+    for (let i = 0; i < 40 && document.activeElement !== view(1); i++) await user.tab()
+    expect(view(1)).toHaveFocus()
+    const tile = view(1).parentElement!
+    await user.tab()
+    expect(within(tile).getByRole("button", { name: "Set as thumbnail" })).toHaveFocus()
+    await user.tab()
+    expect(within(tile).getByRole("button", { name: "Add to favorites" })).toHaveFocus()
+    await user.tab()
+    const remove = within(tile).getByRole("button", { name: "Remove from gallery" })
+    expect(remove).toHaveFocus()
+    // Hidden until hover, but shown on keyboard focus.
+    expect(remove).toHaveClass("opacity-0", "group-hover:opacity-100", "focus-visible:opacity-100")
+    await user.tab()
+    expect(view(2)).toHaveFocus()
+  })
+
+  it.each([
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])("%s opens the viewer at that tile's place", async (_, key) => {
+    const user = renderDialog()
+    view(4).focus()
+    await user.keyboard(key)
+    expect(await screen.findByText(/^4 \/ 5/)).toBeInTheDocument()
+  })
+
+  it("Space does not scroll the dialog (its default is prevented), and other keys do nothing", () => {
+    renderDialog()
+    expect(fireEvent.keyDown(view(2), { key: "a" })).toBe(true) // not prevented
+    expect(viewer()).toBeNull() // sentinel for the next line: the viewer only opens on Enter / Space
+    expect(fireEvent.keyDown(view(2), { key: " " })).toBe(false) // prevented: no page / dialog scroll
+    expect(viewer()).not.toBeNull()
+  })
+
+  it.each([
+    ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+    ["the Close button", async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Close" }))],
+    ["a background click", async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByTestId("image-viewer-stage"))],
+  ])("closing the viewer with %s returns focus to the tile image that opened it", async (_, close) => {
+    const user = renderDialog()
+    const opener = view(3)
+    opener.focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByText(/^3 \/ 5/)).toBeInTheDocument()
+    expect(opener).not.toHaveFocus() // sentinel: focus moved into the viewer
+    await close(user)
+    await waitFor(() => expect(viewer()).toBeNull())
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it("a mouse click on a tile also returns focus to it when the viewer closes", async () => {
+    const user = renderDialog()
+    await user.click(view(2))
+    expect(await screen.findByText(/^2 \/ 5/)).toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(view(2)).toHaveFocus())
+  })
+
+  it("a tile opened right after the gallery was chosen from a menu still gets focus back (not the menu's trigger)", async () => {
+    // The item's "⋮" menu: choosing "View Gallery…" leaves a pending focus origin (the trigger) for 1.5 s.
+    document.body.insertAdjacentHTML("beforeend", '<button id="actions">Actions</button><div role="menu" aria-labelledby="actions"><div role="menuitem" id="view-gallery">View Gallery…</div></div>')
+    try {
+      noteDropdownSelect(document.getElementById("view-gallery"))
+      const user = renderDialog()
+      const opener = view(2)
+      opener.focus()
+      await user.keyboard("{Enter}") // well inside the 1.5 s
+      expect(await screen.findByText(/^2 \/ 5/)).toBeInTheDocument()
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(viewer()).toBeNull())
+      await waitFor(() => expect(opener).toHaveFocus())
+    } finally {
+      document.getElementById("actions")?.remove()
+      document.querySelector("[role=menu][aria-labelledby=actions]")?.remove()
+      resetFocusReturn()
+    }
+  })
+
+  it("a tap that does not focus the image still returns focus to its tile", async () => {
+    const user = renderDialog()
+    const opener = view(4)
+    fireEvent.click(opener) // a bare click event: no pointerdown, so nothing focuses the <img> on the way
+    expect(await screen.findByText(/^4 \/ 5/)).toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(viewer()).toBeNull())
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
+  it("after a remove from the viewer, focus still returns to the opener tile", async () => {
+    const user = renderDialog()
+    view(2).focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByText(/^2 \/ 5/)).toBeInTheDocument()
+    await user.click(within(screen.getByTestId("image-viewer")).getByRole("button", { name: "Remove from gallery" }))
+    const confirm = await screen.findByRole("alertdialog")
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    expect(viewer()).not.toBeNull() // Cancel closes only the confirmation
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(viewer()).toBeNull())
+    await waitFor(() => expect(view(2)).toHaveFocus())
+  })
+
+  it("when the opener tile was removed, focus goes to the gallery's grid region", async () => {
+    const user = userEvent.setup()
+    // A new element each time, so the rerender reaches the dialog (an identical element would bail out).
+    const ui = () => (
+      <TooltipProvider>
+        <ThumbnailGalleryDialog item={item} open onOpenChange={() => {}} />
+      </TooltipProvider>
+    )
+    const { rerender } = render(ui())
+    view(2).focus() // displayed 2nd: id 5
+    await user.keyboard("{Enter}")
+    expect(await screen.findByText(/^2 \/ 5/)).toBeInTheDocument()
+    gallery.data = { images: IMAGES.filter((img) => img.id !== 5) } // removed (the server answered the delete)
+    rerender(ui())
+    await waitFor(() => expect(counter()).toMatch(/^2 \/ 4/)) // sentinel: the viewer moved on to the next image
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(viewer()).toBeNull())
+    await waitFor(() => expect(region()).toHaveFocus())
+  })
+
+  it("manage mode keeps the tiles as checkboxes: no view buttons, Enter toggles instead of opening", async () => {
+    const user = renderDialog()
+    await user.click(screen.getByRole("switch"))
+    expect(screen.queryAllByRole("button", { name: /^View thumbnail/ })).toHaveLength(0)
+    expect(screen.getAllByAltText("Saved thumbnail")[0]).not.toHaveAttribute("tabindex")
+    manageTiles()[1].focus()
+    await user.keyboard("{Enter}")
+    expect(selectedIds()).toEqual([5])
+    expect(viewer()).toBeNull()
   })
 })
 

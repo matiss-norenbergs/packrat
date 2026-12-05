@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { armFocusReturn, noteContextSelect, resetFocusReturn, restoreFocusAfterDialog } from "@/lib/focusReturn"
+import { armFocusReturn, focusFirst, focusRegionOf, noteContextSelect, resetFocusReturn, restoreFocusAfterDialog } from "@/lib/focusReturn"
 
 // DOM-level tests of the state machine: dialogs are bare elements carrying the attributes the module looks for.
 let origin: HTMLButtonElement
@@ -143,5 +143,26 @@ describe("focus return origin", () => {
     restoreFocusAfterDialog(e)
     expect(origin).toHaveFocus()
     expect(e.defaultPrevented).toBe(true)
+  })
+})
+
+describe("focusRegionOf / focusFirst", () => {
+  it("finds the grid region an element sits in, or null", () => {
+    document.body.innerHTML = '<div id="grid" data-focus-region><img id="tile" tabindex="0"></div><button id="loose">x</button>'
+    const grid = document.getElementById("grid")
+    expect(focusRegionOf(document.getElementById("tile"))).toBe(grid)
+    expect(focusRegionOf(document.getElementById("loose"))).toBeNull()
+    expect(focusRegionOf(null)).toBeNull()
+  })
+
+  it("focuses the first element that is still connected, making a region focusable by script", () => {
+    document.body.innerHTML = '<div id="grid" data-focus-region><img id="tile" tabindex="0"></div>'
+    const grid = document.getElementById("grid")
+    const tile = document.getElementById("tile")
+    tile?.remove()
+    expect(focusFirst(tile, grid)).toBe(true)
+    expect(grid).toHaveFocus()
+    expect(grid).toHaveAttribute("tabindex", "-1")
+    expect(focusFirst(null, tile)).toBe(false)
   })
 })
