@@ -868,7 +868,8 @@ collection's Artist default — see Collections above).
   order), starting at the one you clicked, with ←/→, the on-screen arrows or a swipe to move between them (it stops at
   the ends). A private artist's images with privacy on work as before: a click reveals/hides them all together, and
   once revealed each image gets a small **View image** button in the bottom-right corner that opens the viewer at that
-  image; the buttons appear only then. Hiding them again (or reveal-all off, another artist selected, the panel
+  image (on the small "Other images" thumbnails it is a little smaller and closer to the corner with a mouse); the
+  buttons appear only then. Hiding them again (or reveal-all off, another artist selected, the panel
   closed) also closes the viewer. Deleting an image
   in another tab while the viewer is open just shortens the list.
 - **Private flag** — with **Enable privacy** on, the artist dialog has a **Private** checkbox and the table gets a

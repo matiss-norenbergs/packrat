@@ -2274,7 +2274,11 @@ thumbnail gallery (`ThumbnailGalleryViewerDialog`, with `actions`) and the item 
   so a private image is never opened by a stray click. For a **blurred** image that is revealed, the entry is
   `ViewImageButton` (same folder), a 24 px dark circle in the image box's corner (the box is `relative`; a 10 px offset
   keeps its 44 px `touchHitArea(24)` inside an `overflow-hidden` box), labelled "View image", `stopPropagation` so the
-  image's own hide click is untouched; it is not rendered for a non-blurred image.
+  image's own hide click is untouched; it is not rendered for a non-blurred image. Its `compact` variant, used only
+  by the Artists panel's small "Other images" tiles (about 72 px, where the 10 px inset put the button near the
+  middle), is 20 px and 4 px from the corner with a mouse (the 3 px focus ring still fits inside the box); under
+  `pointer-coarse:` it keeps the regular 24 px and 10 px inset, so its 44 px tap area stays inside the tile. The main
+  artist image and the Collections panel use the regular button.
 
   | Image state | Click on the image | Corner "View image" button |
   | --- | --- | --- |

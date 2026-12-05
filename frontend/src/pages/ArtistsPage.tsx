@@ -285,7 +285,9 @@ export function ArtistImagesPanel({
       )
     : []
   const openViewer = (start: number) => setViewer({ artistId: artist.id, start })
-  const viewButton = (start: number) => isBlurred && canView && <ViewImageButton onView={() => openViewer(start)} />
+  // The small "Other images" tiles get the compact button (closer to the corner; see ViewImageButton).
+  const viewButton = (start: number, compact = false) =>
+    isBlurred && canView && <ViewImageButton compact={compact} onView={() => openViewer(start)} />
   const otherStart = artist.selectedImagePath ? 1 : 0
 
   return (
@@ -323,7 +325,7 @@ export function ArtistImagesPanel({
                   {...revealProps}
                   onActivate={() => openViewer(otherStart + i)}
                 />
-                {viewButton(otherStart + i)}
+                {viewButton(otherStart + i, true)}
               </div>
             ))}
           </div>
