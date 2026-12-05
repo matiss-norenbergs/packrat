@@ -45,6 +45,9 @@ type YtDlpService struct {
 
 	// updateMu is held (via TryLock) for the whole of Update, repair included.
 	updateMu sync.Mutex
+
+	// versions caches `yt-dlp --version` and the PyPI latest version (version_cache.go).
+	versions versionCache
 }
 
 func NewYtDlpService(binPath, ffmpegPath, pipPath string, settingsRepo *repository.SettingsRepo, maxConcurrentTranscodes int) *YtDlpService {

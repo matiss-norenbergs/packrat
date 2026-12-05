@@ -1625,7 +1625,8 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   its feature off is allowed to finish. AI Enhancement keeps its own switch in its own tab, since it
   also needs a connection set up.
 - **yt-dlp** — shows the installed version and whether a newer one is available on PyPI; one-click
-  update. The update keeps running if you close the tab or reload (the result lands in the system log and
+  update. The server re-reads the installed version every 10 minutes and right after an update, and checks
+  PyPI every 6 hours (the sidebar's version line uses the same values). The update keeps running if you close the tab or reload (the result lands in the system log and
   the new version shows when you come back); a second click, or a second tab, while it runs answers
   "yt-dlp is already being updated. Try again in a moment." In the Docker image the update also makes sure
   curl_cffi (browser impersonation) is in the version range yt-dlp accepts; if only that step fails you get a

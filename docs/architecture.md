@@ -1027,6 +1027,43 @@ with no yt-dlp at all, so the flow is built to never do that:
   install simply leaves it unset (no curl_cffi step, exactly the old behavior) and the range stays
   overridable in compose.
 
+### The yt-dlp version cache (`downloader/version_cache.go`)
+
+Every page's sidebar (and Settings → yt-dlp) asks `GET /api/ytdlp/version`. Reading the installed
+version means starting yt-dlp's Python (`yt-dlp --version`), which takes 3 to 10 s on a Windows bind
+mount and longer while downloads run, and the PyPI lookup is a network call. Doing both per request made
+the endpoint slow and, past the 10 s exec timeout, a `500`. `YtDlpService` now keeps both in a small
+in-memory cache (`versionCache`, zero value ready, nothing persisted):
+
+- **Installed version (`CurrentVersion`).** Served from the cache for `currentVersionTTL` (10 minutes).
+  On a miss one `yt-dlp --version` runs, detached from any single request and shared by every caller
+  that arrives meanwhile (a mutex plus one in-flight record; `golang.org/x/sync` is not a dependency). The
+  binary only changes through `Update` (which refreshes the cache itself) or an image upgrade (a restart,
+  which empties it), so the TTL only bounds how long a change made behind Packrat's back (a manual `pip`
+  in the container) stays unseen, at the cost of one exec per 10 minutes however many pages are open.
+- **Invalidation.** `Update` bumps the cache's generation before pip runs (an exec that started earlier
+  never stores its result, and new callers never join it) and every fresh read it already makes (after
+  the upgrade, after a failure, after the repair) goes through `freshVersion`, which stores the result. A
+  fresh read that *fails* there forgets the last known value: after an update, a yt-dlp that does not
+  run is broken, not slow, and the old version must not be passed off as installed.
+- **Serve stale on failure.** When the exec fails or times out and a last known value exists, that value
+  is served (logged once per failure streak) and kept for `currentVersionRetry` (1 minute) before the next
+  exec is tried, so a struggling volume is not hit by every request. With no value known the handler
+  answers `503` with `Retry-After: 10` and "The yt-dlp version could not be read right now. Try again in a
+  moment." (never a `500`); the sidebar simply hides the version line while the query has no data.
+- **Latest version (`CachedLatestVersion`), stale-while-revalidate.** Cached for `latestVersionTTL`
+  (6 hours: yt-dlp releases a few times a month). A cached value, even an expired one, is returned at once;
+  an expired one starts a background refresh (one at a time, its own 10 s timeout). With nothing cached
+  the request waits at most `latestVersionWait` (2 s) and otherwise answers without `latestVersion`
+  (exactly like a PyPI failure) while the lookup continues, so the next call has it. A failed refresh keeps
+  the last good value and is not retried for `latestVersionRetry` (5 minutes).
+- **Warm start.** `main` calls `WarmVersionCache()` in the background at startup (the startup system event's
+  version read joins it), so the first sidebar load is served from the cache; it never blocks or fails
+  startup.
+- **Tests.** The TTLs, the PyPI URL and the clock are unexported package variables (`versionNow`,
+  `pypiURL`, plus `SetPyPIURLForTest` for the `api` tests), not settings. The app's own GitHub
+  "latest release" check (`internal/version.Cache`) is a separate, simpler cache.
+
 ### The yt-dlp venv guard (`docker/entrypoint.sh`)
 
 yt-dlp lives in a venv on the data volume (`/app/data/ytdlp-venv`), and a venv is tied to the Python that

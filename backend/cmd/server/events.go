@@ -44,7 +44,8 @@ func recordStartup(ctx context.Context, rec *sysevents.Recorder, schemaVersion i
 		"appVersion":    version.Version,
 		"schemaVersion": schemaVersion,
 	}
-	if v, err := ytdlp.Version(vctx); err == nil {
+	// CurrentVersion also warms the version cache the sidebar reads.
+	if v, err := ytdlp.CurrentVersion(vctx); err == nil {
 		details["ytdlpVersion"] = v
 	}
 	if v, err := downloader.FFmpegVersion(vctx, ffmpegPath); err == nil {
