@@ -2672,6 +2672,13 @@ get it too) therefore sets, before the file is served:
   already set) and no `Content-Disposition`. For everything else: `application/octet-stream` and
   `Content-Disposition: attachment`. Only the final extension counts, case-insensitively, so
   `x.mp4.svg` is an attachment.
+- Those two describe the *file*, so they are kept only on a successful status (`200`, `206`, `304`). An
+  error (`404` for a missing file, gin's static 404 or a directory; `401` from `RequireAuth`) drops the preset
+  `Content-Type` and the `attachment` disposition the moment its status is known, and goes out as its writer
+  sets it (`text/plain`, `application/json`) or, for an empty `404`, with no `Content-Type`; nosniff and the CSP
+  stay. The status is only known inside the handler (`http.FileServer`, gin's static 404 and `c.JSON` write
+  the header block there), so this is the same status-aware response writer (`statusHookWriter`,
+  `status_writer.go`) that `LongCacheImmutableImages` uses to set its `Cache-Control` on success only.
 
 **The allowlist** (`inlineFileTypes`) is built from what the app writes, imports and plays: images
 (`jpg jpeg png webp gif bmp avif tif tiff` — `imagefetch`'s accepted types, `imageproc`, `thumbwrite`),

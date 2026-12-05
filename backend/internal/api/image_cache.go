@@ -69,45 +69,6 @@ func isImmutableImage(rel string) bool {
 	return immutableImageRE.MatchString(rel)
 }
 
-// longCacheWriter swaps the Cache-Control header the moment the status is
-// known. http.FileServer (gin's StaticFS) writes the header block before the
-// handler returns, so setting it after c.Next() would be too late, and setting
-// it before would also mark 404s.
-type longCacheWriter struct {
-	gin.ResponseWriter
-	decided bool
-}
-
-func (w *longCacheWriter) decide(code int) {
-	if w.decided {
-		return
-	}
-	w.decided = true
-	if code == 200 || code == 206 || code == 304 {
-		w.Header().Set("Cache-Control", immutableImageCacheControl)
-	}
-}
-
-func (w *longCacheWriter) WriteHeader(code int) {
-	w.decide(code)
-	w.ResponseWriter.WriteHeader(code)
-}
-
-func (w *longCacheWriter) WriteHeaderNow() {
-	w.decide(w.ResponseWriter.Status())
-	w.ResponseWriter.WriteHeaderNow()
-}
-
-func (w *longCacheWriter) Write(b []byte) (int, error) {
-	w.decide(w.ResponseWriter.Status())
-	return w.ResponseWriter.Write(b)
-}
-
-func (w *longCacheWriter) WriteString(s string) (int, error) {
-	w.decide(w.ResponseWriter.Status())
-	return w.ResponseWriter.WriteString(s)
-}
-
 // LongCacheImmutableImages upgrades successful (200/206/304) /local-images
 // responses for derivative paths to a one-year immutable Cache-Control, while
 // everything else under the route keeps whatever the chain set before it
@@ -125,7 +86,14 @@ func LongCacheImmutableImages(policy *ImageCachePolicy) gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		c.Writer = &longCacheWriter{ResponseWriter: c.Writer}
+		// Decided when the status is known (statusHookWriter): the header block
+		// is written inside the static handler, and a 404 must not be marked.
+		h := c.Writer.Header()
+		c.Writer = &statusHookWriter{ResponseWriter: c.Writer, onStatus: func(code int) {
+			if isServedSuccess(code) {
+				h.Set("Cache-Control", immutableImageCacheControl)
+			}
+		}}
 		c.Next()
 	}
 }
