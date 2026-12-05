@@ -683,11 +683,15 @@ without re-extracting or re-fetching anything.
   shows "n / N" (with more than one image), the image's size and its frame time when known, and
   three controls: **Set as thumbnail** (disabled while a thumbnail is being applied), the
   favorite heart (filled for a favorite) and **Remove from gallery**, which asks for confirmation
-  first; Cancel or Esc in that confirmation closes only the confirmation. Removing an image moves
+  first; Cancel or Esc in that confirmation closes only the confirmation and puts focus back on the
+  Remove button that opened it (the same for a tile's Remove and the manage-mode Delete). After a confirmed
+  remove, focus stays in the viewer (or, for a tile, on the grid), never on the page behind. Removing an image moves
   the viewer on to the next one (the previous one at the end); removing the last image closes it.
   ←/→, the **‹** / **›** buttons or a swipe on a touch screen move between images; Esc, **×** or a
   click beside the picture closes it.
-- **Keyboard:** Tab reaches each tile's image (announced as "View thumbnail N", with a focus ring) and then
+- **Keyboard:** opening the gallery (from the item's ⋮ menu) moves focus into the dialog, so the first Tab
+  goes to its header controls rather than the page behind it; closing it puts focus back on that ⋮ button.
+  Tab reaches each tile's image (announced as "View thumbnail N", with a focus ring) and then
   its Set as thumbnail / favorite / Remove buttons, which appear while focused; Enter or Space opens the
   viewer at that image. Closing the viewer (Esc, **×** or a click beside the picture) puts focus back on
   the tile that opened it, or on the grid if that image was removed meanwhile. In manage mode Space / Enter
@@ -1635,7 +1639,9 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   its feature off is allowed to finish. AI Enhancement keeps its own switch in its own tab, since it
   also needs a connection set up.
 - **yt-dlp** — shows the installed version and whether a newer one is available on PyPI; one-click
-  update. The server re-reads the installed version every 10 minutes and right after an update, and checks
+  update. If the server can't read the installed version right now (it answers `503`), the card says
+  "Couldn't read the yt-dlp version right now." with a **Retry** button instead of loading forever; **Update
+  yt-dlp** stays available there (it does not need the current version, and it is also the fix for a broken install). The server re-reads the installed version every 10 minutes and right after an update, and checks
   PyPI every 6 hours (the sidebar's version line uses the same values). The update keeps running if you close the tab or reload (the result lands in the system log and
   the new version shows when you come back); a second click, or a second tab, while it runs answers
   "yt-dlp is already being updated. Try again in a moment." In the Docker image the update also makes sure

@@ -1,4 +1,4 @@
-import { Cookie, Globe, Package } from "lucide-react"
+import { Cookie, Globe, Package, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FieldLabel } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
@@ -40,7 +40,7 @@ export function YtDlpTab() {
 
 function YtDlpTabBody({ settings }: { settings: Settings }) {
   const updateSettings = useUpdateSettings()
-  const { data, isLoading } = useYtDlpVersion()
+  const { data, isError, refetch } = useYtDlpVersion()
   const update = useUpdateYtDlp()
   const { field, afterSave } = useSettingsDraft(settings, toForm)
   const [cookiesBrowser, setCookiesBrowser] = field("cookiesBrowser")
@@ -61,14 +61,21 @@ function YtDlpTabBody({ settings }: { settings: Settings }) {
   if (!Number.isNaN(retriesValue) && retriesValue !== settings.ytdlpRetries) payload.ytdlpRetries = retriesValue
   const dirty = Object.keys(payload).length > 0
 
+  const updateRow = (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="outline" onClick={() => update.mutate()} disabled={update.isPending}>
+        {update.isPending ? "Updating…" : "Update yt-dlp"}
+      </Button>
+      <span className="text-xs text-muted-foreground">Runs immediately; not part of Save.</span>
+    </div>
+  )
+
   return (
     <div className="flex min-h-full flex-col">
       <div className="max-w-3xl space-y-6 pb-6">
         <SettingsCard icon={Package} title="yt-dlp version">
           <div className="max-w-lg space-y-4">
-            {isLoading || !data ? (
-              <Skeleton className="h-16 w-full" />
-            ) : (
+            {data ? (
               <>
                 <div className="space-y-1 text-sm">
                   <p>
@@ -84,13 +91,23 @@ function YtDlpTabBody({ settings }: { settings: Settings }) {
                     </p>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="outline" onClick={() => update.mutate()} disabled={update.isPending}>
-                    {update.isPending ? "Updating…" : "Update yt-dlp"}
-                  </Button>
-                  <span className="text-xs text-muted-foreground">Runs immediately; not part of Save.</span>
-                </div>
+                {updateRow}
               </>
+            ) : isError ? (
+              // The version could not be read (the server answers 503 then). Retry goes back to the skeleton while it
+              // loads (a query with no data yet is pending again). Updating does not need the current version (and is the
+              // fix for a broken install), so Update stays available next to Retry.
+              <>
+                <div role="alert" className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm text-destructive">Couldn't read the yt-dlp version right now.</p>
+                  <Button variant="outline" size="sm" className="pointer-coarse:min-h-11" onClick={() => refetch()}>
+                    <RefreshCw /> Retry
+                  </Button>
+                </div>
+                {updateRow}
+              </>
+            ) : (
+              <Skeleton className="h-16 w-full" />
             )}
           </div>
         </SettingsCard>

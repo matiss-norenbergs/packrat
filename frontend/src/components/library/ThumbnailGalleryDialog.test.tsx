@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -383,6 +384,10 @@ describe("keyboard", () => {
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }))
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
     expect(viewer()).not.toBeNull() // Cancel closes only the confirmation
+    // Focus is back on the viewer's Remove button, whose tooltip the first Escape dismisses; the second closes the viewer.
+    await waitFor(() => expect(within(screen.getByTestId("image-viewer")).getByRole("button", { name: "Remove from gallery" })).toHaveFocus())
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
     await user.keyboard("{Escape}")
     await waitFor(() => expect(viewer()).toBeNull())
     await waitFor(() => expect(view(2)).toHaveFocus())
@@ -417,6 +422,98 @@ describe("keyboard", () => {
     await user.keyboard("{Enter}")
     expect(selectedIds()).toEqual([5])
     expect(viewer()).toBeNull()
+  })
+})
+
+describe("focus around the remove confirmation and the dialog itself", () => {
+  const view = (n: number) => screen.getByRole("button", { name: `View thumbnail ${n}` })
+  const viewer = () => screen.queryByTestId("image-viewer")
+  const viewerRemove = () => within(screen.getByTestId("image-viewer")).getByRole("button", { name: "Remove from gallery" })
+
+  // The viewer open on the 2nd displayed image, its Remove button focused and pressed with the keyboard.
+  async function openConfirmFromViewer(user: ReturnType<typeof userEvent.setup>) {
+    view(2).focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByText(/^2 \/ 5/)).toBeInTheDocument()
+    viewerRemove().focus()
+    await user.keyboard("{Enter}")
+    const confirm = await screen.findByRole("alertdialog")
+    expect(within(confirm).getByRole("button", { name: "Cancel" })).toHaveFocus() // sentinel: focus moved into the confirm
+    return confirm
+  }
+
+  it.each([
+    ["Cancel", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Enter}")], // Enter on the focused Cancel
+    ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+  ])("%s on the confirm opened from the viewer returns focus to the viewer's Remove button", async (_, dismiss) => {
+    const user = renderDialog()
+    await openConfirmFromViewer(user)
+    await dismiss(user)
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    expect(viewer()).not.toBeNull() // only the confirm closed
+    await waitFor(() => expect(viewerRemove()).toHaveFocus())
+    expect(gallery.remove.mutate).not.toHaveBeenCalled()
+  })
+
+  it("a confirmed remove from the viewer leaves focus inside the viewer, never on <body>", async () => {
+    const user = renderDialog()
+    const confirm = await openConfirmFromViewer(user)
+    await user.click(within(confirm).getByRole("button", { name: "Remove" }))
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    expect(gallery.remove.mutate).toHaveBeenCalledWith({ id: 7, galleryIds: [5] }) // sentinel: the delete was sent
+    await waitFor(() => expect(screen.getByTestId("image-viewer")).toHaveFocus())
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it("Cancel on the confirm opened from a tile's Remove returns focus to that button", async () => {
+    const user = renderDialog()
+    const remove = within(view(3).parentElement!).getByRole("button", { name: "Remove from gallery" })
+    remove.focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(remove).toHaveFocus())
+  })
+
+  it("opening moves focus into the dialog, and closing returns it to the menu trigger it came from", async () => {
+    // The item's "⋮" menu: choosing "View Gallery…" leaves the trigger as the pending focus origin (lib/focusReturn).
+    document.body.insertAdjacentHTML("beforeend", '<button id="actions">Actions</button><div role="menu" aria-labelledby="actions"><div role="menuitem" id="view-gallery">View Gallery…</div></div>')
+    const trigger = document.getElementById("actions")!
+    function Host() {
+      const [open, setOpen] = useState(false)
+      return (
+        <TooltipProvider>
+          <button type="button" onClick={() => {
+            noteDropdownSelect(document.getElementById("view-gallery"))
+            setOpen(true)
+          }}>
+            open gallery
+          </button>
+          <ThumbnailGalleryDialog item={item} open={open} onOpenChange={setOpen} />
+        </TooltipProvider>
+      )
+    }
+    try {
+      const user = userEvent.setup()
+      render(<Host />)
+      trigger.focus()
+      fireEvent.click(screen.getByRole("button", { name: "open gallery" })) // no focus move: the trigger keeps it, as a real menu leaves it
+      const dialog = await screen.findByRole("dialog")
+      await waitFor(() => expect(dialog).toHaveFocus())
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument() // opening popped no tooltip (focus is on no control)
+      await user.tab()
+      expect(screen.getByRole("button", { name: "About this gallery" })).toHaveFocus() // Tab walks the dialog, not the page behind
+      await user.keyboard("{Escape}") // dismisses the focused button's tooltip
+      await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      await waitFor(() => expect(trigger).toHaveFocus())
+    } finally {
+      document.getElementById("actions")?.remove()
+      document.querySelector("[role=menu][aria-labelledby=actions]")?.remove()
+      resetFocusReturn()
+    }
   })
 })
 
