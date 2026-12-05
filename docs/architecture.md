@@ -1351,9 +1351,21 @@ broadcast so the Library refetches.
   fails ("no free name") and no row is created. The clashing file and its sidecars are never touched,
   and thumbnail cleanup/derivation use the new path only. A file no row claims is not a clash and is
   adopted as before. Redownloads (scratch file) and images (own name check) skip this. `runYtDlp` is
-  the shared run + exit-code leniency + output validation step. On a failed library write only a file
-  this run created is removed: not one yt-dlp reported as "already been downloaded" (adopted) and not
-  one another row claims.
+  the shared run + exit-code leniency + output validation step.
+- **A failed library write removes only what the run created.** When the download finished but its
+  library row can't be written, the output file and (not for images) its `<stem>.jpg` thumbnail
+  sidecar are deleted so a retry downloads afresh, each only if this run created it. "Created" is
+  decided from a listing of the destination folder taken just before yt-dlp (or the image fetch)
+  runs (`snapshotDir`, names only: one directory read, no stat per entry): a name that was already
+  there is never deleted, whatever yt-dlp did to it. yt-dlp's output can't decide it: Packrat runs it
+  with `--print`, which implies `--quiet`, so "has already been downloaded" is never printed; mtime/
+  ctime can't either, because on a skipped download `--embed-metadata` still rewrites the existing
+  file (new inode and ctime, mtime restored), and file times also depend on yt-dlp's `--mtime`
+  default and the file server's clock. Names compare case-insensitively (a case-insensitive
+  filesystem may report either spelling); a path outside the listed folder, or a failed listing,
+  counts as pre-existing (when in doubt nothing is deleted, at worst a file is left behind). A file
+  another row claims (`pathClaimedByOther`) is never deleted either. Redownloads write a fresh
+  scratch name and handle their own failure (`completeRedownload`).
 - **Partial files and the scratch lifecycle.** A run learns which files it is writing from yt-dlp's
   progress lines (`%(progress.filename)s`, collected into `RunResult.Destinations`; a
   `[download] Destination:` line is collected too, but yt-dlp never prints one here because `--print`

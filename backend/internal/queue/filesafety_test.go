@@ -222,7 +222,7 @@ cp "$src" "$last"
 
 func TestLibraryWriteFailureFailsDownloadAndRemovesFiles(t *testing.T) {
 	e := newGhostEnv(t)
-	writeFile(t, filepath.Join(e.mediaRoot, "Clip.jpg"), "sidecar") // stands in for the run's thumbnail
+	e.flag("writethumb", true) // the run writes its own thumbnail sidecar
 	e.bc.onEvt = func(ev ws.Event) {
 		if ev.Type == ws.EventLibraryChanged && ev.Payload.(ws.LibraryChangedPayload).Reason == "ghost_created" {
 			e.failLibraryWrites()
