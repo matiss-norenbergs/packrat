@@ -261,6 +261,11 @@ The live download queue.
     gallery/multi-image support (a real gallery-site integration is a possible future addition, not
     this). The image is re-encoded per Settings → Downloads → "Image conversion format" (default
     JPEG) and doubles as its own thumbnail.
+  - **Video quality** — Best, a height cap (2160p, 1440p, 1080p, 720p, 480p, 360p) or Worst. A cap picks the
+    highest version of known height at or below it. When the source does not say how tall its video is (a
+    bare link to a video file, for example), a cap can't be checked, so the file is downloaded as it is
+    instead of failing; a source whose versions are all known and all taller than the cap still fails with
+    "Requested format is not available".
   - A live preview card (thumbnail/title/uploader/duration for video/audio; the image itself for
     Image) fetches before you submit, unless "I trust this source" is enabled in Settings →
     Downloads. If the URL matches something already in the library, a duplicate warning is shown

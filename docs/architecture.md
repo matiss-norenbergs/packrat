@@ -913,6 +913,27 @@ Playlist (`POST /downloads/playlist`) and batch (`POST /downloads/batch`) submis
 through the same per-item enqueue path (`enqueueDownload`), just with the entry list resolved
 server-side (playlist) or supplied as an array (batch) instead of one URL at a time.
 
+### Quality tiers: the yt-dlp format selector (`downloader/format.go`)
+
+`best` and `worst` are `bestvideo*+bestaudio/best` and `worstvideo*+worstaudio/worst`. A capped tier
+(`2160p` … `360p`, height N) is
+
+```
+bestvideo[height<=N]+bestaudio/best[height<=N]/bestvideo[height<=?N]+bestaudio/best[height<=?N]
+```
+
+read left to right: separate streams of known height within the cap, then a progressive format of known
+height within the cap, then the same two with yt-dlp's "or unknown" operator `<=?`, which also accepts a
+format whose height is unknown. That last step is what makes a capped tier work on a bare direct-file URL
+(the generic extractor reports no height, so `[height<=N]` alone excluded its only format and the download
+failed with "Requested format is not available", leaving a ghost). Because it comes last, a format of
+unknown height is only taken when nothing of known height fits, and a source whose formats are all known and
+all taller than the cap still fails (no silent `/best` fallback: that one was rejected because it downloads
+above the cap). Two alternatives were checked with yt-dlp 2026.11.23 against crafted info files and rejected:
+adding `/best` (breaks the cap) and only appending `best[height<=?N]` (fails a video-only stream of unknown
+height that needs merging). `TestFormatSelectorsWithRealYtDlp` keeps that matrix (it runs the real yt-dlp
+when one is installed or `YTDLP_BIN` points at one, and skips otherwise).
+
 ## `downloadType=image`: a direct-URL download with no `yt-dlp` involved
 
 `yt-dlp`'s extractors are built for video-hosting pages, not a bare link straight to an image file —

@@ -74,15 +74,6 @@ func TestParseFilepathLine(t *testing.T) {
 	}
 }
 
-func TestBuildFormatSelector(t *testing.T) {
-	if got := BuildFormatSelector("1080p"); got != "bestvideo[height<=1080]+bestaudio/best[height<=1080]" {
-		t.Fatalf("unexpected selector: %s", got)
-	}
-	if got := BuildFormatSelector("nonsense"); got != videoFormatSelectors["best"] {
-		t.Fatalf("expected fallback to best, got %s", got)
-	}
-}
-
 func TestParseDestinationLine(t *testing.T) {
 	cases := []struct {
 		line string
