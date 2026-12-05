@@ -75,6 +75,7 @@ func TestListDownloadsBlursByCollectionOnly(t *testing.T) {
 		}
 	}
 	mgr := queue.NewDownloadManager("", "", "", nil, conn, f.library, f.collections, nil, nil, f.tags, f.settings, nil, nil, nil, queue.NewProgressStore(), nil)
+	t.Cleanup(mgr.Embedder().Wait)
 	mount := func(r *gin.Engine) {
 		r.GET("/api/downloads", ListDownloads(mgr, conn, f.collections, f.tags, f.artists, f.settings))
 	}

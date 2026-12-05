@@ -24,6 +24,7 @@ func TestEnqueueRejectsNonHTTPURL(t *testing.T) {
 	}
 	downloads := repository.NewDownloadsRepo(conn)
 	mgr := NewDownloadManager("", "", "", nil, downloads, nil, nil, nil, nil, nil, nil, nil, nil, nil, NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr.Embedder().Wait)
 
 	for _, u := range []string{"-example", "file:///etc/hosts", "", "ftp://example.test/x", "https://"} {
 		_, err := mgr.Enqueue(context.Background(), models.Download{URL: u, DownloadType: "video", Quality: "best"})

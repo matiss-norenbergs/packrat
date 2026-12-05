@@ -233,6 +233,7 @@ func TestProcessEntriesFailedActionStaysRecorded(t *testing.T) {
 	sub.AutoDownload = true
 	sub.MediaType = "bogus" // violates downloads.download_type CHECK => enqueue fails
 	env.deps.Manager = queue.NewDownloadManager("", "", "", nil, repository.NewDownloadsRepo(env.conn), nil, nil, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(env.deps.Manager.Embedder().Wait)
 	entries := entriesN(1)
 
 	for i := 0; i < 2; i++ {

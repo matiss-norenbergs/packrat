@@ -75,6 +75,7 @@ func TestListDownloadsSameAsFullList(t *testing.T) {
 	seedBigDownloads(t, f, 60)
 	conn := repository.NewDownloadsRepo(f.conn)
 	mgr := queue.NewDownloadManager("", "", "", nil, conn, f.library, f.collections, nil, nil, f.tags, f.settings, nil, nil, nil, queue.NewProgressStore(), nil)
+	t.Cleanup(mgr.Embedder().Wait)
 
 	full, err := conn.List(context.Background())
 	if err != nil {

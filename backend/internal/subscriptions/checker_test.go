@@ -71,6 +71,7 @@ func TestProcessEntriesSkipsNonHTTPURL(t *testing.T) {
 	subs := repository.NewSubscriptionsRepo(conn)
 	downloads := repository.NewDownloadsRepo(conn)
 	mgr := queue.NewDownloadManager("", "", "", nil, downloads, nil, nil, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr.Embedder().Wait)
 	sub := models.Subscription{URL: "https://example.test/c", Title: "t", MediaType: "video", CheckIntervalHours: 6, Enabled: true, AutoDownload: true}
 	id, err := subs.Create(ctx, &sub)
 	if err != nil {

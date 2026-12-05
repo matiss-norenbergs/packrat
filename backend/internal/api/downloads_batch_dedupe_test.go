@@ -12,6 +12,7 @@ import (
 func runBatch(t *testing.T, f *privacyFixture, entries []batchEntry, skip bool) EnqueueResultResponse {
 	t.Helper()
 	mgr := queue.NewDownloadManager(f.mediaRoot, t.TempDir(), "", nil, f.downloads, f.library, nil, nil, nil, nil, nil, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr.Embedder().Wait)
 	res, err := enqueueBatch(context.Background(), mgr, f.collections, f.settings, f.library, repository.NewHistoryRepo(f.conn), f.responder(), entries, skip)
 	if err != nil {
 		t.Fatal(err)

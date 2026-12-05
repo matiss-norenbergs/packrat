@@ -159,6 +159,7 @@ func TestRetryHistoryReusesGhost(t *testing.T) {
 	settings := newSettingsRepoFor(e)
 	// Not started: the retry just needs to land in the queue.
 	mgr := queue.NewDownloadManager(e.mediaRoot, e.imagesRoot, "", nil, e.downloads, e.library, newCollectionsRepoFor(e), history, nil, nil, settings, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr.Embedder().Wait)
 	h := BulkRetryHistory(history, e.downloads, e.library, mgr, newCollectionsRepoFor(e), settings)
 	body := fmt.Sprintf(`{"ids":[%d]}`, histID)
 	w := e.do(t, h, http.MethodPost, "/history/bulk-retry", "/history/bulk-retry", body)
@@ -200,6 +201,7 @@ func TestRetryHistoryReusesGhost(t *testing.T) {
 		t.Fatal(err)
 	}
 	mgr2 := queue.NewDownloadManager(e2.mediaRoot, e2.imagesRoot, "", nil, e2.downloads, e2.library, newCollectionsRepoFor(e2), history2, nil, nil, newSettingsRepoFor(e2), nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(mgr2.Embedder().Wait)
 	h2 := BulkRetryHistory(history2, e2.downloads, e2.library, mgr2, newCollectionsRepoFor(e2), newSettingsRepoFor(e2))
 	w = e2.do(t, h2, http.MethodPost, "/history/bulk-retry", "/history/bulk-retry", fmt.Sprintf(`{"ids":[%d]}`, hist2))
 	out = BulkResultsResponse[int64]{}

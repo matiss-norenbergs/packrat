@@ -71,6 +71,7 @@ func newAtomicEnv(t *testing.T) *atomicEnv {
 	e.ytdlp = downloader.NewYtDlpService("", "", "", e.settings, 1)
 	e.ytdlp.CookiesFilePath = e.cookiesPath
 	e.mgr = queue.NewDownloadManager(t.TempDir(), t.TempDir(), "", e.ytdlp, e.downloads, e.library, e.collections, repository.NewHistoryRepo(conn), nil, nil, e.settings, nil, nil, nil, queue.NewProgressStore(), ws.NoopBroadcaster{})
+	t.Cleanup(e.mgr.Embedder().Wait)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
