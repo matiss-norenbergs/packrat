@@ -18,7 +18,7 @@ interface SystemEventPanelProps {
 
 export function SystemEventPanel({ event, selectedCount, regionRef }: SystemEventPanelProps) {
   return (
-    <div ref={regionRef} role="region" aria-label="Event details" tabIndex={-1} className="min-w-0 space-y-4 outline-none">
+    <div ref={regionRef} role="region" aria-label="Event details" tabIndex={-1} className="min-w-0 space-y-4 pr-2 outline-none">
       {event ? (
         // Keyed by event so the Raw JSON choice starts off for each event.
         <EventBody key={event.id} event={event} />

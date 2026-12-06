@@ -1221,7 +1221,7 @@ below), newest first, 50 per page, with a count footer.
   the width is resizable by dragging or with the arrow keys, exactly as on Artists. The Downloads view has no panel (it keeps
   its own **View log** dialog).
 - **Details are a labelled list** generated from the event's JSON, with no per-event table, laid out like the Collections
-  panel: a key becomes a label ("schemaFrom" → "Schema from", muted, on the left). A short single-line value (a string of up
+  panel (rows separated by thin dividers, with a faint highlight under the pointer): a key becomes a label ("schemaFrom" → "Schema from", muted, on the left). A short single-line value (a string of up
   to 40 characters, a number, Yes/No, or a muted "empty") sits on the label's line, right-aligned and wrapping rather than
   cut off. Longer or multi-line text goes on its own line below the label (line breaks kept, long paths and errors wrap),
   and nested objects and arrays go below it too, indented: arrays of values as bullets, arrays of objects as numbered
