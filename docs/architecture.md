@@ -917,9 +917,10 @@ does not protect a query from it, so where a query sits in the key tree decides 
 `components/logs/EventDetailsList.tsx` renders a system event's `details` (any JSON object) as a `<dl>` by value type, and
 `lib/humanizeKey.ts` turns a key into its label (camelCase, snake_case, kebab-case, acronyms). Nothing is keyed by event or
 field name, so a new event or a new field in `details` shows up readable with no frontend change; the cost is that values
-appear as the JSON has them (milliseconds stay milliseconds). Anything deeper than four levels falls back to compact JSON.
+appear as the JSON has them (milliseconds stay milliseconds). Rows follow the Collections panel: a short single-line value (`INLINE_VALUE_MAX_CHARS`) shares its label's line, long text and nested values stack below it. Anything deeper than four levels falls back to compact JSON.
 The list lives in `SystemEventPanel`, shown in the shared `CollapsiblePanel` on the System view (no new fetch: it reads the
-selected row from the loaded page).
+selected row from the loaded page). Below `md` the panel starts collapsed (`usePersistedOpen` takes a function default, used only when nothing is stored), so the
+fixed-width column does not squeeze the table; `CollapsiblePanel` itself is unchanged.
 
 ## Data flow (single download, end to end)
 

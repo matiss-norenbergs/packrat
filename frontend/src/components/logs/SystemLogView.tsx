@@ -30,6 +30,9 @@ import type { SystemEvent, SystemEventQuery, SystemEventSortKey } from "@/types/
 const PAGE_SIZE = 50
 const DEFAULT_SORT = { key: "createdAt", dir: "desc" } as const
 const SORT_KEYS: readonly string[] = ["createdAt", "level", "category"]
+// The panel starts open from `md` up (where it sits beside the table) and collapsed below it, where its fixed width would
+// squeeze the table; a remembered choice wins on every screen size.
+const startsOpen = () => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 48rem)").matches
 const NO_EVENTS: SystemEvent[] = []
 const ITEM_LABEL = { singular: "event", plural: "events" }
 const getEventId = (e: SystemEvent) => e.id
@@ -82,7 +85,7 @@ export function SystemLogView() {
   const [searchParams, setSearchParams] = useSearchParams()
   const selection = useIdSelection()
   const { selected, size } = selection
-  const [panelOpen, setPanelOpen] = usePersistedOpen("packrat:system-log-panel-open", true)
+  const [panelOpen, setPanelOpen] = usePersistedOpen("packrat:system-log-panel-open", startsOpen)
   const [focusRequest, setFocusRequest] = useState(0)
   const panelRegion = useRef<HTMLDivElement>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)

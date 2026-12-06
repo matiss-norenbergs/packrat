@@ -13,7 +13,7 @@ beforeEach(() => {
   Element.prototype.hasPointerCapture ??= () => false
   Element.prototype.scrollTo ??= () => {} // the tab list scrolls the active tab into view
   vi.stubGlobal("matchMedia", () => ({
-    matches: false,
+    matches: true,
     addEventListener: () => {},
     removeEventListener: () => {},
     addListener: () => {},

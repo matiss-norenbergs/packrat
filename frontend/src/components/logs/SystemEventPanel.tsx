@@ -1,21 +1,12 @@
 import { useState } from "react"
 import { Copy } from "lucide-react"
-import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
 import { EventDetailsList } from "@/components/logs/EventDetailsList"
 import { SYSTEM_EVENT_LEVEL_VARIANT } from "@/components/logs/systemEventLevel"
+import { copyToClipboard } from "@/lib/clipboard"
 import type { SystemEvent } from "@/types/api"
-
-async function copyToClipboard(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success("Copied to clipboard")
-  } catch {
-    toast.error("Couldn't copy to the clipboard")
-  }
-}
 
 interface SystemEventPanelProps {
   /** The one selected event, or null. */

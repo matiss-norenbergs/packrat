@@ -1220,14 +1220,18 @@ below), newest first, 50 per page, with a count footer.
   The panel clears with the selection (a filter, sort or page change, a delete). Its open state and width are remembered and
   the width is resizable by dragging or with the arrow keys, exactly as on Artists. The Downloads view has no panel (it keeps
   its own **View log** dialog).
-- **Details are a labelled list** generated from the event's JSON, with no per-event table: a key becomes a label
-  ("schemaFrom" → "Schema from"), strings, numbers and Yes/No values show as they are, an empty value shows a muted "empty",
-  nested objects are indented sub-lists, arrays of values are bullet lists and arrays of objects are numbered "Item N" groups
-  (anything deeper than four levels shows as compact JSON). Long text wraps. A **Raw JSON** toggle swaps the list for the
+- **Details are a labelled list** generated from the event's JSON, with no per-event table, laid out like the Collections
+  panel: a key becomes a label ("schemaFrom" → "Schema from", muted, on the left). A short single-line value (a string of up
+  to 40 characters, a number, Yes/No, or a muted "empty") sits on the label's line, right-aligned and wrapping rather than
+  cut off. Longer or multi-line text goes on its own line below the label (line breaks kept, long paths and errors wrap),
+  and nested objects and arrays go below it too, indented: arrays of values as bullets, arrays of objects as numbered
+  "Item N" groups (anything deeper than four levels shows as compact JSON). A **Raw JSON** toggle swaps the list for the
   pretty-printed JSON in a scrollable block; the copy button always copies that raw JSON. An event without details says
   "This event has no details."
-- On a narrow screen (below the `md` breakpoint) the panel is a fixed 320 px column next to the table, as on Artists: collapse
-  it with the notch on the right edge to give the table the full width.
+- On a narrow screen (below the `md` breakpoint) the panel starts **collapsed** until you have chosen otherwise, so its
+  fixed 320 px column does not squeeze the table; from `md` up it starts open. **View details**, a double-click or the
+  context menu open it (and focus it) on any screen size, and the notch on the right edge collapses it again. Once you
+  open or collapse it, that choice is remembered and wins on every screen size.
 - Two empty states: no events at all ("No system events recorded yet…") and none matching the filters
   ("No events match these filters.").
 

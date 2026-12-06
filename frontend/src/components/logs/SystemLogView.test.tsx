@@ -20,7 +20,7 @@ beforeEach(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn()
   window.HTMLElement.prototype.hasPointerCapture = vi.fn()
   window.HTMLElement.prototype.releasePointerCapture = vi.fn()
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
   mockFetch((url) => {
     if (url.includes("/system-events/facets")) return { status: 200, body: { levels: [], categories: [] } }
     if (url.includes("/system-events")) return { status: 200, body: { items: EVENTS, total: EVENTS.length } }
@@ -108,5 +108,49 @@ describe("System log: View details button", () => {
     await user.click(screen.getByRole("button", { name: "Collapse event details panel" }))
     expect(localStorage.getItem("packrat:system-log-panel-open")).toBe("false")
     expect(screen.queryByRole("separator", { name: "Resize event details panel" })).not.toBeInTheDocument()
+  })
+})
+
+describe("System log: the panel's default open state", () => {
+  const stubWidth = (wide: boolean) =>
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(min-width: 48rem)" ? wide : false, addEventListener: () => {}, removeEventListener: () => {} }))
+
+  it("starts open from md up and collapsed below it when nothing is stored", async () => {
+    stubWidth(true)
+    const wide = renderLog()
+    await rowCheckbox("Server started")
+    expect(screen.getByRole("button", { name: "Collapse event details panel" })).toBeInTheDocument()
+    wide.unmount()
+    localStorage.clear() // the first mount remembered its default
+
+    stubWidth(false)
+    renderLog()
+    await rowCheckbox("Server started")
+    expect(screen.getByRole("button", { name: "Expand event details panel" })).toBeInTheDocument()
+  })
+
+  it("lets a stored choice win at both sizes", async () => {
+    stubWidth(false)
+    localStorage.setItem("packrat:system-log-panel-open", "true")
+    const narrow = renderLog()
+    await rowCheckbox("Server started")
+    expect(screen.getByRole("button", { name: "Collapse event details panel" })).toBeInTheDocument()
+    narrow.unmount()
+
+    stubWidth(true)
+    localStorage.setItem("packrat:system-log-panel-open", "false")
+    renderLog()
+    await rowCheckbox("Server started")
+    expect(screen.getByRole("button", { name: "Expand event details panel" })).toBeInTheDocument()
+  })
+
+  it("opens the collapsed panel from View details on a narrow screen", async () => {
+    stubWidth(false)
+    const user = userEvent.setup()
+    renderLog()
+    await user.click(await rowCheckbox("Backup finished"))
+    await user.click(screen.getByRole("button", { name: "View details" }))
+    expect(await screen.findByRole("button", { name: "Collapse event details panel" })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole("region", { name: "Event details" })).toHaveFocus())
   })
 })

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
-import { EventDetailsList } from "@/components/logs/EventDetailsList"
+import { EventDetailsList, INLINE_VALUE_MAX_CHARS } from "@/components/logs/EventDetailsList"
 import { SystemEventPanel } from "@/components/logs/SystemEventPanel"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import type { SystemEvent } from "@/types/api"
@@ -9,6 +9,37 @@ import type { SystemEvent } from "@/types/api"
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
 const terms = (c: HTMLElement) => [...c.querySelectorAll("dt")].map((t) => t.textContent)
+
+describe("EventDetailsList layout", () => {
+  const row = (label: string) => screen.getByText(label).closest("div") as HTMLElement
+  const inline = (label: string) => row(label).className.includes("justify-between")
+
+  it("puts short single-line values on the label's line, right-aligned", () => {
+    render(<EventDetailsList details={{ name: "short", count: 3, ok: true, none: null, blank: "", exact: "x".repeat(INLINE_VALUE_MAX_CHARS) }} />)
+    for (const label of ["Name", "Count", "Ok", "None", "Blank", "Exact"]) expect(inline(label)).toBe(true)
+    expect(row("Name").querySelector("dd")!.className).toContain("text-right")
+    expect(row("Name").querySelector("dd")!.className).not.toContain("truncate")
+  })
+
+  it("puts a string over the limit and a multi-line string below their label", () => {
+    render(<EventDetailsList details={{ long: "x".repeat(INLINE_VALUE_MAX_CHARS + 1), multi: "a\nb" }} />)
+    expect(inline("Long")).toBe(false)
+    expect(inline("Multi")).toBe(false)
+    expect(row("Multi").querySelector("dd")!.className).toContain("whitespace-pre-wrap")
+    expect(row("Long").querySelector("dd")!.className).toContain("break-words")
+  })
+
+  it("puts nested objects and arrays below their label, with an empty one inline", () => {
+    render(<EventDetailsList details={{ obj: { a: 1 }, list: [1, 2], items: [{ k: "v" }], none: [], nothing: {} }} />)
+    expect(inline("Obj")).toBe(false)
+    expect(inline("List")).toBe(false)
+    expect(inline("Items")).toBe(false)
+    expect(inline("None")).toBe(true)
+    expect(inline("Nothing")).toBe(true)
+    // Nested rows follow the same rule at every level.
+    expect(inline("A")).toBe(true)
+  })
+})
 
 describe("EventDetailsList", () => {
   it("labels keys in JSON order and renders primitives by type", () => {
