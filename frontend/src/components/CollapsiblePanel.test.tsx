@@ -22,7 +22,7 @@ beforeEach(() => {
     const isPanel = this.className.includes("overflow-hidden")
     const width = isRow ? rowWidth : 0
     // The panel wrapper's width follows the rendered --panel-w, as in a real layout.
-    const panelWidth = isPanel ? parseFloat(this.parentElement!.style.getPropertyValue("--panel-w")) : width
+    const panelWidth = isPanel ? parseFloat(this.closest<HTMLElement>(".relative.shrink-0")!.style.getPropertyValue("--panel-w")) : width
     const right = isPanel ? PANEL_RIGHT : width
     return { x: 0, y: 0, top: 0, left: right - panelWidth, bottom: 0, right, width, height: 0, toJSON: () => ({}) }
   })
@@ -68,11 +68,11 @@ describe("CollapsiblePanel", () => {
     expect(screen.queryByRole("separator")).not.toBeInTheDocument()
   })
 
-  it("hides the handle and keeps the fixed w-80 below md (via classes)", () => {
+  it("hides the handle below md and sizes the panel by --panel-w from md up (via classes)", () => {
     const { container } = renderPanel()
     expect(handle().className).toContain("hidden")
     expect(handle().className).toContain("md:block")
-    expect(container.querySelector(".overflow-hidden")!.className).toContain("w-80 md:w-(--panel-w)")
+    expect(container.querySelector(".overflow-hidden")!.className).toContain("md:w-(--panel-w)")
   })
 
   it("defaults to 500px", () => {

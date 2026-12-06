@@ -16,11 +16,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { RevealAllFloatingAction } from "@/components/library/RevealAllFloatingAction"
 import { CollapsiblePanel } from "@/components/CollapsiblePanel"
+import { panelRowClass } from "@/lib/panelRow"
 import { CollectionDialog } from "@/components/collections/CollectionDialog"
 import { CollectionInfoPanel } from "@/components/collections/CollectionInfoPanel"
 import { CollectionTree } from "@/components/collections/CollectionTree"
 import { useIdSelection } from "@/hooks/useIdSelection"
-import { usePersistedOpen } from "@/hooks/usePersistedOpen"
+import { usePanelOpen } from "@/hooks/usePanelOpen"
 import { useBulkDeleteCollections } from "@/hooks/useCollections"
 import { buildCollectionTree, collectDescendantIds, filterCollectionTree } from "@/lib/collectionTree"
 import { DOCK_FOOTER_LABEL, DOCK_FOOTER_ROW } from "@/lib/dockClearance"
@@ -46,7 +47,7 @@ export function CollectionsPage() {
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
-  const [panelOpen, setPanelOpen] = usePersistedOpen("packrat:collections-panel-open", true)
+  const [panelOpen, setPanelOpen] = usePanelOpen("packrat:collections-panel-open")
   // Collapsed by default (empty set) — the tree is opt-in expanded per
   // node, or all at once via the toolbar's single toggle button below.
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
@@ -157,12 +158,7 @@ export function CollectionsPage() {
       <h1 className="shrink-0 text-2xl font-semibold">Collections</h1>
       <RevealAllFloatingAction />
 
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 transition-[gap] duration-300 ease-in-out",
-          panelOpen ? "gap-4 md:gap-6" : "gap-0",
-        )}
-      >
+      <div className={panelRowClass(panelOpen)}>
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-hidden">
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => setNewCollectionOpen(true)}>

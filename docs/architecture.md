@@ -919,8 +919,7 @@ does not protect a query from it, so where a query sits in the key tree decides 
 field name, so a new event or a new field in `details` shows up readable with no frontend change; the cost is that values
 appear as the JSON has them (milliseconds stay milliseconds). Rows are `DetailList` rows, like the Collections panel: a short single-line value (`INLINE_VALUE_MAX_CHARS`) shares its label's line, long text and nested values stack below it (nested objects are `<DetailList nested>`). Anything deeper than four levels falls back to compact JSON.
 The list lives in `SystemEventPanel`, shown in the shared `CollapsiblePanel` on the System view (no new fetch: it reads the
-selected row from the loaded page). Below `md` the panel starts collapsed (`usePersistedOpen` takes a function default, used only when nothing is stored), so the
-fixed-width column does not squeeze the table; `CollapsiblePanel` itself is unchanged.
+selected row from the loaded page). Below `md` the panel starts collapsed (`usePanelOpen`, shared with Artists and Collections) and, when open, is the `CollapsiblePanel` overlay.
 
 ## DetailList: the shared label/value list
 
@@ -2142,9 +2141,23 @@ configurable via props `minWidth` (280px), `maxRatio` (0.5 of the row) and `defa
 clamped to `minWidth..maxRatio × row` (the minimum wins if it exceeds the share; the default is clamped too) only **at render time**, so the
 stored value is never overwritten by the clamp: shrinking the window narrows the panel, growing it restores the
 remembered width. The 50% is resolved by measuring the flex row with a `ResizeObserver` (a percentage inside the
-animating wrapper would resolve against the wrong box) and exposing the pixels as `--panel-w`; below `md` the classes
-ignore it and keep the fixed `w-80`. The slide animation and fixed-width inner container are unchanged; the width
+animating wrapper would resolve against the wrong box) and exposing the pixels as `--panel-w`. The width
 transition is switched off only while dragging.
+
+**Below `md` it is an overlay.** A wrapper that is `display: contents` from `md` up (so the docked layout is untouched)
+becomes `fixed` at the right edge below it: `h-dvh`, `min(20rem, 85vw)` wide, opaque `bg-background`, left border and
+shadow, `z-[45]` (above the floating dock at `z-40`, below dialogs/sheets/toasts at `z-50`), sliding with a `transform`
+transition (off under `prefers-reduced-motion`; `visibility` is in the transition so a closed panel leaves the tab order
+only once the slide ends). It takes no width in the row, so the pages' row class (`lib/panelRow.ts` `panelRowClass`)
+puts its gap on from `md` only. The notch is a child of that wrapper, so it slides with the overlay and, closed, rests on
+the viewport edge. A scrim (`z-[44]`, a real "Close {label}" button taken out of the tab order because the notch and
+Escape already close the panel) closes on tap and swallows the tap. While the overlay is open the body's `overflow` is
+`hidden` (restored on close, on crossing `md` and on unmount) and Escape closes it unless a dialog or menu is open.
+Opening moves focus into the overlay (two frames later: the root is still `visibility: hidden` on the first frame of its
+transition; focus already inside, e.g. System log's "View details", is left alone); closing returns it to the notch
+when it was inside or had fallen to `<body>`. Crossing `md` keeps the open state and width, and moves no focus.
+The default open state lives in one hook, `usePanelOpen(key)` (`hooks/usePanelOpen.ts`): open from `md` up, collapsed below
+it when nothing is stored; a stored choice wins everywhere.
 
 ## Accessibility: names, labels and the private-item reveal
 
@@ -2194,6 +2207,7 @@ transition is switched off only while dragging.
   last one. A dialog not opened from a menu is untouched. Because it lives in the shared ui components, the library host, the
   list view, Collections, Artists, Tags, Subscriptions and History all use it without changes.
 - **Touch rules** (mouse and desktop rendering never change; every touch rule is a `pointer-coarse:` variant or a pointer-type check):
+  - `CollapsiblePanel`'s 20x56 px notch gets a 44 px wide hit area from an invisible `::after` that grows leftwards only (never off the viewport edge it rests on); below `md` the panel itself is an overlay with a scrim (see "Resizable side panel").
   - *Hover-only information needs a tap path.* `InfoPopover` and every other hover popover (`LastCheckErrorBadge`, the
     Frame matching / Thumbnail enhancement error and status badges, Backup's export info, the Collections tree and folder-tile
     popovers) use `lib/useHoverPopover`: it opens on hover only for `pointerType === "mouse"` (not the compatibility

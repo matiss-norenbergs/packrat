@@ -824,7 +824,7 @@ original file — removing the cover reverts the tile to the automatic fallback.
 tiles are served as small resized WebPs (`GET /api/image`, `srcset` 320/480/720 px) rather than the
 raw files, so a folder of large images no longer loads at full size just to show thumbnails; the
 original is the fallback if a resize fails.
-- **Resizable side panel.** The right-hand panel's left edge is a drag handle (from the `md` breakpoint up): drag it, or Tab to it and use ←/→ (16px, Shift = 64px), Home (minimum), End (maximum) and Enter to reset. Width is limited to 280px minimum and 50% of the content row; with nothing remembered the panel opens at 500px; double-click the handle or press Enter to reset to that default, which also clears the remembered width. The width is remembered per page in the browser (not on the server); a window too narrow for it clamps the panel narrower for as long as it stays narrow, and growing back restores the remembered width. Phones keep the fixed 320px panel, no handle.
+- **Resizable side panel.** The right-hand panel's left edge is a drag handle (from the `md` breakpoint up): drag it, or Tab to it and use ←/→ (16px, Shift = 64px), Home (minimum), End (maximum) and Enter to reset. Width is limited to 280px minimum and 50% of the content row; with nothing remembered the panel opens at 500px; double-click the handle or press Enter to reset to that default, which also clears the remembered width. The width is remembered per page in the browser (not on the server); a window too narrow for it clamps the panel narrower for as long as it stays narrow, and growing back restores the remembered width. Below the `md` breakpoint (phones, a narrow window) the open panel is instead an **overlay** on the right (85% of the width, at most 20rem) over a dimmed scrim, with no handle and no room taken from the page: tap the scrim, press Escape or use the notch to close it. The panel starts collapsed on a phone unless you have chosen otherwise; from `md` up it starts open, and a remembered choice wins on every screen size.
 
 ## Tags
 
@@ -895,7 +895,7 @@ The dialog's Delete button on an image always asks first (Cancel or Escape keeps
 auto-picked image); removing any other gallery image is unaffected. An image can only be removed through
 its own artist — asking to delete another artist's image is refused ("image does not belong to this
 artist") and changes nothing, and the removal and the selection reset happen together.
-- **Resizable side panel.** The right-hand panel's left edge is a drag handle (from the `md` breakpoint up): drag it, or Tab to it and use ←/→ (16px, Shift = 64px), Home (minimum), End (maximum) and Enter to reset. Width is limited to 280px minimum and 50% of the content row; with nothing remembered the panel opens at 500px; double-click the handle or press Enter to reset to that default, which also clears the remembered width. The width is remembered per page in the browser (not on the server); a window too narrow for it clamps the panel narrower for as long as it stays narrow, and growing back restores the remembered width. Phones keep the fixed 320px panel, no handle.
+- **Resizable side panel.** The right-hand panel's left edge is a drag handle (from the `md` breakpoint up): drag it, or Tab to it and use ←/→ (16px, Shift = 64px), Home (minimum), End (maximum) and Enter to reset. Width is limited to 280px minimum and 50% of the content row; with nothing remembered the panel opens at 500px; double-click the handle or press Enter to reset to that default, which also clears the remembered width. The width is remembered per page in the browser (not on the server); a window too narrow for it clamps the panel narrower for as long as it stays narrow, and growing back restores the remembered width. Below the `md` breakpoint (phones, a narrow window) the open panel is instead an **overlay** on the right (85% of the width, at most 20rem) over a dimmed scrim, with no handle and no room taken from the page: tap the scrim, press Escape or use the notch to close it. The panel starts collapsed on a phone unless you have chosen otherwise; from `md` up it starts open, and a remembered choice wins on every screen size.
 
 
 ## Image viewer
@@ -1228,8 +1228,9 @@ below), newest first, 50 per page, with a count footer.
   "Item N" groups (anything deeper than four levels shows as compact JSON). A **Raw JSON** toggle swaps the list for the
   pretty-printed JSON in a scrollable block; the copy button always copies that raw JSON. An event without details says
   "This event has no details."
-- On a narrow screen (below the `md` breakpoint) the panel starts **collapsed** until you have chosen otherwise, so its
-  fixed 320 px column does not squeeze the table; from `md` up it starts open. **View details**, a double-click or the
+- On a narrow screen (below the `md` breakpoint) the panel starts **collapsed** until you have chosen otherwise, and when
+  open it is an **overlay** with a scrim over the page (tap the scrim, press Escape or use the notch to close it; the page
+  behind does not scroll), not a column that squeezes the table; from `md` up it starts open and docked. **View details**, a double-click or the
   context menu open it (and focus it) on any screen size, and the notch on the right edge collapses it again. Once you
   open or collapse it, that choice is remembered and wins on every screen size.
 - Two empty states: no events at all ("No system events recorded yet…") and none matching the filters

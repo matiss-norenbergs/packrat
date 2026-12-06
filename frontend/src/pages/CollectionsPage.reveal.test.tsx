@@ -9,8 +9,9 @@ import { mockFetch, renderWithProviders } from "@/test/mockApi"
 import { settleQueries } from "@/test/settle"
 
 beforeEach(() => {
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
+  // A desktop-wide viewport (from md up), where the details panel starts open.
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: q === "(min-width: 48rem)",
     addEventListener: () => {},
     removeEventListener: () => {},
     addListener: () => {},
