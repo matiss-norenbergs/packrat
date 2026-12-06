@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { ImageIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { DetailList, DetailListItem } from "@/components/ui/detail-list"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { BlurredThumbnail } from "@/components/BlurredThumbnail"
 import { ImageViewer, ViewImageButton } from "@/components/image-viewer"
@@ -11,7 +12,6 @@ import { useSettings } from "@/hooks/useSettings"
 import { collectionLargestCoverUrl, collectionMediumCoverUrl } from "@/lib/api"
 import { nearestPrivateAncestor } from "@/lib/collectionTree"
 import { collectionRevealKey } from "@/lib/revealKeys"
-import { cn } from "@/lib/utils"
 import type { Collection } from "@/types/api"
 
 function capitalize(s: string): string {
@@ -78,7 +78,7 @@ export function CollectionInfoPanel({
   const largestCoverUrl = canView ? collectionLargestCoverUrl(collection) : null
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pr-2">
       <div>
         <h2 className="mb-2 truncate text-sm font-medium">{collection.name}</h2>
         <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-muted">
@@ -110,7 +110,7 @@ export function CollectionInfoPanel({
         )}
       </div>
 
-      <dl className="space-y-2 text-sm">
+      <DetailList>
         <InfoRow label="Path" value={collection.path} mono />
         <InfoRow label="Folder" value={collection.rootPath} mono />
         <InfoRow label="Type" value={capitalize(collection.defaultDownloadType)} />
@@ -154,17 +154,16 @@ export function CollectionInfoPanel({
             value={`missing ${gaps.missing.join(", ")} (of ${gaps.min}–${gaps.max})`}
           />
         )}
-      </dl>
+      </DetailList>
     </div>
   )
 }
 
 function InfoRow({ label, value, mono }: { label: string; value?: string; mono?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className={cn("min-w-0 truncate text-right", mono && "font-mono text-xs")}>{value || "—"}</dd>
-    </div>
+    <DetailListItem label={label} mono={mono} truncate>
+      {value}
+    </DetailListItem>
   )
 }
 
@@ -173,14 +172,9 @@ function InfoRow({ label, value, mono }: { label: string; value?: string; mono?:
 // same yes/no field.
 function BadgeRow({ label, value }: { label: string; value: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-2">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd>
-        <Badge variant={value ? "success" : "outline"}>
-          {value ? "Yes" : "No"}
-        </Badge>
-      </dd>
-    </div>
+    <DetailListItem label={label} className="items-center">
+      <Badge variant={value ? "success" : "outline"}>{value ? "Yes" : "No"}</Badge>
+    </DetailListItem>
   )
 }
 
@@ -189,18 +183,15 @@ function BadgeRow({ label, value }: { label: string; value: boolean }) {
 function PrivateRow({ own, inherited, ancestorName }: { own: boolean; inherited: boolean; ancestorName?: string }) {
   if (!inherited) return <BadgeRow label="Private" value={own} />
   return (
-    <div className="flex items-center justify-between gap-2">
-      <dt className="shrink-0 text-muted-foreground">Private</dt>
-      <dd>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <Badge variant="secondary">Inherited</Badge>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{ancestorName ? `Inherited from ${ancestorName}` : "Inherited from a private parent"}</TooltipContent>
-        </Tooltip>
-      </dd>
-    </div>
+    <DetailListItem label="Private" className="items-center">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span>
+            <Badge variant="secondary">Inherited</Badge>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{ancestorName ? `Inherited from ${ancestorName}` : "Inherited from a private parent"}</TooltipContent>
+      </Tooltip>
+    </DetailListItem>
   )
 }

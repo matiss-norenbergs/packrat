@@ -914,13 +914,29 @@ does not protect a query from it, so where a query sits in the key tree decides 
 
 ## System log event details: a generic list, no per-key table
 
-`components/logs/EventDetailsList.tsx` renders a system event's `details` (any JSON object) as a `<dl>` by value type, and
+`components/logs/EventDetailsList.tsx` renders a system event's `details` (any JSON object) as a `DetailList` (see below) by value type, and
 `lib/humanizeKey.ts` turns a key into its label (camelCase, snake_case, kebab-case, acronyms). Nothing is keyed by event or
 field name, so a new event or a new field in `details` shows up readable with no frontend change; the cost is that values
-appear as the JSON has them (milliseconds stay milliseconds). Rows follow the Collections panel: a short single-line value (`INLINE_VALUE_MAX_CHARS`) shares its label's line, long text and nested values stack below it. Anything deeper than four levels falls back to compact JSON.
+appear as the JSON has them (milliseconds stay milliseconds). Rows are `DetailList` rows, like the Collections panel: a short single-line value (`INLINE_VALUE_MAX_CHARS`) shares its label's line, long text and nested values stack below it (nested objects are `<DetailList nested>`). Anything deeper than four levels falls back to compact JSON.
 The list lives in `SystemEventPanel`, shown in the shared `CollapsiblePanel` on the System view (no new fetch: it reads the
 selected row from the loaded page). Below `md` the panel starts collapsed (`usePersistedOpen` takes a function default, used only when nothing is stored), so the
 fixed-width column does not squeeze the table; `CollapsiblePanel` itself is unchanged.
+
+## DetailList: the shared label/value list
+
+`components/ui/detail-list.tsx` (`DetailList`, `DetailListItem`) is the one way to draw a label/value list; don't hand-roll a
+`<dl>`. `DetailList` renders the `<dl>`; each `DetailListItem` is a `<div>` row holding a `<dt>` label and a `<dd>` value.
+Variants: `divided` (default) has an inset 1px divider between rows (drawn with `after:` rather than a border so a hovered row's
+rounded corners don't bend it) and a faint `hover:bg-muted/50` tint, the same tint the table rows use. Its rows reach 0.5rem
+past the text (`-mx-2 px-2`), so the container needs 0.5rem of room on each side (the Collections and event panels add
+`pr-2`; the panel already has `pl-4`). `plain` has no dividers or hover and is tighter (compact spots). `nested` is a sub-list
+inside a row: left border, indent, no tint. Rows are decorative: no cursor, and the tint carries no information (no touch
+equivalent needed). Row layout: `inline` (label left, value right, wraps, or `truncate`), `stacked` (value below, left-aligned,
+`whitespace-pre-wrap`) or `auto`: inline for a string of at most `INLINE_VALUE_MAX_CHARS` (40, exported from the file, the one
+source of truth) without a newline, a number, a boolean or an element (a Badge); stacked otherwise. `mono` gives the value
+`font-mono text-xs`; an empty value (undefined, null, `""`) shows the `empty` placeholder (default "—").
+Used by `CollectionInfoPanel` and `EventDetailsList`. Still hand-rolled, to migrate when touched: the node details in
+`CollectionTree` and the version block in `BrowseSettingsDialog` (a fit for `variant="plain"`).
 
 ## Data flow (single download, end to end)
 

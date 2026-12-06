@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-06
+- **Shared `DetailList` for label/value lists** — the Collections details panel and the System log event details panel now use one shared component (`components/ui/detail-list.tsx`) instead of hand-rolled lists, so their rows have thin dividers and a faint highlight under the pointer. Text, order and behavior are unchanged; the 40-character inline rule moved into the component. Frontend only.
 - **System log event details open in a right-side panel as a readable list** — the System view of Logs showed an event's details as raw JSON in a dialog. They now appear in a resizable, collapsible panel (like Artists) for the selected row, as a labelled list generated from the event's JSON (nested objects and arrays included), with a **Raw JSON** toggle and a copy button that always copies the raw JSON. Rows read like the Collections panel (short values on the label's line, long text and nested lists below it). View details, double-click and the context menu select the row and open the panel; the dialog is gone. On a phone the panel starts collapsed (a remembered choice wins) so it does not squeeze the table. The copy-to-clipboard helper is now shared (`lib/clipboard.ts`). Frontend only; the Downloads view is unchanged.
 
 ## 2026-12-05
