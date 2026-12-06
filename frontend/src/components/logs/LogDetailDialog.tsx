@@ -1,8 +1,8 @@
 import { Copy } from "lucide-react"
-import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { copyToClipboard } from "@/lib/clipboard"
 import { formatDownloadStatus } from "@/lib/utils"
 import type { LogEntry } from "@/types/api"
 
@@ -11,11 +11,6 @@ const STATUS_VARIANT: Record<string, "success" | "secondary" | "destructive" | "
   failed: "destructive",
   cancelled: "outline",
   interrupted: "destructive",
-}
-
-async function copyToClipboard(text: string) {
-  await navigator.clipboard.writeText(text)
-  toast.success("Copied to clipboard")
 }
 
 function LogSection({ label, text }: { label: string; text: string }) {

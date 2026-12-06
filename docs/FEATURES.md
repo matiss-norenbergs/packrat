@@ -1206,15 +1206,32 @@ below), newest first, 50 per page, with a count footer.
   clears the selection.
 - Columns: **Time** (sortable, newest first by default), **Level** (a tag: info neutral, warning amber,
   error red; sortable), **Category** (sortable) and **Message**. No saved Table layout here.
-- Toolbar: **View details** on the left (enabled when exactly one row is selected; opens the same details dialog as a
-  double-click or the context menu, so the dialog needs no pointer gesture), then **Delete** (the selected events;
+- Toolbar: **View details** on the left (enabled when exactly one row is selected; does the same as a
+  double-click or the context menu, so the panel needs no pointer gesture), then **Delete** (the selected events;
   disabled with nothing selected; a confirmation shows the count; the list and the filter dropdowns refresh afterwards). On the right: **Level** and **Category**
   multi-selects (their options and counts come from the log itself), a **From** / **To** date range (inclusive,
   in your timezone), **Clear filters** (only while something is filtered) and a search box (debounced,
   case-insensitive match on the message).
-- The usual selection gestures work (click, shift-click ranges, ctrl/cmd-click, drag). **View details** in the toolbar,
-  a double-click on a row, or right-click → **View details** shows its message, time, level, category and the event's details as
-  pretty-printed JSON in a scrollable block with a copy button.
+- The usual selection gestures work (click, shift-click ranges, ctrl/cmd-click, drag).
+- **Event details panel** (right side, like the Artists and Collections panels): with exactly one row selected it shows
+  that event's message, level tag, time, category and its details; with none selected it says "Select an event to see its
+  details.", with several "Select a single event to see its details." **View details**, a double-click on a row or
+  right-click → **View details** selects that row, expands the panel if it is collapsed and moves keyboard focus into it.
+  The panel clears with the selection (a filter, sort or page change, a delete). Its open state and width are remembered and
+  the width is resizable by dragging or with the arrow keys, exactly as on Artists. The Downloads view has no panel (it keeps
+  its own **View log** dialog).
+- **Details are a labelled list** generated from the event's JSON, with no per-event table, laid out like the Collections
+  panel: a key becomes a label ("schemaFrom" → "Schema from", muted, on the left). A short single-line value (a string of up
+  to 40 characters, a number, Yes/No, or a muted "empty") sits on the label's line, right-aligned and wrapping rather than
+  cut off. Longer or multi-line text goes on its own line below the label (line breaks kept, long paths and errors wrap),
+  and nested objects and arrays go below it too, indented: arrays of values as bullets, arrays of objects as numbered
+  "Item N" groups (anything deeper than four levels shows as compact JSON). A **Raw JSON** toggle swaps the list for the
+  pretty-printed JSON in a scrollable block; the copy button always copies that raw JSON. An event without details says
+  "This event has no details."
+- On a narrow screen (below the `md` breakpoint) the panel starts **collapsed** until you have chosen otherwise, so its
+  fixed 320 px column does not squeeze the table; from `md` up it starts open. **View details**, a double-click or the
+  context menu open it (and focus it) on any screen size, and the notch on the right edge collapses it again. Once you
+  open or collapse it, that choice is remembered and wins on every screen size.
 - Two empty states: no events at all ("No system events recorded yet…") and none matching the filters
   ("No events match these filters.").
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Eye, FilterX, Trash2 } from "lucide-react"
 import {
@@ -14,19 +14,25 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { CollapsiblePanel } from "@/components/CollapsiblePanel"
 import { DataTable } from "@/components/data-table"
 import type { ColumnDef } from "@/components/data-table"
 import { MultiSelectFilter } from "@/components/logs/MultiSelectFilter"
-import { SystemEventDetailDialog } from "@/components/logs/SystemEventDetailDialog"
+import { SystemEventPanel } from "@/components/logs/SystemEventPanel"
 import { SYSTEM_EVENT_LEVEL_VARIANT } from "@/components/logs/systemEventLevel"
 import { useIdSelection } from "@/hooks/useIdSelection"
+import { usePersistedOpen } from "@/hooks/usePersistedOpen"
 import { usePageState } from "@/hooks/usePageState"
 import { useDeleteSystemEvents, useSystemEventFacets, useSystemEvents } from "@/hooks/useSystemEvents"
+import { cn } from "@/lib/utils"
 import type { SystemEvent, SystemEventQuery, SystemEventSortKey } from "@/types/api"
 
 const PAGE_SIZE = 50
 const DEFAULT_SORT = { key: "createdAt", dir: "desc" } as const
 const SORT_KEYS: readonly string[] = ["createdAt", "level", "category"]
+// The panel starts open from `md` up (where it sits beside the table) and collapsed below it, where its fixed width would
+// squeeze the table; a remembered choice wins on every screen size.
+const startsOpen = () => typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 48rem)").matches
 const NO_EVENTS: SystemEvent[] = []
 const ITEM_LABEL = { singular: "event", plural: "events" }
 const getEventId = (e: SystemEvent) => e.id
@@ -79,7 +85,9 @@ export function SystemLogView() {
   const [searchParams, setSearchParams] = useSearchParams()
   const selection = useIdSelection()
   const { selected, size } = selection
-  const [viewing, setViewing] = useState<SystemEvent | null>(null)
+  const [panelOpen, setPanelOpen] = usePersistedOpen("packrat:system-log-panel-open", startsOpen)
+  const [focusRequest, setFocusRequest] = useState(0)
+  const panelRegion = useRef<HTMLDivElement>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const deleteEvents = useDeleteSystemEvents()
 
@@ -108,12 +116,31 @@ export function SystemLogView() {
     page,
     pageSize: PAGE_SIZE,
   }
-  const { data, isLoading, isError, error } = useSystemEvents(query)
+  const { data, isLoading, isFetching, isError, error } = useSystemEvents(query)
   const { data: facets } = useSystemEventFacets()
   const events = data?.items ?? NO_EVENTS
   const total = data?.total ?? 0
-  // "View details" targets exactly one event: with none or several selected there is nothing to pick.
+  // The panel and "View details" target exactly one event: with none or several selected there is nothing to pick.
   const selectedEvent = size === 1 ? (events.find((e) => selected.has(e.id)) ?? null) : null
+
+  // A selected row that is no longer on the loaded page (a refetch dropped it) clears the selection, and with it the panel.
+  useEffect(() => {
+    if (size === 1 && !selectedEvent && !isFetching && !isLoading) selection.clear()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `selection` is a fresh object each render; only these values matter
+  }, [size, selectedEvent, isFetching, isLoading])
+
+  // "View details" (toolbar, double-click, context menu): select that row, open the panel and move focus into it.
+  const viewDetails = (e: SystemEvent) => {
+    selection.selectOnly(e.id)
+    setPanelOpen(true)
+    setFocusRequest((n) => n + 1)
+  }
+  useEffect(() => {
+    if (focusRequest === 0) return
+    // A frame later, so a closing context menu's own focus return does not win.
+    const id = requestAnimationFrame(() => panelRegion.current?.focus({ preventScroll: true }))
+    return () => cancelAnimationFrame(id)
+  }, [focusRequest])
 
   // Any change of the query starts a fresh selection: the selected rows may no longer be on the page.
   const update = (changes: Record<string, string | null>) => {
@@ -143,8 +170,9 @@ export function SystemLogView() {
   }
 
   return (
-    <>
+    <div className={cn("flex min-h-0 flex-1 transition-[gap] duration-300 ease-in-out", panelOpen ? "gap-4 md:gap-6" : "gap-0")}>
       <DataTable
+        className="overflow-hidden"
         rows={events}
         getRowId={getEventId}
         columns={COLUMNS}
@@ -171,8 +199,8 @@ export function SystemLogView() {
         pagination={{ page, pageSize: PAGE_SIZE, total, onPageChange: (p) => { selection.clear(); setPage(p) }, itemLabel: ITEM_LABEL }}
         toolbar={
           <>
-            {/* The same details dialog as a double-click and the context menu open: the one way to it that needs no pointer gesture. */}
-            <Button size="sm" disabled={!selectedEvent} onClick={() => selectedEvent && setViewing(selectedEvent)}>
+            {/* The same as a double-click and the context menu do: the one way to the panel that needs no pointer gesture. */}
+            <Button size="sm" disabled={!selectedEvent} onClick={() => selectedEvent && viewDetails(selectedEvent)}>
               <Eye />
               View details
             </Button>
@@ -196,19 +224,26 @@ export function SystemLogView() {
             )}
           </>
         }
-        onRowDoubleClick={(e) => setViewing(e)}
+        onRowDoubleClick={viewDetails}
         contextMenu={(rows) => [
           {
             key: "details",
             label: "View details",
             icon: <Eye />,
             disabled: rows.length !== 1,
-            onSelect: ([e]) => setViewing(e),
+            onSelect: ([e]) => viewDetails(e),
           },
         ]}
       />
 
-      {viewing && <SystemEventDetailDialog event={viewing} open onOpenChange={(open) => !open && setViewing(null)} />}
+      <CollapsiblePanel
+        open={panelOpen}
+        onOpenChange={setPanelOpen}
+        label="event details panel"
+        widthStorageKey="packrat:system-log-panel-width"
+      >
+        <SystemEventPanel event={selectedEvent} selectedCount={size} regionRef={panelRegion} />
+      </CollapsiblePanel>
 
       <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
         <AlertDialogContent>
@@ -224,6 +259,6 @@ export function SystemLogView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   )
 }

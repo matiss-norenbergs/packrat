@@ -13,7 +13,7 @@ beforeEach(() => {
   Element.prototype.hasPointerCapture ??= () => false
   Element.prototype.scrollTo ??= () => {} // the tab list scrolls the active tab into view
   vi.stubGlobal("matchMedia", () => ({
-    matches: false,
+    matches: true,
     addEventListener: () => {},
     removeEventListener: () => {},
     addListener: () => {},
@@ -194,27 +194,63 @@ describe("LogsPage System view", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled())
   })
 
-  it("opens a details dialog on double-click with the pretty-printed JSON", async () => {
+  it("shows an event's details as a labelled list in the panel, with Raw JSON and copy", async () => {
     serve()
     renderSystem()
-    const row = (await screen.findByText("Event 3")).closest("tr")!
-    fireEvent.doubleClick(row)
+    const user = userEvent.setup()
+    fireEvent.doubleClick((await screen.findByText("Event 3")).closest("tr")!)
 
-    const dialog = await screen.findByRole("dialog")
-    expect(within(dialog).getByText("Event 3")).toBeInTheDocument()
-    expect(within(dialog).getByText("Category:").textContent).toBe("Category: backup")
-    expect(within(dialog).getByText("Level:").textContent).toBe("Level: warning")
-    const pre = dialog.querySelector("pre")!
-    expect(pre.textContent).toBe(JSON.stringify({ count: 3, nested: { a: 1 } }, null, 2))
-    expect(within(dialog).getByRole("button", { name: "Copy details" })).toBeInTheDocument()
+    const panel = screen.getByRole("region", { name: "Event details" })
+    expect(await within(panel).findByRole("heading", { name: "Event 3" })).toBeInTheDocument()
+    expect(within(panel).getByText("warning")).toBeInTheDocument()
+    expect(within(panel).getByText("backup")).toBeInTheDocument()
+    expect(within(panel).getByText("Count")).toBeInTheDocument()
+    expect(within(panel).getByText("Nested")).toBeInTheDocument()
+    expect(panel.querySelector("pre")).toBeNull()
+
+    await user.click(within(panel).getByRole("button", { name: "Raw JSON" }))
+    expect(panel.querySelector("pre")!.textContent).toBe(JSON.stringify({ count: 3, nested: { a: 1 } }, null, 2))
+    expect(within(panel).getByRole("button", { name: "Copy details" })).toBeInTheDocument()
   })
 
-  it("says so in the details dialog when an event has no details", async () => {
+  it("says so in the panel when an event has no details", async () => {
     serve()
     renderSystem()
     fireEvent.doubleClick((await screen.findByText("Event 1")).closest("tr")!)
-    const dialog = await screen.findByRole("dialog")
-    expect(within(dialog).getByText("This event has no details.")).toBeInTheDocument()
-    expect(within(dialog).queryByRole("button", { name: "Copy details" })).not.toBeInTheDocument()
+    const panel = screen.getByRole("region", { name: "Event details" })
+    expect(await within(panel).findByText("This event has no details.")).toBeInTheDocument()
+    expect(within(panel).queryByRole("button", { name: "Copy details" })).not.toBeInTheDocument()
+  })
+
+  it("clears the panel when a filter changes", async () => {
+    serve()
+    renderSystem()
+    fireEvent.doubleClick((await screen.findByText("Event 3")).closest("tr")!)
+    const panel = screen.getByRole("region", { name: "Event details" })
+    await within(panel).findByRole("heading", { name: "Event 3" })
+
+    fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-03-01" } })
+    await waitFor(() => expect(within(panel).queryByRole("heading", { name: "Event 3" })).not.toBeInTheDocument())
+    expect(within(panel).getByText("Select an event to see its details.")).toBeInTheDocument()
+  })
+
+  it("clears the panel when the page changes", async () => {
+    const s = serve({ events: Array.from({ length: 50 }, (_, i) => ev(i + 1)), total: 120 })
+    renderSystem()
+    fireEvent.doubleClick((await screen.findByText("Event 2")).closest("tr")!)
+    const panel = screen.getByRole("region", { name: "Event details" })
+    await within(panel).findByRole("heading", { name: "Event 2" })
+    await userEvent.setup().click(screen.getByRole("button", { name: /next/i }))
+    await waitFor(() => expect(params(s).page).toBe("2"))
+    await waitFor(() => expect(within(panel).queryByRole("heading", { name: "Event 2" })).not.toBeInTheDocument())
+  })
+
+  it("has no event panel in the Downloads view", async () => {
+    serve()
+    renderWithProviders(<LogsPage />)
+    await screen.findByRole("tab", { name: "System" })
+    expect(await screen.findByText(/yt-dlp command, exit code/)).toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Event details" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /event details panel/ })).not.toBeInTheDocument()
   })
 })
