@@ -20,16 +20,17 @@ import { RevealAllFloatingAction } from "@/components/library/RevealAllFloatingA
 import { useRevealAll } from "@/components/library/RevealAllContext"
 import { ArtistDialog } from "@/components/artists/ArtistDialog"
 import { CollapsiblePanel } from "@/components/CollapsiblePanel"
+import { panelRowClass } from "@/lib/panelRow"
 import { DataTable } from "@/components/data-table"
 import type { ColumnDef, ContextMenuItemDef } from "@/components/data-table"
 import { useIdSelection } from "@/hooks/useIdSelection"
-import { usePersistedOpen } from "@/hooks/usePersistedOpen"
+import { usePanelOpen } from "@/hooks/usePanelOpen"
 import { useArtistNameMask } from "@/hooks/useArtistNameMask"
 import { useArtistImages, useArtists, useBulkDeleteArtists } from "@/hooks/useArtists"
 import { useSettings } from "@/hooks/useSettings"
 import { imageUrl } from "@/lib/api"
 import { artistRevealKey } from "@/lib/revealKeys"
-import { calculateAge, cn } from "@/lib/utils"
+import { calculateAge } from "@/lib/utils"
 import type { Artist } from "@/types/api"
 
 const PAGE_SIZE = 50
@@ -43,7 +44,7 @@ export function ArtistsPage() {
   const [newArtistOpen, setNewArtistOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [panelOpen, setPanelOpen] = usePersistedOpen("packrat:artists-panel-open", true)
+  const [panelOpen, setPanelOpen] = usePanelOpen("packrat:artists-panel-open")
   const bulkDeleteArtists = useBulkDeleteArtists()
   const { data: settings } = useSettings()
   const privacyEnabled = !!settings?.privacyEnabled
@@ -119,12 +120,7 @@ export function ArtistsPage() {
       <h1 className="shrink-0 text-2xl font-semibold">Artists</h1>
       <RevealAllFloatingAction />
 
-      <div
-        className={cn(
-          "flex min-h-0 flex-1 transition-[gap] duration-300 ease-in-out",
-          panelOpen ? "gap-4 md:gap-6" : "gap-0",
-        )}
-      >
+      <div className={panelRowClass(panelOpen)}>
         <DataTable
           className="overflow-hidden"
           rows={data ?? []}
