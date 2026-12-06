@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-06
+- **System log event details open in a right-side panel as a readable list** — the System view of Logs showed an event's details as raw JSON in a dialog. They now appear in a resizable, collapsible panel (like Artists) for the selected row, as a labelled list generated from the event's JSON (nested objects and arrays included), with a **Raw JSON** toggle and a copy button that always copies the raw JSON. View details, double-click and the context menu select the row and open the panel; the dialog is gone. Frontend only; the Downloads view is unchanged.
+
 ## 2026-12-05
 - **The image viewer opens images at their actual size** — the fullscreen viewer (Collections and Artists panels, the thumbnail gallery, an item's Favorite thumbnails row) stretched every picture to fill the screen, so a 400 px artist image or a 64 px icon was blown up and blurry. It now opens at actual size: the picture at its own pixel size, centred, and only a picture larger than the screen is shrunk to fit (never enlarged). For a picture smaller than the screen a **Fit to screen** button left of × enlarges it as before (then **Actual size** switches back); the button appears only when it would change something and follows window resizes. The choice lasts while you move between images and resets each time the viewer opens; nothing is saved. Click beside the picture still closes in both sizes (frontend only).
 - **Tidier "View image" button on an artist's small images** — on a revealed private artist in the Artists panel, the corner "View image" button sat near the middle of the small "Other images" thumbnails (a 24 px button 10 px from the corner of a ~72 px tile). There it is now 20 px and 4 px from the corner with a mouse; on a touch screen it keeps its size, position and 44 px tap area. The main artist image and the Collections panel are unchanged (frontend only).

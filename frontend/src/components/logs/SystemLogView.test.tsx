@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SystemLogView } from "@/components/logs/SystemLogView"
@@ -47,14 +47,16 @@ describe("System log: View details button", () => {
     expect(view.compareDocumentPosition(delet) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it("opens the details dialog of the one selected row", async () => {
+  it("shows the one selected row in the details panel and moves focus into it", async () => {
     const user = userEvent.setup()
     renderLog()
+    const panel = screen.getByRole("region", { name: "Event details" })
+    expect(within(panel).getByText("Select an event to see its details.")).toBeInTheDocument()
     await user.click(await rowCheckbox("Backup finished"))
-    const view = screen.getByRole("button", { name: "View details" })
-    expect(view).toBeEnabled()
-    await user.click(view)
-    expect(await screen.findByRole("dialog", { name: "Backup finished" })).toBeTruthy()
+    // Selecting a row alone shows it, with no click on View details.
+    expect(await within(panel).findByRole("heading", { name: "Backup finished" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "View details" }))
+    await waitFor(() => expect(panel).toHaveFocus())
   })
 
   it("is disabled again when several rows are selected", async () => {
@@ -67,19 +69,44 @@ describe("System log: View details button", () => {
     expect(screen.getByRole("button", { name: "View details" })).toBeEnabled()
   })
 
-  it("still opens the dialog on a double click of a row", async () => {
+  it("hints at a single selection when several rows are selected", async () => {
+    const user = userEvent.setup()
     renderLog()
-    await rowCheckbox("Migration applied")
-    fireEvent.doubleClick(screen.getByText("Migration applied"))
-    expect(await screen.findByRole("dialog", { name: "Migration applied" })).toBeTruthy()
+    await user.click(await rowCheckbox("Server started"))
+    await user.click(await rowCheckbox("Backup finished"))
+    const panel = screen.getByRole("region", { name: "Event details" })
+    expect(within(panel).getByText("Select a single event to see its details.")).toBeInTheDocument()
+    expect(within(panel).queryByRole("heading", { name: "Server started" })).not.toBeInTheDocument()
   })
 
-  it("still offers View details in the row's context menu", async () => {
+  it("selects the row and expands a collapsed panel on a double click", async () => {
+    localStorage.setItem("packrat:system-log-panel-open", "false")
+    renderLog()
+    await rowCheckbox("Migration applied")
+    expect(screen.getByRole("button", { name: "Expand event details panel" })).toBeInTheDocument()
+    fireEvent.doubleClick(screen.getByText("Migration applied"))
+    expect(await screen.findByRole("button", { name: "Collapse event details panel" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Migration applied" })).toBeInTheDocument()
+    expect(localStorage.getItem("packrat:system-log-panel-open")).toBe("true")
+    // A second double click on the same row is a harmless no-op.
+    fireEvent.doubleClick(screen.getByRole("cell", { name: "Migration applied" }))
+    expect(screen.getByRole("heading", { name: "Migration applied" })).toBeInTheDocument()
+  })
+
+  it("still offers View details in the row's context menu, which shows the event in the panel", async () => {
     renderLog()
     await rowCheckbox("Server started")
     fireEvent.contextMenu(screen.getByText("Server started"))
-    const item = await screen.findByRole("menuitem", { name: "View details" })
-    fireEvent.click(item)
-    await waitFor(() => expect(screen.getByRole("dialog", { name: "Server started" })).toBeTruthy())
+    fireEvent.click(await screen.findByRole("menuitem", { name: "View details" }))
+    expect(await screen.findByRole("heading", { name: "Server started" })).toBeInTheDocument()
+  })
+
+  it("remembers the panel's open state under its own key", async () => {
+    const user = userEvent.setup()
+    renderLog()
+    await rowCheckbox("Server started")
+    await user.click(screen.getByRole("button", { name: "Collapse event details panel" }))
+    expect(localStorage.getItem("packrat:system-log-panel-open")).toBe("false")
+    expect(screen.queryByRole("separator", { name: "Resize event details panel" })).not.toBeInTheDocument()
   })
 })
