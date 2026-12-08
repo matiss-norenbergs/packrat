@@ -67,6 +67,7 @@ export function ThumbnailCustomRangeDialog({ open, onOpenChange, onConfirm, dura
             <Label htmlFor="thumbnail-custom-frame-count">Frame count</Label>
             <Input
               id="thumbnail-custom-frame-count"
+              autoFocus
               type="number"
               min={MIN_CUSTOM_FRAME_COUNT}
               max={MAX_CUSTOM_FRAME_COUNT}

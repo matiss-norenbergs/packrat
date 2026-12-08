@@ -43,3 +43,12 @@ describe("ThumbnailCustomRangeDialog info icon", () => {
     expect(await screen.findByRole("dialog", { name: "About Choose from video (custom)" })).toHaveTextContent(/^Applies to this run only\.$/)
   })
 })
+
+describe("ThumbnailCustomRangeDialog initial focus", () => {
+  it("opens on the frame count, not on the title's info icon", () => {
+    render(<ThumbnailCustomRangeDialog open onOpenChange={() => {}} onConfirm={() => {}} durationSeconds={60} />)
+    // Sentinel: the icon exists (it is the first focusable element in the dialog).
+    expect(screen.getByRole("button", { name: "About Choose from video (custom)" })).toBeInTheDocument()
+    expect(screen.getByLabelText("Frame count")).toHaveFocus()
+  })
+})

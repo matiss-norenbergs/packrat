@@ -2232,7 +2232,8 @@ it when nothing is stored; a stored choice wins everywhere.
   requirement (what is overwritten, deleted or left out; that something can't be undone). An explanation sits behind an
   `sm` `InfoPopover` right after the `DialogTitle` (a `flex items-center gap-1` row inside `DialogHeader`, the icon a sibling
   of the title so the dialog's name stays the title), named "About <dialog title>", or on the field it is about
-  (`FieldLabel` `info`); the same two-short-sentences rule as Settings hints applies. A self-evident description is
+  (`FieldLabel` `info`); the same two-short-sentences rule as Settings hints applies. A title icon is the dialog's first focusable element, so a dialog that relied on Radix
+  focusing its first field gives that field `autoFocus` (Choose from video (custom)), or the icon takes the initial focus. A self-evident description is
   deleted: the title is then the dialog's only name, and its content gets `aria-describedby={undefined}` (an `AlertDialog`
   keeps a short `sr-only` description instead). The installed Radix version no longer logs the "Missing `Description`"
   warning, but the explicit prop keeps the intent visible and stays correct if a version that warns comes back. Library
