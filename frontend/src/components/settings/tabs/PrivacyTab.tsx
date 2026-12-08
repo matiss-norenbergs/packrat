@@ -56,21 +56,13 @@ function PrivacyTabBody({ settings }: { settings: Settings }) {
                 Enable privacy
               </Label>
               <InfoPopover label="About Enable privacy">
-                Master switch for the whole privacy workflow. When off, every privacy feature
-                (blurring, lock icons, the reveal-all button, the Private checkboxes on
-                collections/tags) is hidden app-wide — but a collection or tag's own Private
-                value is never changed, so turning this back on restores blurring exactly where
-                it was.
+                Off hides all privacy features (blur, locks, reveal-all, Private checkboxes). Private
+                flags on collections, tags and artists are kept, so turning it back on restores them.
               </InfoPopover>
             </div>
 
             <div className="space-y-2">
-              <FieldLabel
-                htmlFor="privacy-blur-strength"
-                info="How strongly thumbnails in private collections are blurred until clicked to reveal."
-              >
-                Private Collection Blur Strength
-              </FieldLabel>
+              <FieldLabel htmlFor="privacy-blur-strength">Blur strength</FieldLabel>
               <Select value={blurStrength} onValueChange={setBlurStrength} disabled={!enabled}>
                 <SelectTrigger id="privacy-blur-strength" className="w-40">
                   <SelectValue />

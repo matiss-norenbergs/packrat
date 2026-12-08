@@ -65,8 +65,9 @@ export function InfoPopover({
 // shape used wherever a field's help text moved from a paragraph into a
 // hover popover. The info icon is named "About <children>" when the label is
 // plain text; any other children (markup, an element) need an explicit
-// `infoLabel`, which the type below enforces.
-type FieldLabelProps = { htmlFor: string; info: ReactNode } & (
+// `infoLabel`, which the type below enforces. Without `info` it renders the
+// label alone (no icon), in the same wrapper so the layout doesn't change.
+type FieldLabelProps = { htmlFor: string; info?: ReactNode } & (
   | { children: string; infoLabel?: string }
   | { children: Exclude<ReactNode, string>; infoLabel: string }
 )
@@ -76,7 +77,7 @@ export function FieldLabel({ htmlFor, children, info, infoLabel }: FieldLabelPro
   return (
     <div className="flex items-center gap-1">
       <Label htmlFor={htmlFor}>{children}</Label>
-      <InfoPopover label={label}>{info}</InfoPopover>
+      {info != null && <InfoPopover label={label}>{info}</InfoPopover>}
     </div>
   )
 }

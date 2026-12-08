@@ -1,9 +1,11 @@
 import { Download, FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { SettingRow } from "@/components/settings/SettingRow"
+import { SettingsCardTitle } from "@/components/settings/SettingsCard"
 import { useAskWhereToSave } from "@/hooks/useAskWhereToSave"
 import { useDownloadFolder } from "@/hooks/useDownloadFolder"
 
@@ -16,22 +18,28 @@ export function DownloadsSection() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Download className="h-4 w-4" />
-          Downloads
-        </CardTitle>
-        <CardDescription>Where files the app downloads (e.g. backups) are saved.</CardDescription>
+        <SettingsCardTitle
+          icon={Download}
+          title="Downloads"
+          info="Where files you download from the app (e.g. backups) are saved."
+        />
       </CardHeader>
       <CardContent className="divide-y">
         <SettingRow
           label="Ask where to save each download"
           htmlFor="ask-where-to-save"
-          info="Opens your system's Save dialog for every download, with the file name filled in and starting in the folder you last saved to. The file is fetched first and the dialog appears once it's complete; cancelling it discards the file. Off by default: downloads go straight to the folder below."
+          info="Shows your system's Save dialog for each download once the file is fetched; cancelling discards it."
         >
           <Switch id="ask-where-to-save" checked={ask === true} disabled={ask === null} onCheckedChange={setAsk} />
         </SettingRow>
         <div className="space-y-1.5 pt-3">
-          <Label>Save to</Label>
+          <div className="flex items-center gap-1">
+            <Label>Save to</Label>
+            <InfoPopover label="About the download folder">
+              Existing files are never overwritten (a number is added). With the Save dialog on, this is only where it
+              starts.
+            </InfoPopover>
+          </div>
           <div className="flex items-center gap-2">
             <span
               className="min-w-0 flex-1 truncate rounded-md border bg-muted/40 px-3 py-1.5 font-mono text-xs"
@@ -49,11 +57,7 @@ export function DownloadsSection() {
               </Button>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">
-            {folder?.isDefault !== false ? "Your system's Downloads folder. " : ""}A file with the same
-            name is never overwritten: it gets a number added.
-            {ask === true && " With the Save dialog on, this is only where it starts the first time."}
-          </p>
+          {folder?.isDefault !== false && <p className="text-xs text-muted-foreground">Your system's Downloads folder.</p>}
         </div>
       </CardContent>
     </Card>

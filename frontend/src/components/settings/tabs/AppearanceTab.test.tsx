@@ -25,7 +25,15 @@ describe("AppearanceTab", () => {
     )
     const user = userEvent.setup()
     expect(screen.queryByRole("button", { name: /save/i })).not.toBeInTheDocument()
-    expect(screen.getByText("Saved to your account and applied instantly.")).toBeInTheDocument()
+    // The card's explanation sits behind the info icon next to its title.
+    expect(screen.queryByText("Saved to your account and applied instantly.")).toBeNull()
+    screen.getByRole("button", { name: "About Appearance" }).focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByRole("dialog", { name: "About Appearance" })).toHaveTextContent(
+      "Saved to your account and applied instantly.",
+    )
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
 
     const [themeSelect] = screen.getAllByRole("combobox")
     await user.click(themeSelect)

@@ -144,6 +144,13 @@ describe("FieldLabel", () => {
     )
     expect(screen.getByText("Markup")).toBeInTheDocument()
   })
+
+  it("renders the label alone, with no icon, without info", () => {
+    render(<FieldLabel htmlFor="f">Blur strength</FieldLabel>)
+    // Positive sentinel: the label itself rendered.
+    expect(screen.getByText("Blur strength")).toBeInTheDocument()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
 })
 
 describe("SettingRow", () => {
@@ -154,5 +161,25 @@ describe("SettingRow", () => {
       </SettingRow>,
     )
     expect(screen.getByRole("button", { name: "About Close to tray" })).toBeInTheDocument()
+  })
+
+  it("uses infoLabel for the icon's name when given", () => {
+    render(
+      <SettingRow label="Keep" htmlFor="keep" info="Help" infoLabel="About backup retention">
+        <input id="keep" />
+      </SettingRow>,
+    )
+    expect(screen.getByRole("button", { name: "About backup retention" })).toBeInTheDocument()
+  })
+
+  it("renders no info icon without info", () => {
+    render(
+      <SettingRow label="Close to tray" htmlFor="close-to-tray">
+        <input id="close-to-tray" />
+      </SettingRow>,
+    )
+    // Positive sentinel: the row and its control rendered, labelled.
+    expect(screen.getByRole("textbox", { name: "Close to tray" })).toBeInTheDocument()
+    expect(screen.queryByRole("button")).toBeNull()
   })
 })

@@ -45,10 +45,8 @@ function ShellSettings() {
             htmlFor="close-to-tray"
             info={
               <>
-                When on, the window's close button hides Packrat to the system tray instead of quitting, so it
-                keeps running (and can still raise download notifications). Click the tray icon, or choose "Show
-                Packrat" from its menu, to bring the window back; choose "Quit" there to exit completely. When
-                off, closing the window quits the app.
+                Closing the window hides Packrat to the tray, where it keeps running and notifying. Use the tray
+                icon to bring it back, or Quit there to exit.
               </>
             }
           >
@@ -64,9 +62,8 @@ function ShellSettings() {
             htmlFor="startup"
             info={
               <>
-                Whether Packrat starts when you sign in to this computer. "Hidden in the tray" keeps the window
-                out of the way and shows only the tray icon; if the system tray isn't available the window is
-                shown anyway. Opening the app yourself always shows the window.
+                "Hidden in the tray" shows only the tray icon (or the window, if there's no tray). Opening the app
+                yourself always shows the window.
               </>
             }
           >

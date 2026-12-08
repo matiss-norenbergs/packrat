@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { SettingsCardTitle } from "@/components/settings/SettingsCard"
 import {
   Dialog,
   DialogContent,
@@ -113,11 +114,7 @@ export function ServersSection() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Server className="h-4 w-4" />
-          Servers
-        </CardTitle>
-        <CardDescription>The Packrat servers this app can connect to. Each keeps its own login.</CardDescription>
+        <SettingsCardTitle icon={Server} title="Servers" info="Each server keeps its own login." />
       </CardHeader>
       <CardContent className="space-y-3">
         <div>
@@ -230,8 +227,7 @@ function EditServerDialog({
         <DialogHeader>
           <DialogTitle>Edit server</DialogTitle>
           <DialogDescription>
-            A new address is checked before it's saved. Changing it signs you out of this server on this
-            device.
+            Changing the address signs you out of this server on this device.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

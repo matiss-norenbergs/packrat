@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { History as HistoryIcon, Maximize2, Server, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -215,26 +214,28 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
                 Run automatically every hour
               </Label>
               <InfoPopover label="About Run automatically every hour">
-                Turn this off to only enhance thumbnails when you click "Enhance Now" on the AI
-                Enhancement page — the feature stays available, it just never runs in the background.
+                When off, nothing runs hourly: use "Enhance Now" on the AI Enhancement page. "Enhance new
+                downloads automatically" still works on its own.
               </InfoPopover>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <Checkbox
-                id="thumb-enhance-auto-approve"
-                checked={autoApprove}
-                onCheckedChange={(v) => setAutoApprove(v === true)}
-                disabled={!enabled}
-              />
-              <Label htmlFor="thumb-enhance-auto-approve" className="font-normal">
-                Auto-approve enhanced thumbnails
-              </Label>
-              <InfoPopover label="About Auto-approve enhanced thumbnails">
-                Skips saving the original thumbnail — the enhanced version just takes its place, with
-                no Compare/Revert available for that item afterward. Applies to every enhancement,
-                however it's triggered (manual, scheduled, or on new downloads).
-              </InfoPopover>
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <Checkbox
+                  id="thumb-enhance-auto-approve"
+                  checked={autoApprove}
+                  onCheckedChange={(v) => setAutoApprove(v === true)}
+                  disabled={!enabled}
+                />
+                <Label htmlFor="thumb-enhance-auto-approve" className="font-normal">
+                  Auto-approve enhanced thumbnails
+                </Label>
+                <InfoPopover label="About Auto-approve enhanced thumbnails">
+                  Applies to every enhancement, however it's started (scheduled, manual or on new downloads).
+                </InfoPopover>
+              </div>
+              {/* Indented to line up with the label: the 16 px checkbox plus the row's 6 px gap. */}
+              <p className="pl-5.5 text-xs text-muted-foreground">Originals aren't kept: no Compare or Revert.</p>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -256,11 +257,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
           </div>
         </SettingsCard>
 
-        <SettingsCard
-          icon={Server}
-          title="Stable Diffusion connection"
-          description="Loading models runs immediately; it is not part of Save."
-        >
+        <SettingsCard icon={Server} title="Stable Diffusion connection">
           <div className="max-w-lg space-y-4">
             <div className="space-y-2">
               <Label htmlFor="thumb-enhance-url">Stable Diffusion WebUI URL</Label>
@@ -314,7 +311,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="thumb-enhance-target-mode"
-                info="Multiply keeps the same aspect ratio scaled up by a fixed amount (e.g. 4x turns 480x270 into 1920x1080). Target size instead aims for a specific longest-side pixel count regardless of how small the original is, so a 240p and a 480p thumbnail both end up the same size."
+                info="Multiply scales by a fixed factor (4x: 480x270 → 1920x1080). Target size brings every thumbnail to the same longest side."
               >
                 Scaling
               </FieldLabel>
@@ -363,7 +360,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="thumb-enhance-max-per-sweep"
-                info="Caps how many thumbnails one batch run (a scheduled sweep or 'Enhance Now') processes at once, so a large backlog can't tie up a slow local upscaler indefinitely. Doesn't limit enhancing one specific item directly from the eligible-items dialog."
+                info="Limits how many thumbnails a scheduled sweep or &quot;Enhance Now&quot; processes per run. Enhancing items from the eligible-items dialog isn't limited."
               >
                 Max per batch run
               </FieldLabel>
@@ -385,6 +382,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
               <FieldLabel
                 htmlFor="thumb-enhance-retention"
                 info="AI Enhancement history entries older than this are deleted automatically. Doesn't affect your library thumbnails — only the AI Enhancement page's history log (and, for an item's last remaining entry, its stored original backup)."
+                infoLabel="About AI Enhancement history retention"
               >
                 Keep history for
               </FieldLabel>
@@ -426,18 +424,10 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <span className="text-xs text-muted-foreground">Runs immediately; not part of Save.</span>
             </div>
           </div>
         </SettingsCard>
 
-        <p className="text-sm text-muted-foreground">
-          Manually run enhancements and view history on the{" "}
-          <Link to="/thumbnail-enhancement" className="underline underline-offset-2 hover:text-foreground">
-            AI Enhancement page
-          </Link>
-          .
-        </p>
       </div>
       <SaveRow
         dirty={dirty}

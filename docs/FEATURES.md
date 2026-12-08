@@ -70,7 +70,8 @@ quitting, so it keeps running. The window and tray icons wear the Packrat logo i
 switch, so the active server is recognizable by its icon (macOS changes only the tray; the installed
 icon and a pinned taskbar shortcut stay the brand purple). The window title and tray tooltip read
 "Packrat — <server name>". Settings → Desktop is laid out as cards — Servers, Window and startup, Downloads, Updates — with each
-setting's explanation in an info popover next to its label. The **Startup** select (Settings → Desktop; "Don't start at login" by default) offers
+setting's explanation in an info popover next to its label (Servers and Downloads explain the card itself from an icon
+next to the card title). The **Startup** select (Settings → Desktop; "Don't start at login" by default) offers
 "Start at login" and "Start at login, hidden in the tray". Whether it starts at login is the operating
 system's own startup entry (read from the system each time, not a copy of our own), so the select stays
 right if you change that elsewhere. The hidden option makes those automatic launches keep
@@ -88,7 +89,8 @@ the window isn't focused (hidden to the tray, minimized or behind another app), 
 both. The browser keeps its own download UI. Settings → Desktop → **Downloads** has two settings:
 **Save to** shows the folder downloads go to (your system's Downloads folder until you pick one
 with **Change…**, a native folder picker; **Use default** goes back; a chosen folder that no longer
-exists falls back to the default), and **Ask where to save each download** (off by default — then
+exists falls back to the default; "Your system's Downloads folder." shows under it while it's the default,
+and its ⓘ icon says that existing files are never overwritten), and **Ask where to save each download** (off by default — then
 nothing changes from the above). With it on, every download opens the system's Save dialog with
 the server's file name filled in, starting in the folder you last saved to (the **Save to** folder
 the first time). The file is fetched first and the dialog appears once it's complete; cancelling
@@ -1526,7 +1528,8 @@ AI Enhancement."), followed by the instance status badge, with the item being en
   Revert uses the same safe replacement.
 - **Compare / Revert** — a successful enhancement keeps the pre-enhancement thumbnail as a backup
   (unless "Auto-approve enhanced thumbnails" is on, which skips the backup entirely — no
-  Compare/Revert for that item afterward). From the history table's Compare action: "Keep Original"
+  Compare/Revert for that item afterward; the setting says so under its checkbox: "Originals aren't
+  kept: no Compare or Revert."). From the history table's Compare action: "Keep Original"
   reverts to the backup and discards the enhanced version; "Keep Enhanced" keeps the upscaled
   result and frees the backup. Clicking either image opens a fullscreen before/after slider —
   drag the divider to wipe between the two at full resolution.
@@ -1615,6 +1618,14 @@ app). Each tab groups its controls into cards, with one Save per tab where it ha
 Notifications tab is a per-device preference and Appearance is saved to your account; both apply
 immediately).
 If the settings can't be loaded, a tab shows an error with a **Retry** button instead of its form.
+Explanations sit behind ⓘ info icons (one or two short sentences each): next to a field's label, or next
+to a card's title for what the whole card is about (Appearance, Features, System log, Notifications,
+Two-factor authentication, and Desktop's Servers and Downloads). Each icon is named "About <label>" for
+screen readers; the retention fields use a clearer name ("About backup retention", "About history
+retention", "About system log retention", "About download log retention", "About AI Enhancement history
+retention"). A self-evident field has no icon. Buttons that act at once ("Clear all now", "Update
+yt-dlp", "Backfill Images", "Load models"…) carry no "not part of Save" note; confirmations of
+destructive actions and the 2FA setup steps stay visible.
 
 - **General** — an **Images** card with **Cache images aggressively** (on by default): thumbnails and
   covers made by Packrat are kept by the browser for a year without asking the server again (pages with
@@ -1663,7 +1674,9 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   **After upgrading to the version that introduced this you are signed out once** (every
   browser, the desktop app and any API client) and sign in again. Last-active is recorded at
   most once a minute per session.
-- **Features** — switches for the optional parts of the app: **Subscriptions**, **File Import**,
+- **Features** — the card says "Turning a feature off hides it and stops its background work; its data is
+  kept." (its ⓘ icon adds that AI Enhancement and the system log have their own switches, in the AI
+  Enhancement and History tabs). Switches for the optional parts of the app: **Subscriptions**, **File Import**,
   **Compare list** (including its side-by-side player) and **Frame Matching**. All default to on. Off
   means: the sidebar entry and any Library menu entries for it disappear, opening its URL shows a
   "turned off" notice, its API routes answer `403`, and its background work stops — the scheduled
@@ -1688,7 +1701,8 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   content of a `cookies.txt` (Netscape format), which Packrat writes next to the database and passes to
   yt-dlp with `--cookies`; it is also rewritten after a settings import / restore and checked at every server start, so it always matches what Settings shows; this is the option that works in Docker. **Cookies browser/profile** reads a
   browser profile on the machine running the server — a Docker container can't reach one on the host — and is
-  ignored while a cookies file is set. Retries `0` leaves yt-dlp's
+  ignored while a cookies file is set (the field is disabled then and says "Ignored while a cookies file is
+  set."). Retries `0` leaves yt-dlp's
   defaults; otherwise it is passed as `--retries` and `--fragment-retries`. The proxy
   (`socks5://`/`http://`/`https://`) is used by `yt-dlp` itself and by every image download/preview
   fetch (see Downloads above) — a sidebar dot next to **Downloads** shows its live state at a
@@ -1714,9 +1728,11 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
 - **Privacy** — **Enable privacy** is the master switch: while it's off, every privacy feature
   (blurring, lock icons, the reveal-all floating button, the Private checkboxes on collections and tags) is
   hidden app-wide, yet each collection's/tag's own Private flag is kept, so turning it back on
-  restores the blurring exactly. Below it: how strongly private-collection/private-tag thumbnails are
-  blurred (weak / default / strong) until clicked to reveal, and **Show private items unblurred in
-  Browse** (Browse only; Library and Collections keep blurring).
+  restores the blurring exactly (the same goes for artists' Private checkbox). Below it: **Blur strength**
+  (weak / default / strong; formerly "Private Collection Blur Strength"), how strongly every blurred
+  thumbnail and image in the app is blurred until clicked to reveal, whether it's private through a
+  collection, a tag or an artist; and **Show private items unblurred in Browse** (Browse only; Library and
+  Collections keep blurring).
 - **History** — "Anonymize History Links" toggle (see History above); how long to keep history
   entries before automatic pruning, plus a "Clear all now" button. A second card, **System log**, holds
   the [system log](#system-log)'s settings: **Record system events** (default on; off means nothing new is
@@ -1725,7 +1741,8 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   (500 / 1,000 / 5,000 / 10,000 / Unlimited, default Unlimited — the oldest events beyond the count are
   deleted right after you save a lower value, at startup and in the hourly sweep; Unlimited never deletes
   anything) and **Clear all now** (a confirmation shows how many events will go; it runs immediately and is
-  not part of Save; unavailable while the log is off). Both settings save with the tab's Save button.
+  not part of Save; "N stored." is shown next to it; unavailable while the log is off, when the line reads
+  "Turn the log on and save to manage stored events."). Both settings save with the tab's Save button.
 - **Library** — resolution and thumbnail quality tiers (the color-coded low/medium/high thresholds
   shown on library cards); how many candidate frames "Choose from Video" offers (2/4/6/8/12/24) and
   which portion of the video (by percentage of duration) they're pulled from; whether the medium
@@ -1768,7 +1785,8 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   download completes: nothing, rescan the entire library, or rescan only the specific Jellyfin
   library linked to the download's collection (set per-collection in Collections → Edit). A burst
   of downloads within a short window is coalesced into a single rescan rather than one per file.
-  "Rescan Library Now" triggers one manually at any time.
+  "Rescan Library Now" triggers one manually at any time. It uses the *saved* URL and API key (the line
+  next to it says "Uses the saved URL and API key — save changes first.").
 - **Notifications** — one toggle for desktop/OS notifications, covering: a download
   completing/failing/being cancelled, a thumbnail finishing AI Enhancement, a Frame Match being
   found, a scheduled subscription check finding new items, or a scheduled backup failing. Fires
@@ -1779,7 +1797,7 @@ If the settings can't be loaded, a tab shows an error with a **Retry** button in
   already gets synchronous feedback of its own) and rely on the desktop notification alone. A
   private library item's title never appears in the notification body. Turning this on prompts
   for browser notification permission if you haven't granted or denied it yet. Stored in this
-  browser/device only (not synced across devices or saved to your account).
+  browser/device only (not synced across devices or saved to your account; the card's ⓘ icon says so).
 
 Every server-settings tab (General, Downloads, Library, Features, Privacy, History, Backup,
 Jellyfin, AI Enhancement, yt-dlp) buffers its edits behind one **Save** button at the bottom of the

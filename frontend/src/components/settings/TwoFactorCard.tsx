@@ -5,7 +5,8 @@ import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { SettingsCardTitle } from "@/components/settings/SettingsCard"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -50,14 +51,13 @@ export function TwoFactorCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4" />
-          Two-factor authentication
+        <SettingsCardTitle
+          icon={ShieldCheck}
+          title="Two-factor authentication"
+          info="Asks for a code from an authenticator app (e.g. Aegis, 1Password) after your password."
+        >
           {status && <Badge variant={status.enabled ? "success" : "secondary"}>{status.enabled ? "Enabled" : "Off"}</Badge>}
-        </CardTitle>
-        <CardDescription>
-          Ask for a code from an authenticator app (Google Authenticator, Aegis, 1Password…) after your password.
-        </CardDescription>
+        </SettingsCardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {isLoading && <Skeleton className="h-9 w-full" />}

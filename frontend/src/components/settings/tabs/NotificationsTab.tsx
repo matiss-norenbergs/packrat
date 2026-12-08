@@ -16,7 +16,8 @@ export function NotificationsTab() {
       <SettingsCard
         icon={Bell}
         title="Desktop notifications"
-        description="A personal preference stored on this device only."
+        info="Stored on this device only."
+        infoLabel="About where this preference is stored"
       >
         <div className="max-w-lg space-y-4">
           <div className="flex items-center gap-1.5">
@@ -29,18 +30,9 @@ export function NotificationsTab() {
               Desktop notifications
             </Label>
             <InfoPopover label="About Desktop notifications">
-              Shows a browser/OS notification for notification-worthy events (currently: a download
-              completing/failing/being cancelled, a thumbnail finishing AI Enhancement, a Frame Match
-              being found, a scheduled subscription check finding new items, or a scheduled backup
-              failing) — on top of the in-app toast, which always shows regardless of this setting
-              for downloads (the rest skip the toast and use only the desktop notification — either
-              because they already show live status on their own page, like Enhancement/Frame Match,
-              or because a manual trigger of the same action already gets synchronous feedback, like
-              "Check now"/a manual backup). Only fires while you're away from this tab (it's
-              backgrounded, minimized, or the window isn't focused) — the toast already covers the
-              case where you're looking at it. Stored in this browser/device only (not synced
-              across devices or saved to your account). Turning this on prompts for
-              notification permission if you haven't granted or denied it yet.
+              Notifies you, while you're away from this tab, when a download ends, a thumbnail is
+              enhanced, a frame match is found, a scheduled check finds new subscription items or a
+              scheduled backup fails.
             </InfoPopover>
           </div>
         </div>
