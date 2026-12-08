@@ -7,7 +7,174 @@ in an info icon), **ASK** (question for the owner). Locations are `frontend/src/
 where the text's element starts. Quoted text is the rendered string with JSX whitespace collapsed and
 entities decoded; `{…}` marks an interpolated value, and conditional variants are separated by ` / `.
 
-<!-- SUMMARY -->
+## 1. Summary
+
+204 hints audited (every row in §4), plus 14 accessibility-only texts (Appendix A) and 214 state / empty /
+error / warning / result messages counted separately (Appendix B). **6 ASK rows** and 2 cross-cutting
+questions, collected in Appendix C.
+
+| Area (prefix) | KEEP-VISIBLE | INFO | DELETE | SHORTEN | ASK | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Pages (PG) | 17 | 6 | 8 | 6 | 1 | 38 |
+| Settings tabs (ST) | 6 | 21 | 10 | 25 | 1 | 63 |
+| Settings components (SC) | 8 | 2 | 2 | 6 | 0 | 18 |
+| Library (LB) | 21 | 6 | 2 | 11 | 0 | 40 |
+| Downloads (DL) | 0 | 0 | 1 | 2 | 1 | 4 |
+| Subscriptions (SB) | 2 | 1 | 0 | 4 | 0 | 7 |
+| Collections (CO) | 2 | 3 | 1 | 5 | 2 | 13 |
+| Artists (AR) | 1 | 1 | 1 | 0 | 0 | 3 |
+| Tags (TG) | 0 | 1 | 1 | 0 | 0 | 2 |
+| Backup components (BK) | 3 | 0 | 3 | 0 | 0 | 6 |
+| Browse (BR) | 0 | 0 | 2 | 0 | 0 | 2 |
+| Logs (LG) | 1 | 0 | 0 | 0 | 0 | 1 |
+| AI Enhancement (AI) | 1 | 0 | 0 | 2 | 0 | 3 |
+| Desktop client (DS) | 1 | 0 | 0 | 0 | 0 | 1 |
+| App shell & shared (SH) | 2 | 0 | 0 | 0 | 1 | 3 |
+| **Total** | **65** | **41** | **31** | **61** | **6** | **204** |
+
+By kind: 95 dialog-description, 58 existing-InfoPopover (56 rendered by `InfoPopover`/`FieldLabel`/`SettingRow`
++ 2 hand-rolled hover popovers), 17 inline-note, 13 section-description, 13 field-help, 8 page-subtitle.
+Of the 58 existing info popovers: 25 INFO (keep as is), 27 SHORTEN, 3 DELETE, 3 ASK.
+Of the 65 KEEP-VISIBLE rows, 51 state a destructive, overwriting or irreversible consequence of an action
+(KEEP by definition); the other 14 are preconditions, limits, setup steps or the only explanation of a state.
+
+**How the areas were covered.** Every non-test `.tsx` file under `frontend/src` (244 files; `src/test/` and
+`*.test.tsx` skipped) was parsed with the TypeScript compiler API to list every JSX element with visible text
+(including strings inside `? :`/`&&` branches) and every `info=`, `description=` and similar prop, with its
+enclosing elements and its rendering condition (1,428 text nodes). Buttons, labels, titles, menu items,
+select options, badges and hover tooltips were set aside; the remaining ~470 candidates were read in their
+source context, and `docs/FEATURES.md` was checked for the features each hint describes. A final pass matched
+every `InfoPopover`/`FieldLabel`/`SettingRow` call site (53) and every `*Description` component (79) against
+the report or the appendices; 15 random rows were re-checked against the code.
+
+Area checklist (files that render at least one hint, state message or description; the other parsed files
+have none):
+
+- [x] **pages/** — ArtistsPage, BackupPage, BrowseArtistPage, BrowseItemPage, BrowsePage, BrowseShowPage,
+  CollectionsPage, CompareListPage, ComparePlayPage, ConnectPage, DashboardPage, DownloadsPage,
+  FrameMatchingPage, HistoryPage, ImportPage, LibraryItemPage, LibraryPage, LoginPage, LogsPage,
+  SettingsPage, SubscriptionsPage, TagsPage, ThumbnailEnhancementPage (PlaceholderPage: unused, see §2)
+- [x] **components/settings/tabs/** — AccountTab, AppearanceTab, BackupTab, DesktopTab, DownloadsTab,
+  FeaturesTab, GeneralTab, HistoryTab, JellyfinTab, LibraryTab, NotificationsTab, PrivacyTab,
+  ThumbnailEnhancementTab, YtDlpTab
+- [x] **components/settings/** — DownloadsSection, PasswordCard, SaveRow, ServersSection, SessionsCard,
+  SettingRow, SettingsCard, SettingsTabLoader, StrayFilesRow, TwoFactorCard, UpdateProgress
+- [x] **components/library/** — AddGhostLibraryItemDialog, AddToCompareListDialog, BulkAssignTagsDialog,
+  BulkDeleteLibraryItemFilesDialog, BulkDeleteLibraryItemsDialog, BulkEditLibraryItemsDialog,
+  BulkFetchLibraryThumbnailsDialog, BulkFrameMatchDialog, BulkRedownloadLibraryItemsDialog,
+  BulkSetArtistDialog, BulkSetGenerateNfoDialog, BulkSetYearDialog, BulkSharpenThumbnailsDialog,
+  CollectionFolderTile, CompareGlobalBar, CompareListTile, CompareMetadataDialog, ComparePlayerCell,
+  DeleteLibraryItemDialog, EditLibraryItemDialog, EditSequenceDialog, FrameMatchDialog, FrameMatchResult,
+  LibraryCard, LibraryFolderView, LibraryGrid, LibraryItemDetail, LibraryItemStripTile, LibraryListView,
+  LibraryToolbar, MoveLibraryItemDialog, NfoContentDialog, RedownloadFromUrlDialog, SequenceGapMarker,
+  ThumbnailCustomRangeDialog, ThumbnailGalleryDialog, ThumbnailPickerDialog, TrimFramePickerDialog,
+  TrimLibraryItemDialog, libraryItemActions
+- [x] **components/downloads/** — BulkDownloadDialog, BulkDownloadRow, DownloadQueueItem, DownloadQueueList,
+  FilenameCharWarning, FilenameTemplateBuilderDialog, NewDownloadDialog
+- [x] **components/subscriptions/** — AddSubscriptionDialog, EditSubscriptionDialog, KnownItemsDialog,
+  LinkLibraryItemDialog
+- [x] **components/collections/** — CollectionCoverDialog, CollectionDialog, CollectionInfoPanel, CollectionTree
+- [x] **components/artists/** — ArtistDialog
+- [x] **components/tags/** — TagDialog
+- [x] **components/backup/** — BackupContentPreviewDialog, BackupHistoryTable, CollectionRestoreNotices,
+  FullImportPreviewDialog, LibraryImportPreviewDialog, PreviewItemList
+- [x] **components/browse/** — BrowseHero, BrowseSettingsDialog (BrowseAppMenu, BrowseHeader, BrowseTile: labels only)
+- [x] **components/dashboard/** — LibraryGrowthChart, MediaTypeBreakdownChart, ResolutionBreakdownChart,
+  StorageChart, TopArtistsChart, TopTagsChart (DashboardSettingsPopover: labels only)
+- [x] **components/logs/** — EventDetailsList, LogDetailDialog, MultiSelectFilter, SystemEventPanel, SystemLogView
+- [x] **components/thumbnailenhance/** — CompareThumbnailDialog, EligibleItemsDialog, ImageCompareSliderDialog
+- [x] **components/desktop/** + `DesktopGate.tsx` — AppUpdateEntry, AppUpdatePanel, DesktopGate
+- [x] **components/sidebar/** — HostActionsMenu, MobileNav, Sidebar
+- [x] **components/data-table/** — TableLayoutControls, TablePagination
+- [x] **components/ui/** — info-popover (definition), dialog (sr-only "Close")
+- [x] **components/player/**, **components/image-viewer/** — PlayerSkin, PlayerDebug, ImageViewer
+- [x] **components/ (root)** — ConnectionBanner, FeatureRoute, SecurityNotice, ServerSwitcher
+- [x] **components/responsive-grid/** — no text
+
+## 2. Patterns
+
+1. **Page subtitles are inconsistent.** 7 of the 17 pages with an `h1` have one (8 texts; Logs swaps two). 2 only restate
+   the page (Backup, Logs → Downloads); 6 carry a real rule (6-file compare limit, History survives queue
+   deletes, what File Import lists, where Frame Matching items come from, where AI Enhancement is
+   configured, system log kept across updates). The 8 busiest list pages (Library, Downloads, Collections,
+   Tags, Artists, Subscriptions, Dashboard, Settings) have none.
+2. **"Runs immediately; not part of Save." appears 9 times in Settings** (5 identical spans, 2 card
+   descriptions, inside ST-31 and ST-39). 7 sit next to buttons whose label or confirmation already makes them
+   immediate. The one place it matters is Jellyfin's "Rescan Library Now" (ST-10): the rescan uses the
+   *saved* URL/API key while the button enables on unsaved edits, and the hint doesn't say that.
+3. **All 53 `InfoPopover` instances are announced as "More info"** (button and popover content): 23 direct
+   `<InfoPopover>` usages, 27 `FieldLabel`, 3 `SettingRow`. A screen-reader user tabbing through a Settings tab
+   hears "More info" up to 9 times. The 8 hand-rolled hover popovers (built directly on `useHoverPopover`) already have specific labels
+   ("About library export", "Collection details", "Missing sequence numbers", "Reverted", the instance status
+   label, "Enhancement failed", "Last check failed", "Match failed").
+4. **Info popovers are often long.** 27 of 56 `InfoPopover` texts are SHORTEN. The longest are Desktop
+   notifications (~1,000 characters, ST-41), Cache images aggressively (~490, ST-17), Missing and stray
+   files (~470, ST-40) and Image derivatives (~420, ST-39); several give implementation reasons
+   ("since trimming is triggered on demand rather than queued").
+5. **About 14 dialog descriptions only restate their title** (PG-16, PG-20, PG-22, PG-23, LB-08, LB-10, DL-03,
+   CO-12, AR-01, TG-01, BK-01…BK-03, SH-03). Deleting a `DialogDescription`/`AlertDialogDescription` changes
+   the dialog's accessible description (Radix links it with `aria-describedby`), so see §3.
+6. **Same text in several places:** "Compare against the reference before using it." (PG-22, LB-25); the
+   sharpen explanation (LB-12, LB-34); "What this file contains, before you commit to importing it." (BK-02,
+   BK-03); the 6-file compare limit (PG-02, LB-08); "stored on this device only" (ST-05, inside ST-41); the
+   system log description (PG-07, ST-03); "written into the file's metadata tags" (LB-04, DL-02); "Use medium
+   tier" (ST-33, ST-37, separate settings); the New Artist / New Tag dialog descriptions repeat the Artists /
+   Tags empty states (AR-01, TG-01).
+7. **The three "Private" checkbox hints disagree:** collections "Blurs thumbnails…" (CO-09), tags "Blurs
+   thumbnails and hides titles…" (TG-02), artists "Blurs this artist's images in the Artists page's image panel"
+   (AR-02). Per docs/FEATURES.md all three blur items and hash private names; the artist one is clearly stale.
+8. **Stale or inconsistent text found** (fix separately from the verdicts):
+   - docs/FEATURES.md → Backup → Library Data says the export holds "every library item that has a saved
+     source URL", but the export includes items without one (`backend/internal/backup/library_test.go`: "a
+     second, non-ghost item with no originalUrl must still be exported"), and the UI (PG-12, PG-25) says they
+     come back as ghosts. The doc is stale, not the UI.
+   - PG-26 (Full Backup import) leaves out the "tags on redownloaded items aren't reapplied" warning that
+     PG-25 and docs/FEATURES.md give for the same redownloads.
+   - PG-04 History "permanent record… never removed" is only true while Keep history for is "Forever" (the default).
+   - AR-02 / TG-02 / ST-42: the Private hints and the Enable privacy popover leave out artists and name hashing.
+   - ST-43 says the blur strength is for "private collections"; `BlurredThumbnail` applies it to every
+     blurred thumbnail (low confidence: not traced through every caller).
+   - CO-01 says a collection is "a folder… plus default quality and type"; it now holds many more defaults.
+   - CO-05 / CO-06 / CO-04 describe Year, Season # and Artist inheritance three different ways;
+     docs/FEATURES.md says all three fall back to the nearest ancestor's value (ASK).
+   - AI-01 talks about "revert or delete"; the dialog's buttons are Keep Original / Keep Enhanced.
+   - AI-02 sends the user to "the AI Enhancement page", which is where the dialog is opened from.
+   - LB-13 (bulk redownload) doesn't say the file is replaced; the single-item confirmation (LB-31) does.
+   - ST-29 (Enable Jellyfin) omits that it also shows the per-collection Jellyfin Library ID field.
+   - DL-01 "any URL supported by yt-dlp" isn't true for the Image type, which bypasses yt-dlp.
+   - PG-12 "re-queues downloads" is only true in "Import and download" mode.
+   - SB-02: Add subscription explains Auto-download with an info icon; Edit subscription has the same
+     checkbox with none.
+9. **Hover-only hints outside this audit's scope break the touch rule** (CLAUDE.md: hover-only information needs a
+   tap path). They're `TooltipContent`, so they were not audited, but they are the best candidates for an
+   `InfoPopover`: CompareGlobalBar sync mode / Preload / Wait for ready (lines 69, 133, 142), the disabled
+   Filename field reason in New Download (NewDownloadDialog.tsx:695), the disabled "Only this video" playlist
+   mode, "Recently failed" in EligibleItemsDialog.tsx:72, and the gallery hint in ThumbnailGalleryDialog.tsx:219
+   (its visible text is only a tooltip; the dialog description is sr-only).
+10. **Hints hidden in labels and placeholders were not audited** but are worth a glance in the same pass:
+   "(optional)" suffixes, "Folder name (inside your media root)", the Original URL placeholder
+   "https://... (unset for files imported without a known source)", "10 (yt-dlp default)". Also
+   `pages/PlaceholderPage.tsx` (with a description prop) is not used anywhere.
+
+## 3. Proposed shared pieces (notes only, no code)
+
+- **PageHeader** — `title`, optional `info` (renders an `InfoPopover` next to the `h1`), optional actions on
+  the right, and the `shrink-0` wrapper the page layout rule asks for. After this audit's verdicts it would
+  carry an info icon on 6 pages (PG-02, PG-03, PG-04, PG-05, PG-07, PG-08) and none on the rest.
+- **Specific accessible labels for `InfoPopover`** — give it a required `label` prop ("About Download timeout")
+  used for both the trigger button and the popover content. `FieldLabel` (27) and `SettingRow` (3) can derive
+  it from their label text, so only the 23 direct usages need a label written. Keep it a popover, never a
+  tooltip (tap for touch, focusable for keyboard).
+- **SettingsCard `info` prop** — an `InfoPopover` next to the card title, for the section descriptions that move
+  to INFO (ST-01, ST-03, ST-05, SC-01, SC-03, SC-05, and the info part of ST-02).
+- **Removing a dialog description** — for `Dialog`/`AlertDialog`, keep it as `sr-only` (like the 8 in Appendix A)
+  or pass `aria-describedby={undefined}` on the content, so Radix doesn't warn and screen readers don't lose the
+  description; a `CardDescription` can simply go.
+- **One convention for immediate actions in Settings** — instead of 9 "not part of Save" notes, either nothing
+  (buttons that say "now" and have their own confirmation) or a small shared marker, plus explicit wording
+  where saved settings are used (ST-10).
+- **A length guideline** — e.g. at most two short sentences (~200 characters) per info popover, no
+  implementation reasons; a unit test could flag longer ones.
 
 ## 4. Audit tables
 
@@ -299,3 +466,82 @@ the shared question.
 | SH-01 | components/FeatureRoute.tsx:16 | Any feature page opened while that feature is off | This feature is turned off. Turn it on in Settings → Features to use it. | inline-note | KEEP-VISIBLE | high | The only place the user learns why the page is empty. | — |
 | SH-02 | components/data-table/TableLayoutControls.tsx:81 | Any DataTable → "Table layout" popover, above Save | Changes apply to this page until you save them. | inline-note | KEEP-VISIBLE | medium | Already inside a popover; tells the user that layout changes are lost unless saved. | — |
 | SH-03 | components/sidebar/HostActionsMenu.tsx:66 | Sidebar → Actions → "{label}?" confirmation | This runs the configured host action. | dialog-description | ASK | low | Restates the title. Host actions can stop/start things (e.g. Stable Diffusion), so a real description might matter. | — |
+
+## 5. Appendices
+
+### Appendix A — accessibility-only (sr-only) texts (no verdict)
+
+These are read by screen readers only and should stay; they're listed so the owner can see them next to the
+visible hints.
+
+| Location | Element | Text |
+|---|---|---|
+| components/browse/BrowseSettingsDialog.tsx:29 | DialogDescription | Playback and privacy preferences for this device, and the app and server versions. |
+| components/image-viewer/ImageViewer.tsx:277 | Dialog description | Image viewer. Use the arrow keys, the on-screen arrows or a swipe to switch images; Escape closes it. / Image viewer. Escape closes it. |
+| components/image-viewer/ImageViewer.tsx:323 | status text | Loading image |
+| components/library/CompareMetadataDialog.tsx:46 | DialogDescription | The item's saved metadata next to what the source URL currently reports. |
+| components/library/LibraryToolbar.tsx:278 | DialogDescription (sort/filter sheet) | Choose how the library is sorted and which items it shows. |
+| components/library/NfoContentDialog.tsx:24 | DialogDescription | The text of this item's .nfo sidecar file. |
+| components/library/ThumbnailGalleryDialog.tsx:208 | Dialog description (also shown as a hover-only tooltip at :219) | Manage mode — click images to select them, shift-click to select a range. / Images saved for this item — click one for a closer look, set it as the thumbnail, or remove it. |
+| components/logs/LogDetailDialog.tsx:47 | DialogDescription | Details and output of this download. |
+| components/sidebar/MobileNav.tsx:32 | SheetTitle | Navigation menu |
+| components/sidebar/MobileNav.tsx:33 | SheetDescription | Pages of Packrat |
+| components/thumbnailenhance/ImageCompareSliderDialog.tsx:75 | Dialog title | Compare — {itemTitle} (note: an item title; check it follows the private-title masking) |
+| components/thumbnailenhance/ImageCompareSliderDialog.tsx:76 | Dialog description | Drag the divider to reveal the original thumbnail underneath the enhanced one. |
+| components/ui/dialog.tsx:101, components/library/ThumbnailGalleryDialog.tsx:225, components/thumbnailenhance/ImageCompareSliderDialog.tsx:86 | close-button text | Close |
+
+Related: `BrowseSettingsDialog.tsx:97` ("Set on this device" / "Following the server setting") is visible *and*
+wired as the switch's `aria-describedby`, so it also serves as accessibility text (Appendix B, Browse).
+
+### Appendix B — not hints: state, empty, error, warning and result messages (counts only)
+
+Not removal candidates; listed so it's clear they were considered.
+
+| Area | Count | Representative examples |
+|---|---:|---|
+| Pages (PG) | 48 | "No artists yet. Create one to make it available in the Artist picker on library items and downloads." (ArtistsPage.tsx:137, empty) · "Nothing new found. Rescan after placing files under your media root." (ImportPage.tsx:273, empty) · "All dashboard cards are hidden. Use the settings button above to show them again." (DashboardPage.tsx:55, state) · "This item has no downloaded file — use "Download now" from its actions menu." (LibraryItemPage.tsx:60, state) · the AI Enhancement instance-status popover "No Stable Diffusion WebUI URL is saved in Settings → AI Enhancement yet." (ThumbnailEnhancementPage.tsx:176, state) |
+| Settings tabs (ST) | 10 | "Up to date (couldn't check latest)." (YtDlpTab.tsx:89) · "Couldn't read the yt-dlp version right now." (YtDlpTab.tsx:102) · tier readout "Low: ≤{low} · Medium: {low}–{high} · High: ≥{high}" (LibraryTab.tsx:139) · "Last run: library {n}/{f} failed, …" (LibraryTab.tsx:261) · "App {v} · Server {v}" (DesktopTab.tsx:104) |
+| Settings components (SC) | 13 | "You're running low on recovery codes. Generate a new set before you lose access to your authenticator." (TwoFactorCard.tsx:80, warning) · "No other devices are signed in." (SessionsCard.tsx:122) · "Token storage: {label}" (ServersSection.tsx:138) · "Packrat will restart when it's done." (UpdateProgress.tsx:14) · "Couldn't load the settings. Check that the server is reachable." (SettingsTabLoader.tsx:25) |
+| Library (LB) | 66 | "No files in this selection." (13 bulk dialogs, plus "+{n} more") · "You selected {n} files. Narrow the selection to {max} or fewer to edit them individually." (BulkEditLibraryItemsDialog.tsx:140) · "This may not be the source frame" (FrameMatchResult.tsx:98, warning) · "This URL is already in your library as {title}." (RedownloadFromUrlDialog.tsx:119, warning) · "No images saved yet — use "Save in Thumbnail Gallery" or the save icon on a frame in "Choose from Video…"." (ThumbnailGalleryDialog.tsx:332, empty) |
+| Downloads (DL) | 16 | "No downloads yet. Click "New Download" to get started." (DownloadQueueList.tsx:40) · "Already in your library: {title}, added {date}." (NewDownloadDialog.tsx:607, warning) · "Resolves to: {preview} — ignored, a literal Filename is set above" (NewDownloadDialog.tsx:419) · "{n} videos — playlists aren't expanded here, use New Download for that" (BulkDownloadRow.tsx:241) · "Not allowed in filenames, will be removed: …" (FilenameCharWarning.tsx:8) |
+| Subscriptions (SB) | 10 | "This looks like a single video, not a channel or playlist — still fine to subscribe (e.g. a channel with only one upload so far), but double check the URL if that's not what you meant." (AddSubscriptionDialog.tsx:172, warning) · "Couldn't fetch a preview for this URL — you can still add the subscription." (:153) · "Type to search the library." (LinkLibraryItemDialog.tsx:91) · the subscription URL as the Edit dialog's description (EditSubscriptionDialog.tsx:92) |
+| Collections (CO) | 3 | "No image files found under this collection's folder." (CollectionCoverDialog.tsx:65) · "Select a collection to see its details." (CollectionInfoPanel.tsx:53) |
+| Artists (AR) | 3 | "Age: {n}" (ArtistDialog.tsx:217) · "No thumbnails found among this artist's downloaded files." (:310) |
+| Tags (TG) | 0 | — |
+| Backup components (BK) | 8 | "{n} collections will use an existing collection with the same name (its folder was renamed after the backup). Existing collections are never modified." (CollectionRestoreNotices.tsx:35) · "{n} items — {m} will be queued, …" (PreviewItemList.tsx:48) · "No backups yet." (BackupHistoryTable.tsx:158) |
+| Browse (BR) | 2 | "Set on this device" / "Following the server setting" (BrowseSettingsDialog.tsx:97) · app/server version (:124) |
+| Logs (LG) | 9 | "No system events recorded yet. Startups, migrations, backups and other notable server events will show up here." (SystemLogView.tsx:192) · "No log captured for this download." (LogDetailDialog.tsx:62) · "Nothing to filter by yet" (MultiSelectFilter.tsx:31) |
+| AI Enhancement (AI) | 1 | "Nothing eligible right now." (EligibleItemsDialog.tsx:125) |
+| Desktop client (DS) | 8 | "You're up to date." (AppUpdatePanel.tsx:89) · "Install v{n} to match your server." (:81) · "{server name} · {url}" (DesktopGate.tsx:41) · "Packrat Desktop v{n}" (AppUpdateEntry.tsx:42) |
+| App shell & shared (SH) | 17 | "Can't reach the server — retrying…" (ConnectionBanner.tsx:25) · "{n} failed login attempts since your last login…" (SecurityNotice.tsx:20, warning) · "This file can't be played in the browser" (PlayerSkin.tsx:548) · "No data yet" (6 Dashboard charts) · the developer-only player debug overlay (PlayerDebug.tsx:107, only with `?playerDebug`) |
+| **Total** | **214** | |
+
+### Appendix C — questions for the owner
+
+Row-level ASK items (6):
+
+1. **PG-19** (LoginPage.tsx:232, setup only) "Only download content you have the right to download." — Is this a
+   deliberate legal/ethical notice that must stay visible at setup, or ordinary help that can move into an info
+   icon or go?
+2. **ST-47** (ThumbnailEnhancementTab.tsx:233) "Auto-approve enhanced thumbnails" — the popover says originals
+   aren't kept, so Compare/Revert become impossible. Should an irreversible *setting* keep its consequence
+   visible (as the rules do for actions), or is the info icon enough?
+3. **DL-01** (NewDownloadDialog.tsx:439) "Paste any URL supported by yt-dlp." — Delete it (the URL field is
+   self-evident), or keep and correct it for the Image type, which doesn't use yt-dlp?
+4. **CO-05** (CollectionDialog.tsx:318) Year info says "added *directly* to this collection". docs/FEATURES.md
+   says Year falls back to the nearest ancestor's value when a collection has none. Does Year inherit from
+   parent collections or not? (The hint and/or the doc need fixing.)
+5. **CO-06** (CollectionDialog.tsx:334) Same question for Season # (the hint doesn't mention inheritance; Artist's
+   hint does; Year's denies it). Should the three hints use one wording?
+6. **SH-03** (HostActionsMenu.tsx:66) "This runs the configured host action." — Host actions can start/stop
+   things (e.g. Stable Diffusion via the launcher). Is the generic line enough, should it go (it restates the
+   title), or should the confirmation show a per-action description (would need a new env variable)?
+
+Cross-cutting questions (2):
+
+- **Q1 — "not part of Save" (G1, 9 places in Settings).** OK to drop the note wherever the button already says
+  "now" or has its own confirmation, and keep only explicit wording where saved values are used (Jellyfin
+  rescan, ST-10)? Or keep a single shared marker for immediate actions?
+- **Q2 — Sharpen thumbnails (LB-12, LB-34).** Is a sharpen pass revertible (does it go through the AI
+  Enhancement Compare/Revert flow like an upscale)? If not, both confirmations should say it replaces the
+  thumbnail permanently and become KEEP-VISIBLE as written.
