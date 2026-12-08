@@ -151,8 +151,7 @@ export function TrimLibraryItemDialog({ item, open, onOpenChange }: TrimLibraryI
           <DialogHeader>
             <DialogTitle>Trim</DialogTitle>
             <DialogDescription>
-              Cut a precise portion off the start and/or end. Generate a preview to compare before it overwrites the
-              original — trimming is not reversible once accepted.
+              Trimming overwrites the original and can't be undone — generate a preview to check first.
             </DialogDescription>
           </DialogHeader>
 

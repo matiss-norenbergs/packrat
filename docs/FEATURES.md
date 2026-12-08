@@ -467,6 +467,19 @@ and a request that fails as a whole counts every file as failed. Deletes are **a
 [Bulk deletes](#bulk-deletes) below. A single-item action (one card's Edit, one row's Delete) uses the very
 same endpoint with a list of one.
 
+**Dialog hints.** A Library dialog's visible description is kept only for a consequence or a requirement
+(what gets overwritten or deleted, what is left out, that a Trim can't be undone); explanations sit behind an
+ⓘ icon next to the dialog title or field label, named "About <title or field>". Edit has icons on **Filename**
+("Renames the media file and thumbnail on disk; the extension is kept."), on the **File Metadata** heading
+("Title, Artist, Year, Season # and Sequence # are also written into the file's metadata tags.") and, only for
+an item with no saved URL, on **Original URL** ("Setting a URL enables Refresh Metadata and Redownload.").
+Bulk **Edit N selected files** ("Only the fields you change are saved."), **Edit sequence** ("Gaps stay as they
+are unless you fill or resize them; only changed numbers are saved.") and **Choose from video (custom)**
+("Applies to this run only.") have one next to the title. Add to compare list and bulk Generate NFO have no
+description at all. The bulk confirmations say in one or two sentences what is left out ("Items without a
+source URL are left out."); Choose a thumbnail, Pick exact frame and Match found state only the range or the
+result ("6 frames from 10%–50% of the video (0:10–0:50).", "Frames from 0:01.000 to 0:02.500.", "Found at 1:23.").
+
 **Per-item actions** (the "⋮" menu on each card), in order:
 - **Edit** — title, filename (renames the file on disk), uploader, duration, resolution, artist,
   year, season #, sequence #, description, tags, and the original source URL are all editable.
@@ -499,7 +512,8 @@ same endpoint with a list of one.
   per window, and a quiet "Showing the first N of M frames" note says when a window had more). "Generate preview" produces a
   trimmed copy without touching the original — toggle Original/Preview to A-B compare, then
   "Accept" (with a confirmation; overwriting the original isn't reversible) or discard the preview.
-  Not offered for ghost items.
+  The dialog says so up front: "Trimming overwrites the original and can't be undone — generate a preview
+  to check first." Not offered for ghost items.
 - **Add to compare list** / **Remove from compare list** — toggles this one item in/out of the
   [compare list](#compare-list); label and icon reflect its current membership.
 - **Compare Metadata** — side-by-side diff of what's currently saved versus what a fresh fetch of
@@ -1536,7 +1550,10 @@ AI Enhancement."), followed by the instance status badge, with the item being en
 - **Sharpen** — a separate denoise/detail pass (no resize), distinct from upscaling. Trigger it
   per-item ("Sharpen Thumbnail" in the actions menu) or in bulk ("Sharpen Thumbnail(s)…" from the
   Library toolbar) — shares the same history log and Compare/Revert/Keep-Enhanced/Keep-Original
-  mechanics as upscale enhancements.
+  mechanics as upscale enhancements. Both confirmations read "A denoise/detail pass (no upscaling) via your
+  Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. Keep Original in its
+  Compare reverts it, unless Auto-approve enhanced thumbnails is on." (the bulk one adds "Items without a
+  thumbnail and image items are left out.").
 - **Image items are never enhanced** — an image item's thumbnail *is* the image file itself, so enhancing
   it would overwrite the user's image. They are left out of everything here: the scheduled sweep, "Enhance
   Now" and its count, the Eligible Items list, auto-run on new downloads, per-item and bulk Sharpen. The

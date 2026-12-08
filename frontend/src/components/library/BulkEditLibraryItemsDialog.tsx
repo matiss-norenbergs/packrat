@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { useCollections } from "@/hooks/useCollections"
 import { libraryQueryKey, useLibraryQuery } from "@/hooks/useLibrary"
 import { runBulkLibraryUpdate } from "@/lib/bulkLibraryUpdate"
@@ -122,15 +122,14 @@ export function BulkEditLibraryItemsDialog({ open, onOpenChange }: BulkEditLibra
           unused on a big monitor, so from lg up it scales with the
           viewport instead (bounded the same 80-85% range EditSequenceDialog
           uses) rather than topping out at a fixed size. */}
-      <DialogContent className="sm:max-w-4xl lg:max-w-[85vw]" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="sm:max-w-4xl lg:max-w-[85vw]" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>
-            Edit {isLoading ? "…" : tooMany ? affectedItems.length : rows.length} selected {(tooMany ? affectedItems.length : rows.length) === 1 ? "file" : "files"}
-          </DialogTitle>
-          <DialogDescription>
-            Every field below starts at that file's current value — only fields you actually change
-            are saved, per file.
-          </DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>
+              Edit {isLoading ? "…" : tooMany ? affectedItems.length : rows.length} selected {(tooMany ? affectedItems.length : rows.length) === 1 ? "file" : "files"}
+            </DialogTitle>
+            <InfoPopover label="About Edit selected files">Only the fields you change are saved.</InfoPopover>
+          </div>
         </DialogHeader>
 
         <div className="max-h-[60vh] space-y-3 overflow-y-auto">

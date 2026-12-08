@@ -98,11 +98,8 @@ export function BulkFrameMatchDialog({ mode, open, onOpenChange }: BulkFrameMatc
             Queue {isLoading ? "…" : affectedItems.length} item{affectedItems.length === 1 ? "" : "s"} for matching?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Scans each item's video to find the frame its thumbnail was likely taken from, compared against{" "}
-            {mode === "url" ? "a freshly-fetched copy of its source thumbnail" : "its current thumbnail"}. This runs
-            one item at a time in the background — review and use each result on the Frame Matching page. Items in
-            the selection with no {noun}, or that are already queued for matching, are excluded below and left
-            untouched.
+            Runs in the background, one item at a time; review results on the Frame Matching page. Items with no{" "}
+            {noun} or already queued are left out.
           </AlertDialogDescription>
         </AlertDialogHeader>
 

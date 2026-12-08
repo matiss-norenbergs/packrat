@@ -18,12 +18,11 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { InfoPopover } from "@/components/ui/info-popover"
+import { FieldLabel, InfoPopover } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -206,13 +205,9 @@ export function EditLibraryItemDialog({ item, open, onOpenChange }: EditLibraryI
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Edit</DialogTitle>
-          <DialogDescription>
-            Changing the filename also renames the actual media file and thumbnail on disk (the
-            extension is kept).
-          </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -226,7 +221,13 @@ export function EditLibraryItemDialog({ item, open, onOpenChange }: EditLibraryI
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-filename">Filename (without extension)</Label>
+              <FieldLabel
+                htmlFor="edit-filename"
+                info="Renames the media file and thumbnail on disk; the extension is kept."
+                infoLabel="About Filename"
+              >
+                Filename (without extension)
+              </FieldLabel>
               <div className="relative">
                 <Input
                   id="edit-filename"
@@ -274,18 +275,18 @@ export function EditLibraryItemDialog({ item, open, onOpenChange }: EditLibraryI
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-original-url">Original URL</Label>
+              <FieldLabel
+                htmlFor="edit-original-url"
+                info={item.originalUrl ? undefined : "Setting a URL enables Refresh Metadata and Redownload."}
+              >
+                Original URL
+              </FieldLabel>
               <Input
                 id="edit-original-url"
                 placeholder="https://... (unset for files imported without a known source)"
                 value={originalUrl}
                 onChange={(e) => setOriginalUrl(e.target.value)}
               />
-              {!item.originalUrl && (
-                <p className="text-xs text-muted-foreground">
-                  Setting a URL unlocks Refresh Metadata and Redownload for this item.
-                </p>
-              )}
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -323,9 +324,14 @@ export function EditLibraryItemDialog({ item, open, onOpenChange }: EditLibraryI
             )}
 
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                File Metadata
-              </h3>
+              <div className="flex items-center gap-1">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  File Metadata
+                </h3>
+                <InfoPopover label="About File Metadata">
+                  Title, Artist, Year, Season # and Sequence # are also written into the file's metadata tags.
+                </InfoPopover>
+              </div>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -454,10 +460,6 @@ export function EditLibraryItemDialog({ item, open, onOpenChange }: EditLibraryI
                     (sequenceGapInfo.missing.length > 10 ? ` (+${sequenceGapInfo.missing.length - 10} more)` : "")}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
-              Title, Artist, Year, Season #, and Sequence # are also written into the file's own
-              metadata tags on save.
-            </p>
           </div>
         </div>
 

@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -78,13 +77,9 @@ export function AddToCompareListDialog({ open, onOpenChange }: AddToCompareListD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="sm:max-w-xl" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Add to compare list</DialogTitle>
-          <DialogDescription>
-            Adds every file below to the compare list, where you can pick up to 6 at a time to play
-            side by side.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2">

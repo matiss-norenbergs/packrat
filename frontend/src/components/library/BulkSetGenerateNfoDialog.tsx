@@ -7,7 +7,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -86,10 +85,9 @@ export function BulkSetGenerateNfoDialog({ open, onOpenChange }: BulkSetGenerate
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="sm:max-w-xl" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Generate NFO</DialogTitle>
-          <DialogDescription>Sets whether a .nfo sidecar file is kept in sync for every file below.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2">

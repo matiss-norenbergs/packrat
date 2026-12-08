@@ -46,7 +46,7 @@ export function TrimFramePickerDialog({
         <DialogHeader>
           <DialogTitle>Pick exact frame</DialogTitle>
           <DialogDescription>
-            Every frame from {formatPreciseTime(windowStart)} to {formatPreciseTime(windowEnd)} — click the one to use.
+            Frames from {formatPreciseTime(windowStart)} to {formatPreciseTime(windowEnd)}.
           </DialogDescription>
         </DialogHeader>
 
