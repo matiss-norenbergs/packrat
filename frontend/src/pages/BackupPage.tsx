@@ -33,17 +33,12 @@ import type { FullImportPreview, LibraryImportMode, LibraryImportPreview } from 
 import { useHoverPopover } from "@/lib/useHoverPopover"
 import { TOUCH_HIT_AREA } from "@/lib/touchTarget"
 import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 export function BackupPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Backup</h1>
-        <p className="text-sm text-muted-foreground">
-          Export your settings or library data to a file, and import them back in later — on this
-          install or a fresh one.
-        </p>
-      </div>
+      <PageHeader title="Backup" />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <SettingsBackupCard />

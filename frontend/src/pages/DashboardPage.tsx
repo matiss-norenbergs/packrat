@@ -12,6 +12,7 @@ import { useSettings, useUpdateSettings } from "@/hooks/useSettings"
 import { useStats } from "@/hooks/useStats"
 import { DASHBOARD_WIDGETS } from "@/lib/dashboardWidgets"
 import { formatBytes } from "@/lib/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 const CHART_IDS = ["libraryGrowth", "mediaTypes", "resolutions", "storage", "topArtists", "topTags"]
 
@@ -38,15 +39,17 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <DashboardSettingsPopover
-          hiddenWidgets={hiddenWidgets}
-          disabled={settingsLoading}
-          saving={updateSettings.isPending}
-          onSave={(ids) => updateSettings.mutate({ dashboardHiddenWidgets: ids })}
-        />
-      </div>
+      <PageHeader
+        title="Dashboard"
+        actions={
+          <DashboardSettingsPopover
+            hiddenWidgets={hiddenWidgets}
+            disabled={settingsLoading}
+            saving={updateSettings.isPending}
+            onSave={(ids) => updateSettings.mutate({ dashboardHiddenWidgets: ids })}
+          />
+        }
+      />
       {settingsLoading ? (
         <DashboardSkeleton />
       ) : (

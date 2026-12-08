@@ -46,6 +46,12 @@ import { cn, formatBytes, hashText } from "@/lib/utils"
 import type { ThumbnailEnhancementHistoryEntry, ThumbnailEnhancementStatus } from "@/types/api"
 import { useHoverPopover } from "@/lib/useHoverPopover"
 import { TOUCH_HIT_AREA } from "@/lib/touchTarget"
+import { PageHeader } from "@/components/ui/page-header"
+
+// The page-header info text. Interim wording: whether the feature is called "Upscale" or "Enhance" is still
+// undecided, so it lives in this one place.
+const AI_ENHANCEMENT_INFO =
+  "Upscales and sharpens thumbnails with your Stable Diffusion WebUI. Set it up in Settings → AI Enhancement."
 
 function dimensions(width: number | null, height: number | null): string {
   return width != null && height != null ? `${width}×${height}` : "—"
@@ -331,7 +337,7 @@ export function ThumbnailEnhancementPage() {
   if (settings && !enabled) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">AI Enhancement</h1>
+        <PageHeader title="AI Enhancement" />
         <p className="text-sm text-muted-foreground">
           This feature is disabled. Enable it in{" "}
           <Link to="/settings" className="underline underline-offset-2 hover:text-foreground">
@@ -346,21 +352,15 @@ export function ThumbnailEnhancementPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
       <RevealAllFloatingAction />
-      <div className="flex shrink-0 items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold">AI Enhancement</h1>
-            {settings && <InstanceStatusBadge enabled={enabled} />}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Upscales low-resolution library thumbnails via your configured Stable Diffusion WebUI
-            instance. Configure this in Settings → AI Enhancement.
-          </p>
-          {activeItem.data && (
-            <ActiveItemLine libraryItemId={activeItem.data.libraryItemId} itemTitle={activeItem.data.itemTitle} />
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="AI Enhancement"
+        info={AI_ENHANCEMENT_INFO}
+        badge={settings && <InstanceStatusBadge enabled={enabled} />}
+      >
+        {activeItem.data && (
+          <ActiveItemLine libraryItemId={activeItem.data.libraryItemId} itemTitle={activeItem.data.itemTitle} />
+        )}
+      </PageHeader>
 
       <EligibleItemsDialog open={eligibleOpen} onOpenChange={setEligibleOpen} />
 

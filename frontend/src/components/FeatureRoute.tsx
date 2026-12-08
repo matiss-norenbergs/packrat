@@ -1,6 +1,7 @@
 import { Link, Outlet } from "react-router-dom"
 import type { FeatureKey } from "@/hooks/useFeature"
 import { useSettings } from "@/hooks/useSettings"
+import { PageHeader } from "@/components/ui/page-header"
 
 // Route guard for an optional feature (Settings → Features). Renders the page
 // while the feature is on; when it's off, shows the same "disabled" notice
@@ -12,7 +13,7 @@ export function FeatureRoute({ feature, name }: { feature: FeatureKey; name: str
   if (settings?.[feature] === false) {
     return (
       <div className="space-y-6 p-6">
-        <h1 className="text-2xl font-semibold">{name}</h1>
+        <PageHeader title={name} />
         <p className="text-sm text-muted-foreground">
           This feature is turned off. Turn it on in{" "}
           <Link to="/settings?tab=features" className="underline underline-offset-2 hover:text-foreground">

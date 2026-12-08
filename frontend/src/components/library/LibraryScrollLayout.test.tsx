@@ -243,8 +243,9 @@ describe("LibraryPage shell", () => {
     await screen.findByTestId("library-scroll")
     const shell = container.firstElementChild as HTMLElement
     expect(shell).toHaveClass("flex", "h-full", "min-h-0", "flex-col", "gap-6")
-    expect(screen.getByRole("heading", { name: "Library" })).toHaveClass("shrink-0")
-    const bar = screen.getByRole("heading", { name: "Library" }).nextElementSibling as HTMLElement
+    const header = screen.getByRole("heading", { name: "Library" }).closest("[data-slot=page-header]") as HTMLElement
+    expect(header).toHaveClass("shrink-0")
+    const bar = header.nextElementSibling as HTMLElement
     expect(bar).toHaveClass("shrink-0", "border-b")
     expect(bar).toContainElement(screen.getByRole("button", { name: /Filters & Sort/ }))
     expect(container.querySelector(".sticky")).toBeNull()

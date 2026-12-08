@@ -32,6 +32,7 @@ import { imageUrl } from "@/lib/api"
 import { artistRevealKey } from "@/lib/revealKeys"
 import { calculateAge } from "@/lib/utils"
 import type { Artist } from "@/types/api"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 
@@ -117,7 +118,7 @@ export function ArtistsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <h1 className="shrink-0 text-2xl font-semibold">Artists</h1>
+      <PageHeader title="Artists" />
       <RevealAllFloatingAction />
 
       <div className={panelRowClass(panelOpen)}>

@@ -19,6 +19,7 @@ import { useBulkDeleteHistoryItems, useBulkRetryHistoryItems, useHistory } from 
 import { formatDownloadStatus } from "@/lib/utils"
 import type { HistoryItem } from "@/types/api"
 import { remoteThumbnailSrc } from "@/lib/api"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 
@@ -112,13 +113,10 @@ export function HistoryPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <div className="shrink-0">
-        <h1 className="text-2xl font-semibold">History</h1>
-        <p className="text-sm text-muted-foreground">
-          A permanent record of every download — unlike the Downloads page, entries here are never
-          removed when a download is deleted from the queue.
-        </p>
-      </div>
+      <PageHeader
+        title="History"
+        info="Every download, kept even after it's removed from the Downloads queue (until the History retention setting removes it)."
+      />
 
       <DataTable
         rows={data ?? []}

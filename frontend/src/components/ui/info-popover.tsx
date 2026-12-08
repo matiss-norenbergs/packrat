@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { Info } from "lucide-react"
 import { Label } from "@/components/ui/label"
-import { TOUCH_HIT_AREA } from "@/lib/touchTarget"
+import { TOUCH_HIT_AREA, touchHitArea } from "@/lib/touchTarget"
 import { useHoverPopover } from "@/lib/useHoverPopover"
 import { cn } from "@/lib/utils"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -14,15 +14,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 // the compatibility mouseenter and the click would close it again); both the
 // trigger and the content need the handlers, or moving the mouse off the
 // small icon onto the content would close it. On touch the tap area grows
-// to 44 px (`TOUCH_HIT_AREA`) while the 14 px icon and the layout stay put.
+// to exactly 44 px (`HIT_AREA`, per icon size) while the icon and the layout stay put.
 //
 // `label` is the accessible name of both the trigger and the popover content,
 // written "About <field name>" (e.g. "About Download timeout"), so a screen
 // reader tabbing through a form hears which field each icon belongs to rather
 // than a row of identical "More info" buttons. `size` "sm" (default) is the
 // 14 px icon used next to field labels; "md" is an 18 px icon for page
-// headers. Both keep the same touch hit area (at least 44 px).
+// headers (see `PageHeader`). Each size gets an exactly 44 px touch hit area:
+// `TOUCH_HIT_AREA` assumes the 14 px icon, the 18 px one needs a 13 px inset.
 const ICON_SIZE = { sm: "h-3.5 w-3.5", md: "h-4.5 w-4.5" } as const
+const HIT_AREA: Record<keyof typeof ICON_SIZE, string> = {
+  sm: TOUCH_HIT_AREA,
+  md: `pointer-coarse:relative ${touchHitArea(18)}`,
+}
 
 export function InfoPopover({
   label,
@@ -39,7 +44,7 @@ export function InfoPopover({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={cn("text-muted-foreground transition hover:text-foreground", TOUCH_HIT_AREA)}
+          className={cn("text-muted-foreground transition hover:text-foreground", HIT_AREA[size])}
           aria-label={label}
           {...hoverProps}
         >

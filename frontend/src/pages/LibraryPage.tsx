@@ -5,6 +5,7 @@ import { LibraryToolbar } from "@/components/library/LibraryToolbar"
 import { RevealAllFloatingAction } from "@/components/library/RevealAllFloatingAction"
 import { SelectionProvider } from "@/components/library/SelectionContext"
 import { useSettings } from "@/hooks/useSettings"
+import { PageHeader } from "@/components/ui/page-header"
 
 export function LibraryPage() {
   const { data: settings } = useSettings()
@@ -18,7 +19,7 @@ export function LibraryPage() {
       <SelectionProvider>
         <RevealAllFloatingAction />
         <div className="flex h-full min-h-0 flex-col gap-6">
-          <h1 className="shrink-0 text-2xl font-semibold">Library</h1>
+          <PageHeader title="Library" />
           <LibraryListView />
         </div>
       </SelectionProvider>
@@ -31,7 +32,7 @@ export function LibraryPage() {
     <SelectionProvider>
       <RevealAllFloatingAction />
       <div className="flex h-full min-h-0 flex-col gap-6">
-        <h1 className="shrink-0 text-2xl font-semibold">Library</h1>
+        <PageHeader title="Library" />
         <div className="shrink-0 border-b pb-3">
           <LibraryToolbar />
         </div>

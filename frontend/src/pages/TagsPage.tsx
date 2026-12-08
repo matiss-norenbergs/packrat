@@ -22,6 +22,7 @@ import { useTagNameMask } from "@/hooks/useTagNameMask"
 import { useSettings } from "@/hooks/useSettings"
 import { useBulkDeleteTags, useTags } from "@/hooks/useTags"
 import type { Tag } from "@/types/api"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 
@@ -84,7 +85,7 @@ export function TagsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <h1 className="shrink-0 text-2xl font-semibold">Tags</h1>
+      <PageHeader title="Tags" />
       <RevealAllFloatingAction />
 
       <DataTable

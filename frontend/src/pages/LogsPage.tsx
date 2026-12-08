@@ -15,6 +15,7 @@ import { useLogs } from "@/hooks/useLogs"
 import { useSettings } from "@/hooks/useSettings"
 import { formatDownloadStatus } from "@/lib/utils"
 import type { DownloadStatus, LogEntry } from "@/types/api"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 const NONE = "none"
@@ -179,6 +180,8 @@ function DownloadsLogView() {
   )
 }
 
+const SYSTEM_LOG_INFO = "Notable server events (startups, migrations, backups, security), kept across updates."
+
 export function LogsPage() {
   const { data: settings } = useSettings()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -188,14 +191,12 @@ export function LogsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <div className="shrink-0">
-        <h1 className="text-2xl font-semibold">Logs</h1>
-        <p className="text-sm text-muted-foreground">
-          {view === "system"
-            ? "Notable server events — startups, migrations, backups, security and more. Kept across updates."
-            : "yt-dlp command, exit code, and captured stdout/stderr for each download."}
-        </p>
-      </div>
+      {/* Only the System view has an info icon; the Downloads view's log is self-explanatory. */}
+      <PageHeader
+        title="Logs"
+        info={view === "system" ? SYSTEM_LOG_INFO : undefined}
+        infoLabel="About System logs"
+      />
 
       {systemEnabled && (
         <Tabs

@@ -108,8 +108,11 @@ describe("InfoPopover", () => {
     expect(small.querySelector("svg")).toHaveClass("h-3.5", "w-3.5")
     expect(medium.querySelector("svg")).toHaveClass("h-4.5", "w-4.5")
     expect(medium.querySelector("svg")).not.toHaveClass("h-3.5")
-    // same touch hit area for both sizes
-    expect(medium.className).toContain("pointer-coarse:after:-inset-[15px]")
+    // each size gets an exactly 44 px tap area: 14 + 2 x 15 and 18 + 2 x 13
+    expect(small.className).toContain("pointer-coarse:after:-inset-[15px]")
+    expect(medium.className).toContain("pointer-coarse:after:-inset-[13px]")
+    expect(medium.className).not.toContain("-inset-[15px]")
+    expect(medium.className).toContain("pointer-coarse:relative")
   })
 })
 
