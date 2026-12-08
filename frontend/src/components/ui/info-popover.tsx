@@ -15,7 +15,24 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 // trigger and the content need the handlers, or moving the mouse off the
 // small icon onto the content would close it. On touch the tap area grows
 // to 44 px (`TOUCH_HIT_AREA`) while the 14 px icon and the layout stay put.
-export function InfoPopover({ children }: { children: ReactNode }) {
+//
+// `label` is the accessible name of both the trigger and the popover content,
+// written "About <field name>" (e.g. "About Download timeout"), so a screen
+// reader tabbing through a form hears which field each icon belongs to rather
+// than a row of identical "More info" buttons. `size` "sm" (default) is the
+// 14 px icon used next to field labels; "md" is an 18 px icon for page
+// headers. Both keep the same touch hit area (at least 44 px).
+const ICON_SIZE = { sm: "h-3.5 w-3.5", md: "h-4.5 w-4.5" } as const
+
+export function InfoPopover({
+  label,
+  size = "sm",
+  children,
+}: {
+  label: string
+  size?: keyof typeof ICON_SIZE
+  children: ReactNode
+}) {
   const { open, onOpenChange, hoverProps } = useHoverPopover()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -23,13 +40,13 @@ export function InfoPopover({ children }: { children: ReactNode }) {
         <button
           type="button"
           className={cn("text-muted-foreground transition hover:text-foreground", TOUCH_HIT_AREA)}
-          aria-label="More info"
+          aria-label={label}
           {...hoverProps}
         >
-          <Info className="h-3.5 w-3.5" />
+          <Info className={ICON_SIZE[size]} />
         </button>
       </PopoverTrigger>
-      <PopoverContent aria-label="More info"
+      <PopoverContent aria-label={label}
         className="text-xs text-muted-foreground"
         {...hoverProps}
       >
@@ -41,12 +58,20 @@ export function InfoPopover({ children }: { children: ReactNode }) {
 
 // A Label paired with an InfoPopover on its right — the standard field-label
 // shape used wherever a field's help text moved from a paragraph into a
-// hover popover.
-export function FieldLabel({ htmlFor, children, info }: { htmlFor: string; children: ReactNode; info: ReactNode }) {
+// hover popover. The info icon is named "About <children>" when the label is
+// plain text; any other children (markup, an element) need an explicit
+// `infoLabel`, which the type below enforces.
+type FieldLabelProps = { htmlFor: string; info: ReactNode } & (
+  | { children: string; infoLabel?: string }
+  | { children: Exclude<ReactNode, string>; infoLabel: string }
+)
+
+export function FieldLabel({ htmlFor, children, info, infoLabel }: FieldLabelProps) {
+  const label = infoLabel ?? (typeof children === "string" ? `About ${children}` : "")
   return (
     <div className="flex items-center gap-1">
       <Label htmlFor={htmlFor}>{children}</Label>
-      <InfoPopover>{info}</InfoPopover>
+      <InfoPopover label={label}>{info}</InfoPopover>
     </div>
   )
 }

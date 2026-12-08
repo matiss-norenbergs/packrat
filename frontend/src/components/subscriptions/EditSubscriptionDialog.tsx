@@ -98,7 +98,7 @@ export function EditSubscriptionDialog({ subscription, open, onOpenChange }: Edi
             <Label htmlFor="edit-subscription-enabled" className="font-normal">
               Enabled
             </Label>
-            <InfoPopover>
+            <InfoPopover label="About Enabled">
               Disabling stops the scheduled checks — "Check now" still works manually while
               disabled.
             </InfoPopover>

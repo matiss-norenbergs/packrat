@@ -100,7 +100,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
             <Label htmlFor="library-autoplay" className="font-normal">
               Autoplay
             </Label>
-            <InfoPopover>
+            <InfoPopover label="About Autoplay">
               Starts playback immediately when opening a library item — including a private one,
               right after you reveal it. Volume is remembered automatically between plays.
             </InfoPopover>
@@ -114,7 +114,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="resolution-medium-enabled" className="font-normal">
                 Use medium tier
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Use medium tier for quality tiers">
                 When off, resolution is split into just low/high. The medium threshold is kept
                 (not discarded) so turning this back on restores it.
               </InfoPopover>
@@ -198,7 +198,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
                 <Label htmlFor="thumbnail-resolution-medium-enabled" className="font-normal">
                   Use medium tier
                 </Label>
-                <InfoPopover>
+                <InfoPopover label="About Use medium tier for thumbnail quality tiers">
                   When off, thumbnail resolution is split into just low/high. The medium threshold
                   is kept (not discarded) so turning this back on restores it.
                 </InfoPopover>
@@ -239,7 +239,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <Label>Image derivatives</Label>
-                <InfoPopover>
+                <InfoPopover label="About Image derivatives">
                   Generates small/medium-size versions of library thumbnails, artist images, and
                   collection covers, so most of the app loads a much smaller file instead of the
                   original. Only needed once for items that predate this feature (or after resetting
@@ -276,7 +276,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2 border-t pt-4">
               <div className="flex items-center gap-1.5">
                 <Label>Missing and stray files</Label>
-                <InfoPopover>
+                <InfoPopover label="About Missing and stray files">
                   Checks every non-ghost item's file against disk and converts any that are missing
                   (deleted, moved, or renamed outside the app) into ghost placeholders — the DB row,
                   tags, and metadata are kept, "Download now" fills it back in. On-demand only, not

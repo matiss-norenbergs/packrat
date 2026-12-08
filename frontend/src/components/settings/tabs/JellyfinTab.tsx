@@ -55,7 +55,7 @@ function JellyfinTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="jellyfin-enabled" className="font-normal">
                 Enable Jellyfin
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Enable Jellyfin">
                 Lets you manually trigger a library rescan below, and controls the automatic
                 refresh option underneath.
               </InfoPopover>

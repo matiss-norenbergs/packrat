@@ -124,7 +124,7 @@ function GeneralTabBody({ settings }: { settings: Settings }) {
             <Label htmlFor="image-cache-long" className="font-normal">
               Cache images aggressively
             </Label>
-            <InfoPopover>
+            <InfoPopover label="About Cache images aggressively">
               Lets browsers keep thumbnails and cover images for a year without asking the server again,
               which makes pages with many images load noticeably faster. Only images whose address changes
               whenever their content does are cached this way; anything else still revalidates. Turn it off

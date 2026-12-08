@@ -2213,6 +2213,11 @@ it when nothing is stored; a stored choice wins everywhere.
     popovers) use `lib/useHoverPopover`: it opens on hover only for `pointerType === "mouse"` (not the compatibility
     `mouseenter`, which on touch can commit right before the `click` and make the click toggle it shut again), while a tap, Enter/Space and
     Escape are Radix's normal trigger behavior. The trigger and the content both take `hoverProps`, as before.
+    `InfoPopover` requires a `label`, written "About <field name>" (e.g. "About Download timeout"), which names both the trigger
+    and the popover content, so a screen reader hears which field each icon belongs to; `FieldLabel` derives it from plain-text
+    children ("About " + the text) and its type requires an explicit `infoLabel` otherwise (`SettingRow` passes its string
+    `label` through). `size` is `"sm"` (default, the 14 px field-label icon) or `"md"` (18 px, for page headers); both keep
+    `TOUCH_HIT_AREA`.
   - *44 px.* An interactive control is at least 44x44 under `pointer-coarse:` (`size-11` / `min-h-11`; the small icons that must not
     grow use `lib/touchTarget.ts`'s `TOUCH_HIT_AREA`, an invisible `::after` that adds a 44 px tap area without moving the layout,
     as the Browse tile's Remove button does). Applied in Browse (hero Play and Previous/Pause/Next, header home link, search

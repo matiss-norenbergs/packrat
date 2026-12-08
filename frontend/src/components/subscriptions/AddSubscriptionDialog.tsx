@@ -238,7 +238,7 @@ export function AddSubscriptionDialog({ open, onOpenChange }: AddSubscriptionDia
             <Label htmlFor="subscription-auto-download" className="font-normal">
               Auto-download new items
             </Label>
-            <InfoPopover>
+            <InfoPopover label="About Auto-download new items">
               Off (default): new uploads show up as placeholders in the Library for you to review
               and download manually. On: new uploads are queued for download automatically, no
               review step.

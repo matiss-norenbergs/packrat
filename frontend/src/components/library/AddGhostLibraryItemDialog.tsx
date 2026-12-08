@@ -230,7 +230,7 @@ export function AddGhostLibraryItemDialog({ open, onOpenChange }: AddGhostLibrar
                   <SelectItem value="audio">Audio</SelectItem>
                 </SelectContent>
               </Select>
-              <InfoPopover>
+              <InfoPopover label="About Type">
                 No file exists yet, so this can't be detected automatically — it just picks the
                 placeholder icon shown until the item is downloaded.
               </InfoPopover>
@@ -296,7 +296,7 @@ export function AddGhostLibraryItemDialog({ open, onOpenChange }: AddGhostLibrar
             <Label htmlFor="ghost-generate-nfo" className="font-normal">
               Generate NFO
             </Label>
-            <InfoPopover>
+            <InfoPopover label="About Generate NFO">
               Only takes effect once this item has a downloaded file — a placeholder has nothing
               to write a sidecar next to yet.
             </InfoPopover>

@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-08
+- **Info icons say which field they belong to** — every ⓘ info icon (and the popover it opens) was announced as "More info", so a screen reader user tabbing through a Settings tab heard the same name up to nine times. Each one is now named after its field, e.g. "About Download Timeout (minutes)" or "About Enable Jellyfin". `InfoPopover` also has a `size` prop (`sm`, the existing 14 px icon and the default, or `md`, 18 px, for page headers). No popover text or layout changed (frontend only).
+
 ## 2026-12-06
 - **The right-side panels work on phones** — below the `md` breakpoint the Artists, Collections and System log panels are an overlay with a scrim (tap it, press Escape or use the notch to close; the page behind doesn't scroll) instead of a fixed column that squeezed the page, start collapsed on a phone unless you chose otherwise, and the notch has a 44 px touch target. Desktop is unchanged.
 - **Shared `DetailList` for label/value lists** — the Collections details panel and the System log event details panel now use one shared component (`components/ui/detail-list.tsx`) instead of hand-rolled lists, so their rows have thin dividers and a faint highlight under the pointer. Text, order and behavior are unchanged; the 40-character inline rule moved into the component. Frontend only.
