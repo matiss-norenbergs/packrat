@@ -28,6 +28,7 @@ import { DOCK_FOOTER_LABEL, DOCK_FOOTER_ROW } from "@/lib/dockClearance"
 import { getPageNumbers } from "@/lib/pagination"
 import { readStorage, writeStorage } from "@/lib/safeStorage"
 import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 25
 
@@ -155,7 +156,7 @@ export function CollectionsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <h1 className="shrink-0 text-2xl font-semibold">Collections</h1>
+      <PageHeader title="Collections" />
       <RevealAllFloatingAction />
 
       <div className={panelRowClass(panelOpen)}>

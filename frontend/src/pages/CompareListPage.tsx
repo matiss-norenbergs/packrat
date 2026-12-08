@@ -17,6 +17,7 @@ import { CompareListTile } from "@/components/library/CompareListTile"
 import { RevealAllFloatingAction } from "@/components/library/RevealAllFloatingAction"
 import { useCompareList, useClearCompareList, useRemoveFromCompareList } from "@/hooks/useCompareList"
 import { useIdSelection } from "@/hooks/useIdSelection"
+import { PageHeader } from "@/components/ui/page-header"
 
 const MAX_PLAYABLE = 6
 
@@ -35,12 +36,7 @@ export function CompareListPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
       <RevealAllFloatingAction />
-      <div className="shrink-0">
-        <h1 className="text-2xl font-semibold">Compare list</h1>
-        <p className="text-sm text-muted-foreground">
-          Pick up to {MAX_PLAYABLE} files to play side by side and compare.
-        </p>
-      </div>
+      <PageHeader title="Compare list" info={`Play up to ${MAX_PLAYABLE} files side by side.`} />
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button size="sm" disabled={size === 0} onClick={handlePlay}>

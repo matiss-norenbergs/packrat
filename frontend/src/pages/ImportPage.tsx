@@ -34,6 +34,7 @@ import { libraryQueryKey } from "@/hooks/useLibrary"
 import { collectionsQueryKey } from "@/hooks/useCollections"
 import { formatBytes, formatDuration } from "@/lib/utils"
 import type { ScannedFile } from "@/types/api"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 
@@ -248,12 +249,7 @@ export function ImportPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <div className="shrink-0">
-        <h1 className="text-2xl font-semibold">File Import</h1>
-        <p className="text-sm text-muted-foreground">
-          Files placed directly under your media root, outside the app.
-        </p>
-      </div>
+      <PageHeader title="File Import" info="Files under your media root that aren't in the library yet." />
 
       <ImportRows.Provider value={rowsContext}>
         <DataTable

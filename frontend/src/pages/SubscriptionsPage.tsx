@@ -32,6 +32,7 @@ import { clampIntervalHours } from "@/lib/subscriptionInterval"
 import { useHoverPopover } from "@/lib/useHoverPopover"
 import { TOUCH_HIT_AREA } from "@/lib/touchTarget"
 import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 
@@ -205,7 +206,7 @@ export function SubscriptionsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <h1 className="shrink-0 text-2xl font-semibold">Subscriptions</h1>
+      <PageHeader title="Subscriptions" />
 
       <DataTable
         rows={data ?? []}

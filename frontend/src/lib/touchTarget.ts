@@ -13,6 +13,8 @@ export const TOUCH_HIT_AREA =
 const HIT_AREA_BY_SIZE = {
   // 12 px icon + p-0.5
   16: "pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5 pointer-coarse:after:content-['']",
+  // the 18 px page-header InfoPopover icon (size "md"); the button is not positioned, so InfoPopover adds pointer-coarse:relative
+  18: "pointer-coarse:after:absolute pointer-coarse:after:-inset-[13px] pointer-coarse:after:content-['']",
   // size-5 checkbox with border-2: the inset is measured from the padding box, so 12 + 2 px of border
   20: "pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5 pointer-coarse:after:content-['']",
   // 16 px icon + p-1

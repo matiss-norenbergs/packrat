@@ -23,6 +23,7 @@ import { useBulkDeleteDownloads, useDownloads } from "@/hooks/useDownloads"
 import { DOCK_FOOTER_LABEL, DOCK_FOOTER_ROW } from "@/lib/dockClearance"
 import { getPageNumbers } from "@/lib/pagination"
 import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 
@@ -160,7 +161,7 @@ export function DownloadsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <h1 className="shrink-0 text-2xl font-semibold">Downloads</h1>
+      <PageHeader title="Downloads" />
       <RevealAllFloatingAction />
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">

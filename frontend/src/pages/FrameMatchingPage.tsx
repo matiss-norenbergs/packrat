@@ -25,6 +25,7 @@ import type { FrameMatchQueueItem } from "@/types/api"
 import { useHoverPopover } from "@/lib/useHoverPopover"
 import { TOUCH_HIT_AREA } from "@/lib/touchTarget"
 import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/ui/page-header"
 
 const PAGE_SIZE = 50
 
@@ -137,13 +138,10 @@ export function FrameMatchingPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      <div className="shrink-0">
-        <h1 className="text-2xl font-semibold">Frame Matching</h1>
-        <p className="text-sm text-muted-foreground">
-          Items queued from the Library toolbar's "Match from URL/Current Thumbnail…" bulk actions. Review each
-          match, then use or discard it — resolved items are removed from this list, not kept as a history.
-        </p>
-      </div>
+      <PageHeader
+        title="Frame Matching"
+        info={'Matches queued from the Library\'s "Match from…" actions. Using or discarding one removes it from this list.'}
+      />
 
       <DataTable
         rows={items ?? []}

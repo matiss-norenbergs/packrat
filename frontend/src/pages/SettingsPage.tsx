@@ -15,6 +15,7 @@ import { ThumbnailEnhancementTab } from "@/components/settings/tabs/ThumbnailEnh
 import { YtDlpTab } from "@/components/settings/tabs/YtDlpTab"
 import { DesktopTab } from "@/components/settings/tabs/DesktopTab"
 import { AppearanceTab } from "@/components/settings/tabs/AppearanceTab"
+import { PageHeader } from "@/components/ui/page-header"
 
 const SETTINGS_TABS = [
   "general",
@@ -51,7 +52,7 @@ export function SettingsPage() {
 
   return (
     <div className="flex h-full flex-col space-y-6">
-      <h1 className="shrink-0 text-2xl font-semibold">Settings</h1>
+      <PageHeader title="Settings" />
 
       {/* min-h-0 lets this flex child actually shrink below its content
           height — without it, the flex-1 content pane below can't establish
