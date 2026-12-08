@@ -1008,6 +1008,7 @@ A scratch list for lining files up to play back side by side. Add files from the
 (select one or more items, or whole collections) via "Add to compare list" — the list persists
 server-side across sessions until you remove items or clear it. From the Compare list page, check
 up to 6 files and hit **Play selected** to open a side-by-side playback grid (1×1, 2×1, 2×2 or 3×2 for 1–6 files).
+An info icon next to the page title ("Play up to 6 files side by side.") replaces the old subtitle.
 
 A blurred, unrevealed item's tile in the Compare list hashes its title **and its artist name** like every other
 tile; revealing the item shows both.
@@ -1123,6 +1124,7 @@ and the button inactive.
 
 For files placed directly under your media root from outside the app (e.g. copied in manually,
 or downloaded by some other tool) — brings them into the Library without re-downloading anything.
+The page title (File Import) has an info icon saying so ("Files under your media root that aren't in the library yet.").
 
 - **Rescan** re-scans the media root for files not already in the Library, showing size, duration,
   resolution, and which collection folder (existing or new) each one would land in. Results are
@@ -1151,7 +1153,8 @@ or downloaded by some other tool) — brings them into the Library without re-do
 ## History
 
 A permanent record of every download attempt — completed, failed, or cancelled — that is never
-removed when the corresponding entry is deleted from the Downloads queue.
+removed when the corresponding entry is deleted from the Downloads queue. An info icon next to the page title says so
+("Every download, kept even after it's removed from the Downloads queue (until the History retention setting removes it).").
 
 - Shows title/URL, status, timestamp, and the error message for failures. The Title, Status and Date headers sort the list
   (newest first by default) and **Table layout** can save that choice; see [Table layouts](#table-layouts).
@@ -1175,7 +1178,9 @@ A debugging view over every download's captured yt-dlp invocation — the exact 
 its exit code, and the last ~8000 characters of its stdout/stderr — for both successful and
 failed downloads. Shares the same underlying rows (and the same retention setting, "Keep download
 log for" in Settings → Downloads) as the Downloads queue's own history, just presented for
-debugging rather than as a live control panel.
+debugging rather than as a live control panel. The page has no subtitle; while the System view (below) is active an info
+icon next to the title ("About System logs") says what it holds: "Notable server events (startups, migrations, backups,
+security), kept across updates." The Downloads view has no info icon.
 
 - Free-text search matches against title/URL and the captured command; a status filter narrows
   the list to one download status. The Title, Status, Date and Retries headers sort what is left (newest first by
@@ -1286,7 +1291,7 @@ with credentials masked; any URL left in a message is replaced by `[url]` and lo
 ## Backup
 
 Export/import settings and library data as portable JSON files — for moving to a new install,
-or just as a safety net.
+or just as a safety net. The page has just its title (no subtitle); each card explains itself.
 
 - **Settings** card — exports every setting to one file; importing overwrites your current
   settings with the file's values (never deletes a setting the file doesn't mention).
@@ -1482,6 +1487,8 @@ Upscales low-resolution library thumbnails by calling a self-hosted Stable Diffu
 (AUTOMATIC1111-compatible) instance's upscale-only API — nothing leaves your own network. Off by
 default; configured entirely in Settings → AI Enhancement (instance URL/credentials, upscaler
 model, scaling mode, minimum-dimension threshold below which a thumbnail is considered eligible).
+The page title has an info icon ("Upscales and sharpens thumbnails with your Stable Diffusion WebUI. Set it up in Settings →
+AI Enhancement."), followed by the instance status badge, with the item being enhanced right now on the line below.
 
 - **Manual runs** — "Enhance Now" processes up to 5 eligible items per click; "Preview Eligible
   Items" lists everything currently under the minimum-dimension threshold (uncapped) with a
@@ -1591,7 +1598,8 @@ This compares images (perceptual hashing across the whole video, refined around 
   queue, not a permanent history: select a finished row and **Review** to see the side-by-side
   compare, then **Use this frame** (applies it and removes the row) or **Discard**. Rows still
   running or errored can also be discarded/dismissed directly from the table. Live state changes
-  stream in over WebSocket rather than polling.
+  stream in over WebSocket rather than polling. An info icon next to the page title sums it up: "Matches queued from the
+  Library's "Match from…" actions. Using or discarding one removes it from this list."
 - If the server stops while a match is running (a restart, update or crash), that row comes back as
   an error — "Interrupted by a restart. Queue it again." — instead of staying "running" forever. It
   is not re-queued automatically (a file that crashes the server would crash-loop it): **Discard** the

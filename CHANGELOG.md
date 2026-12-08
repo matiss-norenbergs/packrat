@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-08
+- **Page titles share one `PageHeader`, and subtitles became info icons** — every page title is now the same component (`components/ui/page-header.tsx`: one h1, optional info icon, status badge, actions and a line below). Six page subtitles moved into an ⓘ icon next to the title, each shortened to one or two sentences: Compare list, Frame Matching, History, File Import, Logs (System view only) and AI Enhancement. Backup's subtitle and the Logs Downloads-view subtitle are gone; every other page looks exactly as before. The page-header info icon now has an exact 44x44 touch area (it was 48). The unused `PlaceholderPage` was removed. Frontend only.
 - **Info icons say which field they belong to** — every ⓘ info icon (and the popover it opens) was announced as "More info", so a screen reader user tabbing through a Settings tab heard the same name up to nine times. Each one is now named after its field, e.g. "About Download Timeout (minutes)" or "About Enable Jellyfin". `InfoPopover` also has a `size` prop (`sm`, the existing 14 px icon and the default, or `md`, 18 px, for page headers). No popover text or layout changed (frontend only).
 
 ## 2026-12-06
