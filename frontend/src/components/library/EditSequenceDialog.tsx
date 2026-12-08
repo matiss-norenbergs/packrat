@@ -5,7 +5,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { skippedDownloadingNote } from "@/lib/bulkSkipped"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { collectionsQueryKey, useCollections } from "@/hooks/useCollections"
 import { libraryQueryKey, useLibraryQuery } from "@/hooks/useLibrary"
@@ -206,14 +207,14 @@ export function EditSequenceDialog({ open, onOpenChange }: EditSequenceDialogPro
           topping out at a fixed rem size — this dialog's two-panel layout
           benefits from real screen space on a big monitor more than most
           dialogs do. */}
-      <DialogContent className="sm:max-w-3xl lg:max-w-[85vw]" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="sm:max-w-3xl lg:max-w-[85vw]" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>Edit sequence — {isLoading ? "…" : totalCount} selected {totalCount === 1 ? "file" : "files"}</DialogTitle>
-          <DialogDescription>
-            Drag, use the arrows, or jump an item straight to a position. Gaps ("N missing") are
-            preserved exactly as they are unless you deliberately fill or resize them — only files
-            whose number actually changes get saved.
-          </DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>Edit sequence — {isLoading ? "…" : totalCount} selected {totalCount === 1 ? "file" : "files"}</DialogTitle>
+            <InfoPopover label="About Edit sequence">
+              Gaps stay as they are unless you fill or resize them; only changed numbers are saved.
+            </InfoPopover>
+          </div>
         </DialogHeader>
 
         <div className="flex items-center justify-between">

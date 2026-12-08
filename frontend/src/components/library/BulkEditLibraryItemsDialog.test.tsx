@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { mockFetch } from "@/test/mockApi"
 import type { LibraryItem } from "@/types/api"
@@ -45,5 +46,17 @@ describe("BulkEditLibraryItemsDialog size limit", () => {
     expect(await screen.findByText("You selected 101 files. Narrow the selection to 100 or fewer to edit them individually.")).toBeTruthy()
     expect(screen.queryAllByTestId("row")).toHaveLength(0)
     expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe("BulkEditLibraryItemsDialog info icon", () => {
+  it("has no description; 'only changed fields are saved' sits behind an icon next to the title", async () => {
+    items = make(2)
+    renderDialog()
+    const dialog = screen.getByRole("dialog", { name: "Edit 2 selected files" })
+    expect(dialog).not.toHaveAttribute("aria-describedby")
+    screen.getByRole("button", { name: "About Edit selected files" }).focus()
+    await userEvent.keyboard("{Enter}")
+    expect(await screen.findByRole("dialog", { name: "About Edit selected files" })).toHaveTextContent(/^Only the fields you change are saved\.$/)
   })
 })

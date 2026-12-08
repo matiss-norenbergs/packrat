@@ -2228,6 +2228,15 @@ it when nothing is stored; a stored choice wins everywhere.
   buttons that run immediately carry no "not part of Save" note (their label or their confirmation already says so), except
   where the action uses the *saved* values (Jellyfin's "Rescan Library Now": "Uses the saved URL and API key — save changes
   first."); destructive confirmations and setup steps stay visible.
+- **Dialog descriptions**: a `DialogDescription` / `AlertDialogDescription` stays visible only for a consequence or a
+  requirement (what is overwritten, deleted or left out; that something can't be undone). An explanation sits behind an
+  `sm` `InfoPopover` right after the `DialogTitle` (a `flex items-center gap-1` row inside `DialogHeader`, the icon a sibling
+  of the title so the dialog's name stays the title), named "About <dialog title>", or on the field it is about
+  (`FieldLabel` `info`); the same two-short-sentences rule as Settings hints applies. A self-evident description is
+  deleted: the title is then the dialog's only name, and its content gets `aria-describedby={undefined}` (an `AlertDialog`
+  keeps a short `sr-only` description instead). The installed Radix version no longer logs the "Missing `Description`"
+  warning, but the explicit prop keeps the intent visible and stays correct if a version that warns comes back. Library
+  dialogs follow this (see docs/FEATURES.md → Library → Dialog hints).
 - **Touch rules** (mouse and desktop rendering never change; every touch rule is a `pointer-coarse:` variant or a pointer-type check):
   - `CollapsiblePanel`'s 20x56 px notch gets a 44 px wide hit area from an invisible `::after` that grows leftwards only (never off the viewport edge it rests on); below `md` the panel itself is an overlay with a scrim (see "Resizable side panel").
   - *Hover-only information needs a tap path.* `InfoPopover` and every other hover popover (`LastCheckErrorBadge`, the

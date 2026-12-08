@@ -81,8 +81,8 @@ export function BulkRedownloadLibraryItemsDialog({ open, onOpenChange }: BulkRed
             Download {isLoading ? "…" : affectedItems.length} selected {affectedItems.length === 1 ? "file" : "files"}?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Queues a download from each item's saved source URL — same as using "Download now"/"Redownload" one at a
-            time. Items in the selection with no source URL are excluded below and left untouched.
+            Re-downloads each item from its saved source URL, replacing its file if it has one. Items without a source
+            URL are left out.
           </AlertDialogDescription>
         </AlertDialogHeader>
 

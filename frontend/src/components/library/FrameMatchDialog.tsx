@@ -56,7 +56,7 @@ export function FrameMatchDialog({ item, mode, open, onOpenChange }: FrameMatchD
           <DialogTitle>{isDone ? "Match found" : "Finding matching frame"}</DialogTitle>
           <DialogDescription>
             {isDone
-              ? `Found at ${formatDuration(status.timestampSeconds ?? null)}. Compare against the reference before using it.`
+              ? `Found at ${formatDuration(status.timestampSeconds ?? null)}.`
               : "Scanning the video for a frame close to this thumbnail. This can take a minute or two for longer videos."}
           </DialogDescription>
         </DialogHeader>

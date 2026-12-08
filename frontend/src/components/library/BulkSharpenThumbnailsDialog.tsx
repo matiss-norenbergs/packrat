@@ -86,11 +86,10 @@ export function BulkSharpenThumbnailsDialog({ open, onOpenChange }: BulkSharpenT
               : `Sharpen ${isLoading ? "…" : affectedItems.length} items' thumbnails?`}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Runs each thumbnail through your configured Stable Diffusion WebUI instance for a
-            denoise/detail pass only — the output stays the same size, it's not upscaled. This runs
-            one item at a time in the background; check the AI Enhancement page for progress. Items
-            in the selection with no current thumbnail, and image items (their thumbnail is the image file itself), are
-            excluded below and left untouched.
+A denoise/detail pass (no upscaling) via your Stable Diffusion WebUI, run in the background — progress on
+            the AI Enhancement page. Keep Original in its Compare reverts it, unless Auto-approve enhanced thumbnails
+            is on. Items
+            without a thumbnail and image items are left out.
           </AlertDialogDescription>
         </AlertDialogHeader>
 

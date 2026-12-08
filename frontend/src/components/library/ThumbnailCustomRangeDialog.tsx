@@ -2,7 +2,8 @@ import { useState } from "react"
 import { useSeedOnOpen } from "@/hooks/useSeedOnOpen"
 import { Film } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ThumbnailFrameRangeSlider } from "@/components/ThumbnailFrameRangeSlider"
@@ -53,12 +54,12 @@ export function ThumbnailCustomRangeDialog({ open, onOpenChange, onConfirm, dura
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Choose from video (custom)</DialogTitle>
-          <DialogDescription>
-            Pick how many frames to extract and which portion of the video to pull them from, just for this run.
-          </DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>Choose from video (custom)</DialogTitle>
+            <InfoPopover label="About Choose from video (custom)">Applies to this run only.</InfoPopover>
+          </div>
         </DialogHeader>
 
         <div className="space-y-4">

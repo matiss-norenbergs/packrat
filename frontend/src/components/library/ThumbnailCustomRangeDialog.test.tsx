@@ -33,3 +33,13 @@ describe("ThumbnailCustomRangeDialog frame count limit", () => {
     expect(screen.getByText("1–100 frames")).toHaveClass("text-destructive")
   })
 })
+
+describe("ThumbnailCustomRangeDialog info icon", () => {
+  it("has no description; 'this run only' sits behind an icon next to the title", async () => {
+    render(<ThumbnailCustomRangeDialog open onOpenChange={() => {}} onConfirm={() => {}} durationSeconds={60} />)
+    expect(screen.getByRole("dialog", { name: "Choose from video (custom)" })).not.toHaveAttribute("aria-describedby")
+    screen.getByRole("button", { name: "About Choose from video (custom)" }).focus()
+    await userEvent.keyboard("{Enter}")
+    expect(await screen.findByRole("dialog", { name: "About Choose from video (custom)" })).toHaveTextContent(/^Applies to this run only\.$/)
+  })
+})
