@@ -9,7 +9,7 @@ entities decoded; `{…}` marks an interpolated value, and conditional variants 
 
 ## 1. Summary
 
-204 hints audited (every row in §4), plus 14 accessibility-only texts (Appendix A) and 214 state / empty /
+204 hints audited (every row in §4), plus 13 accessibility-only entries (Appendix A) and 214 state / empty /
 error / warning / result messages counted separately (Appendix B). **6 ASK rows** and 2 cross-cutting
 questions, collected in Appendix C.
 
@@ -167,7 +167,7 @@ have none):
   tooltip (tap for touch, focusable for keyboard).
 - **SettingsCard `info` prop** — an `InfoPopover` next to the card title, for the section descriptions that move
   to INFO (ST-01, ST-03, ST-05, SC-01, SC-03, SC-05, and the info part of ST-02).
-- **Removing a dialog description** — for `Dialog`/`AlertDialog`, keep it as `sr-only` (like the 8 in Appendix A)
+- **Removing a dialog description** — for `Dialog`/`AlertDialog`, keep it as `sr-only` (like the 9 sr-only descriptions in Appendix A)
   or pass `aria-describedby={undefined}` on the content, so Radix doesn't warn and screen readers don't lose the
   description; a `CardDescription` can simply go.
 - **One convention for immediate actions in Settings** — instead of 9 "not part of Save" notes, either nothing
