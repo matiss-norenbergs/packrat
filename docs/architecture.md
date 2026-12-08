@@ -2217,6 +2217,17 @@ it when nothing is stored; a stored choice wins everywhere.
   Compare list, Frame Matching, History, File Import, Logs (System view only, "About System logs") and AI Enhancement
   (normal state; its interim wording is one constant in `ThumbnailEnhancementPage.tsx`). Every other page has neither.
   Browse's hero titles, its "Results for…" heading and the Compare player heading keep their own styles.
+- **Settings cards and hints** (`components/settings/SettingsCard.tsx`): a Settings tab groups its controls into
+  `SettingsCard`s. `description` is a *visible* line under the title, kept for the few things that must be read before using
+  the card (Features: "its data is kept"); `info` renders an `sm` `InfoPopover` right after the card title instead, named
+  "About <title>" (`infoLabel` overrides it, e.g. Notifications' "About where this preference is stored", which would otherwise
+  repeat the checkbox's own icon name). Cards that build their own `Card` (Account's Two-factor card, Desktop's Servers and
+  Downloads) use the exported `SettingsCardTitle`, so every card title row looks the same. `FieldLabel` and `SettingRow` take
+  `info` optionally (no icon without it, same wrapper, so nothing moves); a self-evident field gets no icon rather than an
+  empty one. Hint rules: an info popover is at most two short sentences (~200 characters) and gives no implementation reasons;
+  buttons that run immediately carry no "not part of Save" note (their label or their confirmation already says so), except
+  where the action uses the *saved* values (Jellyfin's "Rescan Library Now": "Uses the saved URL and API key — save changes
+  first."); destructive confirmations and setup steps stay visible.
 - **Touch rules** (mouse and desktop rendering never change; every touch rule is a `pointer-coarse:` variant or a pointer-type check):
   - `CollapsiblePanel`'s 20x56 px notch gets a 44 px wide hit area from an invisible `::after` that grows leftwards only (never off the viewport edge it rests on); below `md` the panel itself is an overlay with a scrim (see "Resizable side panel").
   - *Hover-only information needs a tap path.* `InfoPopover` and every other hover popover (`LastCheckErrorBadge`, the
@@ -2227,7 +2238,8 @@ it when nothing is stored; a stored choice wins everywhere.
     `InfoPopover` requires a `label`, written "About <field name>" (e.g. "About Download timeout"), which names both the trigger
     and the popover content, so a screen reader hears which field each icon belongs to; `FieldLabel` derives it from plain-text
     children ("About " + the text) and its type requires an explicit `infoLabel` otherwise (`SettingRow` passes its string
-    `label` through). `size` is `"sm"` (default, the 14 px field-label icon) or `"md"` (18 px, for page headers, see
+    `label` through, or its own `infoLabel`). Where the visible label doesn't read on its own ("Keep", "Keep the last", "Keep
+    history for", "Keep download log for") the Settings tabs pass a clearer `infoLabel`, e.g. "About backup retention". `size` is `"sm"` (default, the 14 px field-label icon) or `"md"` (18 px, for page headers, see
     "Page header"); each gets an exactly 44x44 tap area: `sm` keeps `TOUCH_HIT_AREA` (15 px inset), `md` uses
     `pointer-coarse:relative` plus `touchHitArea(18)` (13 px inset).
   - *44 px.* An interactive control is at least 44x44 under `pointer-coarse:` (`size-11` / `min-h-11`; the small icons that must not
