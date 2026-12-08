@@ -98,7 +98,7 @@ function DownloadsTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="skip-download-preview" className="font-normal">
                 I trust this source (skip preview)
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About I trust this source (skip preview)">
                 Skips the thumbnail/title preview in the New Download dialog and queues
                 immediately. Shown by default so you can catch a bad URL before it fails in the
                 queue.

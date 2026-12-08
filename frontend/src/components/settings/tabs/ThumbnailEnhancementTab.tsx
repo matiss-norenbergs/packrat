@@ -195,7 +195,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="thumb-enhance-enabled" className="font-normal">
                 Enable AI thumbnail enhancement
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Enable AI thumbnail enhancement">
                 Upscales low-resolution library thumbnails using a local Stable Diffusion WebUI
                 (AUTOMATIC1111-compatible) instance you run yourself — nothing is sent anywhere
                 outside your own network. That instance must be started with the{" "}
@@ -214,7 +214,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="thumb-enhance-schedule-enabled" className="font-normal">
                 Run automatically every hour
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Run automatically every hour">
                 Turn this off to only enhance thumbnails when you click "Enhance Now" on the AI
                 Enhancement page — the feature stays available, it just never runs in the background.
               </InfoPopover>
@@ -230,7 +230,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="thumb-enhance-auto-approve" className="font-normal">
                 Auto-approve enhanced thumbnails
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Auto-approve enhanced thumbnails">
                 Skips saving the original thumbnail — the enhanced version just takes its place, with
                 no Compare/Revert available for that item afterward. Applies to every enhancement,
                 however it's triggered (manual, scheduled, or on new downloads).
@@ -247,7 +247,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="thumb-enhance-auto-on-download" className="font-normal">
                 Enhance new downloads automatically
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Enhance new downloads automatically">
                 Enhances a freshly-downloaded item's thumbnail right after the download finishes, if
                 it's below the minimum dimension below — no need to wait for the hourly sweep. Only
                 applies to fresh downloads, not redownloads.

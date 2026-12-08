@@ -55,7 +55,7 @@ function PrivacyTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="privacy-enabled" className="font-normal">
                 Enable privacy
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Enable privacy">
                 Master switch for the whole privacy workflow. When off, every privacy feature
                 (blurring, lock icons, the reveal-all button, the Private checkboxes on
                 collections/tags) is hidden app-wide — but a collection or tag's own Private
@@ -95,7 +95,7 @@ function PrivacyTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="browse-ignore-privacy" className="font-normal">
                 Show private items unblurred in Browse
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Show private items unblurred in Browse">
                 Only affects the Browse page — Library and Collections keep blurring private
                 items as usual.
               </InfoPopover>

@@ -78,7 +78,7 @@ function FeaturesTabBody({ settings }: { settings: Settings }) {
                 <Label htmlFor={key} className="font-normal">
                   {label}
                 </Label>
-                <InfoPopover>{info}</InfoPopover>
+                <InfoPopover label={`About ${label}`}>{info}</InfoPopover>
               </div>
             ))}
           </div>

@@ -297,7 +297,7 @@ export function EditLibraryItemDialog({ item, open, onOpenChange }: EditLibraryI
               <Label htmlFor="edit-generate-nfo" className="font-normal">
                 Generate NFO
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Generate NFO">
                 Writes a <code>{baseNameWithoutExt(item.filename)}.nfo</code> file Jellyfin can
                 read for title/plot/year/tags/sequence — kept in sync automatically whenever you
                 save changes here.

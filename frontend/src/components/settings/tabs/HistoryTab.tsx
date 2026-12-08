@@ -68,7 +68,7 @@ function HistoryTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="history-anonymize" className="font-normal">
                 Anonymize History Links
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Anonymize History Links">
                 Replaces links on the History page with a hash — the actual file/download is
                 unaffected, and Retry still works.
               </InfoPopover>
@@ -132,7 +132,7 @@ function HistoryTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="system-events-enabled" className="font-normal">
                 Record system events
               </Label>
-              <InfoPopover>
+              <InfoPopover label="About Record system events">
                 Turning it off stops recording and hides the System view on the Logs page. Events already stored
                 are kept and show up again when you turn it back on. Console logging is unaffected.
               </InfoPopover>

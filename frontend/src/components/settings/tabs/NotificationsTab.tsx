@@ -28,7 +28,7 @@ export function NotificationsTab() {
             <Label htmlFor="desktop-notifications" className="font-normal">
               Desktop notifications
             </Label>
-            <InfoPopover>
+            <InfoPopover label="About Desktop notifications">
               Shows a browser/OS notification for notification-worthy events (currently: a download
               completing/failing/being cancelled, a thumbnail finishing AI Enhancement, a Frame Match
               being found, a scheduled subscription check finding new items, or a scheduled backup
