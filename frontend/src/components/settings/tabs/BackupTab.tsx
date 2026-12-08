@@ -62,7 +62,7 @@ function BackupTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="auto-backup-interval"
-                info="Saves a full snapshot of your settings and library data under the Backup page. Off by default."
+                info="Saves a full snapshot of settings and library data, listed under Backup History."
               >
                 Back up automatically
               </FieldLabel>
@@ -83,6 +83,7 @@ function BackupTabBody({ settings }: { settings: Settings }) {
               <FieldLabel
                 htmlFor="backup-retention-count"
                 info="How many backups (scheduled and manual) to keep on disk before the oldest are automatically deleted. Unlimited keeps every backup ever made — make sure you have the disk space."
+                infoLabel="About backup retention"
               >
                 Keep
               </FieldLabel>

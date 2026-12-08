@@ -101,8 +101,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
               Autoplay
             </Label>
             <InfoPopover label="About Autoplay">
-              Starts playback immediately when opening a library item — including a private one,
-              right after you reveal it. Volume is remembered automatically between plays.
+              Starts playback when you open a library item (a private one once you reveal it).
             </InfoPopover>
           </div>
         </SettingsCard>
@@ -148,12 +147,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
         <SettingsCard icon={ImageIcon} title="Thumbnails">
           <div className="max-w-lg space-y-4">
             <div className="space-y-2">
-              <FieldLabel
-                htmlFor="thumbnail-frame-count"
-                info="How many frame options to offer when picking a thumbnail from a video."
-              >
-                "Choose from Video" frame count
-              </FieldLabel>
+              <FieldLabel htmlFor="thumbnail-frame-count">"Choose from Video" frame count</FieldLabel>
               <Select value={String(frameCount)} onValueChange={(v) => setFrameCount(Number(v))}>
                 <SelectTrigger id="thumbnail-frame-count" className="w-32">
                   <SelectValue />
@@ -171,7 +165,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-1.5">
               <FieldLabel
                 htmlFor="thumbnail-frame-range-slider"
-                info="Which portion of the video, by duration, candidate frames are picked from. Narrowing this away from the default skips more of the intro/outro; the low end defaults to 5% to avoid a likely-blank opening frame."
+                info="Part of the video that candidate frames come from. The default starts at 5% to skip a likely blank opening frame."
               >
                 "Choose from Video" pick range
               </FieldLabel>
@@ -207,7 +201,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
               <div className="space-y-1.5">
                 <FieldLabel
                   htmlFor="thumbnail-resolution-tier-slider"
-                  info="Colors the Thumbnail resolution value in Library's Details mode according to which tier a thumbnail's resolution falls into. Separate from the video tiers above — thumbnails rarely exceed 1080p, so the defaults are lower."
+                  info="Colors the Thumbnail resolution value in Library's Details mode. Separate from the video tiers; the defaults are lower because thumbnails rarely exceed 1080p."
                 >
                   Thumbnail quality tiers
                 </FieldLabel>
@@ -230,22 +224,14 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
           </div>
         </SettingsCard>
 
-        <SettingsCard
-          icon={Wrench}
-          title="Library maintenance"
-          description="These run immediately and are not part of Save."
-        >
+        <SettingsCard icon={Wrench} title="Library maintenance">
           <div className="max-w-lg space-y-6">
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <Label>Image derivatives</Label>
                 <InfoPopover label="About Image derivatives">
-                  Generates small/medium-size versions of library thumbnails, artist images, and
-                  collection covers, so most of the app loads a much smaller file instead of the
-                  original. Only needed once for items that predate this feature (or after resetting
-                  the images folder) — anything downloaded or edited afterward gets this
-                  automatically. Independent of the other settings — runs immediately, not part of
-                  Save.
+                  Creates smaller copies of thumbnails, artist images and covers so pages load faster.
+                  Only needed once for older items; new ones get them automatically.
                 </InfoPopover>
               </div>
               {backfillStatus?.running ? (
@@ -277,12 +263,9 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
               <div className="flex items-center gap-1.5">
                 <Label>Missing and stray files</Label>
                 <InfoPopover label="About Missing and stray files">
-                  Checks every non-ghost item's file against disk and converts any that are missing
-                  (deleted, moved, or renamed outside the app) into ghost placeholders — the DB row,
-                  tags, and metadata are kept, "Download now" fills it back in. On-demand only, not
-                  scheduled. "Find Stray Files" is the inverse: it lists files on disk that no database
-                  record references (leftover thumbnails, orphaned sidecars, abandoned temp files) so you
-                  can review and delete them.
+                  Scan for Missing Files turns items whose file is gone into ghosts (metadata kept;
+                  "Download now" restores them). Find Stray Files lists files on disk that no record
+                  uses, so you can delete them.
                 </InfoPopover>
               </div>
               <Button variant="outline" onClick={() => scanMissing.mutate({})} disabled={scanMissing.isPending}>

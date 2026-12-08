@@ -99,3 +99,32 @@ describe("YtDlpTab version card", () => {
     expect(within(card).getByRole("alert")).toHaveTextContent("Couldn't read the yt-dlp version right now.")
   })
 })
+
+describe("YtDlpTab cookies card", () => {
+  const NOTE = "Ignored while a cookies file is set."
+
+  it("shows the Cookies browser note only while a cookies file is set; the rest is behind the info icon", async () => {
+    fakeServer()
+    renderWithProviders(<YtDlpTab />)
+    const user = userEvent.setup()
+    const browser = await screen.findByRole("combobox", { name: "Cookies browser" })
+    // Positive sentinel for the no-file state: the field and its info icon are there, enabled, without the note.
+    expect(browser).toBeEnabled()
+    const icon = screen.getByRole("button", { name: "About Cookies browser" })
+    expect(screen.queryByText(NOTE)).toBeNull()
+    icon.focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByRole("dialog", { name: "About Cookies browser" })).toHaveTextContent(
+      "Only works when yt-dlp runs on the same machine as the browser (not in Docker).",
+    )
+    await user.keyboard("{Escape}")
+
+    await user.type(screen.getByRole("textbox", { name: "Cookies file" }), "# Netscape HTTP Cookie File")
+    expect(await screen.findByText(NOTE)).toBeInTheDocument()
+    expect(browser).toBeDisabled()
+
+    await user.click(screen.getByRole("button", { name: "Clear" }))
+    await waitFor(() => expect(browser).toBeEnabled())
+    expect(screen.queryByText(NOTE)).toBeNull()
+  })
+})

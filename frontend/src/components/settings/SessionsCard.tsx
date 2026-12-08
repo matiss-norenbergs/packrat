@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DataTable } from "@/components/data-table"
 import type { ColumnDef } from "@/components/data-table"
@@ -99,7 +99,6 @@ export function SessionsCard() {
           <MonitorSmartphone className="h-4 w-4" />
           Active sessions
         </CardTitle>
-        <CardDescription>Devices currently signed in to this account. Sign out any you don't recognize.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {isLoading && <Skeleton className="h-24 w-full" />}

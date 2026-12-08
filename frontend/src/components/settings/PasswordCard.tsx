@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { KeyRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -17,7 +17,6 @@ export function PasswordCard() {
           <KeyRound className="h-4 w-4" />
           Password
         </CardTitle>
-        <CardDescription>Change the password you use to sign in.</CardDescription>
       </CardHeader>
       <CardContent>
         <Button onClick={() => setOpen(true)}>
@@ -66,7 +65,7 @@ function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose: () =>
         >
           <DialogHeader>
             <DialogTitle>Change password</DialogTitle>
-            <DialogDescription>Enter your current password, then choose a new one (at least 8 characters, at most 72 bytes).</DialogDescription>
+            <DialogDescription>At least 8 characters, at most 72 bytes.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">

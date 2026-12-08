@@ -78,6 +78,7 @@ function HistoryTabBody({ settings }: { settings: Settings }) {
               <FieldLabel
                 htmlFor="history-retention"
                 info="History entries older than this are deleted automatically. Doesn't affect your library files or downloads — only the History page's log."
+                infoLabel="About history retention"
               >
                 Keep history for
               </FieldLabel>
@@ -116,7 +117,6 @@ function HistoryTabBody({ settings }: { settings: Settings }) {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <span className="text-xs text-muted-foreground">Runs immediately; not part of Save.</span>
             </div>
           </div>
         </SettingsCard>
@@ -124,7 +124,7 @@ function HistoryTabBody({ settings }: { settings: Settings }) {
         <SettingsCard
           icon={ScrollText}
           title="System log"
-          description="A short record of notable server events (startups, updates, backups, security changes) that survives updates. Shown on the Logs page under System. It never records links, titles, file names or passwords, and isn't part of backups."
+          info="Notable server events, kept across updates and shown under Logs → System. Never records links, titles, file names or passwords; not included in backups."
         >
           <div className="max-w-lg space-y-4">
             <div className="flex items-center gap-1.5">
@@ -142,6 +142,7 @@ function HistoryTabBody({ settings }: { settings: Settings }) {
               <FieldLabel
                 htmlFor="system-events-count"
                 info="When there are more events than this, the oldest are deleted automatically (right after you save, and then hourly). Unlimited never deletes any."
+                infoLabel="About system log retention"
               >
                 Keep the last
               </FieldLabel>
@@ -187,7 +188,7 @@ function HistoryTabBody({ settings }: { settings: Settings }) {
               </AlertDialog>
               <span className="text-xs text-muted-foreground">
                 {settings.featureSystemEventsEnabled
-                  ? `${eventCount == null ? "" : `${eventCount.toLocaleString()} stored. `}Runs immediately; not part of Save.`
+                  ? (eventCount == null ? "" : `${eventCount.toLocaleString()} stored.`)
                   : "Turn the log on and save to manage stored events."}
               </span>
             </div>

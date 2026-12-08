@@ -66,7 +66,6 @@ function YtDlpTabBody({ settings }: { settings: Settings }) {
       <Button variant="outline" onClick={() => update.mutate()} disabled={update.isPending}>
         {update.isPending ? "Updating…" : "Update yt-dlp"}
       </Button>
-      <span className="text-xs text-muted-foreground">Runs immediately; not part of Save.</span>
     </div>
   )
 
@@ -117,7 +116,7 @@ function YtDlpTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="ytdlp-cookies-file"
-                info="Paste or upload a Netscape-format cookies.txt (exported from your browser with an extension like 'Get cookies.txt'). Unlike Cookies browser below, this works in Docker — yt-dlp reads the file directly instead of needing a real browser profile on the same machine. Takes priority over Cookies browser when both are set."
+                info="A Netscape-format cookies.txt (export it with a browser extension). Works in Docker and takes priority over Cookies browser."
               >
                 Cookies file
               </FieldLabel>
@@ -151,11 +150,7 @@ function YtDlpTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="ytdlp-cookies-browser"
-                info={
-                  cookiesFile
-                    ? "Ignored while a cookies file is set above. Reads cookies directly from an installed browser's profile — only works when yt-dlp runs on the same machine as that browser, not in Docker."
-                    : "Reads cookies directly from an installed browser's profile — only works when yt-dlp runs on the same machine as that browser (not in Docker). Prefer Cookies file above for a container deployment."
-                }
+                info="Only works when yt-dlp runs on the same machine as the browser (not in Docker)."
               >
                 Cookies browser
               </FieldLabel>
@@ -172,6 +167,7 @@ function YtDlpTabBody({ settings }: { settings: Settings }) {
                   ))}
                 </SelectContent>
               </Select>
+              {cookiesFile && <p className="text-xs text-muted-foreground">Ignored while a cookies file is set.</p>}
             </div>
 
             <div className="space-y-2">

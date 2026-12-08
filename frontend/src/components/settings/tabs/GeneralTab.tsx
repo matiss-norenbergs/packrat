@@ -86,7 +86,7 @@ function GeneralTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="max-concurrent-transcodes"
-                info="Caps how many trim previews can be generated (ffmpeg re-encodes) at the same time — separate from the download limit above, since trimming is triggered on demand rather than queued."
+                info="How many trim previews (ffmpeg re-encodes) can run at once; separate from the download limit."
               >
                 Max Concurrent Transcodes
               </FieldLabel>
@@ -125,12 +125,8 @@ function GeneralTabBody({ settings }: { settings: Settings }) {
               Cache images aggressively
             </Label>
             <InfoPopover label="About Cache images aggressively">
-              Lets browsers keep thumbnails and cover images for a year without asking the server again,
-              which makes pages with many images load noticeably faster. Only images whose address changes
-              whenever their content does are cached this way; anything else still revalidates. Turn it off
-              if a proxy or another tool in front of Packrat misbehaves with long-lived images — browsers
-              then check with the server on every load, as before. Images already cached stay until they
-              expire or the browser cache is cleared.
+              Lets browsers keep thumbnails and covers for up to a year, so image-heavy pages load faster.
+              Turn it off if a proxy in front of Packrat misbehaves with long-lived images.
             </InfoPopover>
           </div>
         </SettingsCard>

@@ -123,8 +123,7 @@ export function StrayFilesRow() {
           <DialogHeader className="shrink-0">
             <DialogTitle>Stray files</DialogTitle>
             <DialogDescription>
-              Files on disk that no database record references. {result ? summaryText(result) : ""} reclaimable.
-              Nothing is deleted until you confirm.
+              {result ? summaryText(result) : ""} reclaimable. Nothing is deleted until you confirm.
             </DialogDescription>
           </DialogHeader>
 

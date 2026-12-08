@@ -23,7 +23,7 @@ export function AppearanceTab() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <SettingsCard icon={Palette} title="Appearance" description="Saved to your account and applied instantly.">
+      <SettingsCard icon={Palette} title="Appearance" info="Saved to your account and applied instantly.">
         <div className="max-w-lg space-y-6">
             <div className="space-y-2">
               <Label>Theme</Label>

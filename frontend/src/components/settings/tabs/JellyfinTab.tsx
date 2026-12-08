@@ -1,7 +1,7 @@
 import { Plug, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { FieldLabel, InfoPopover } from "@/components/ui/info-popover"
+import { FieldLabel } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { SettingsCard } from "@/components/settings/SettingsCard"
 import { Label } from "@/components/ui/label"
@@ -55,10 +55,6 @@ function JellyfinTabBody({ settings }: { settings: Settings }) {
               <Label htmlFor="jellyfin-enabled" className="font-normal">
                 Enable Jellyfin
               </Label>
-              <InfoPopover label="About Enable Jellyfin">
-                Lets you manually trigger a library rescan below, and controls the automatic
-                refresh option underneath.
-              </InfoPopover>
             </div>
 
             <div className="space-y-2">
@@ -92,11 +88,9 @@ function JellyfinTabBody({ settings }: { settings: Settings }) {
                 htmlFor="jellyfin-refresh-mode"
                 info={
                   <>
-                    "Specific library" refreshes only the Jellyfin library linked to the download's
-                    collection (set per-collection in Collections → Edit) — downloads in a
-                    collection with no library linked, or uncategorized downloads, don't trigger
-                    anything. A burst of downloads within a short window is coalesced into a single
-                    rescan.
+                    "Specific library" refreshes only the library linked to the download's collection
+                    (Collections → Edit); other downloads trigger nothing. Bursts are coalesced into
+                    one rescan.
                   </>
                 }
               >
@@ -122,7 +116,7 @@ function JellyfinTabBody({ settings }: { settings: Settings }) {
               >
                 {rescan.isPending ? "Rescanning…" : "Rescan Library Now"}
               </Button>
-              <span className="text-xs text-muted-foreground">Runs immediately; not part of Save.</span>
+              <span className="text-xs text-muted-foreground">Uses the saved URL and API key — save changes first.</span>
             </div>
           </div>
         </SettingsCard>

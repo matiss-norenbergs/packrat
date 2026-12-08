@@ -111,7 +111,7 @@ function DownloadsTabBody({ settings }: { settings: Settings }) {
           <div className="space-y-2">
             <FieldLabel
               htmlFor="image-convert-format"
-              info="What format a downloaded image gets converted to. Original keeps whatever format the source served."
+              info="Original keeps whatever format the source served."
             >
               Image conversion format
             </FieldLabel>
@@ -134,7 +134,8 @@ function DownloadsTabBody({ settings }: { settings: Settings }) {
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="download-log-retention"
-                info="Entries older than this are deleted automatically from the Downloads and Logs pages. Only completed/failed/cancelled entries are ever removed — anything still queued or in progress is never touched, regardless of age."
+                info="Finished entries (completed, failed, cancelled) older than this are removed from Downloads and Logs; queued or running ones never are."
+                infoLabel="About download log retention"
               >
                 Keep download log for
               </FieldLabel>
@@ -174,7 +175,6 @@ function DownloadsTabBody({ settings }: { settings: Settings }) {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <span className="text-xs text-muted-foreground">Runs immediately; not part of Save.</span>
             </div>
           </div>
         </SettingsCard>

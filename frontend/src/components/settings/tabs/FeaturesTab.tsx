@@ -18,7 +18,7 @@ const FEATURE_TOGGLES: {
   {
     key: "featureSubscriptionsEnabled",
     label: "Subscriptions",
-    info: "Watches channels and playlists for new videos. Turning it off hides the page and stops the scheduled checks (and the yt-dlp work they do). Your subscriptions are kept, and any that came due while it was off are checked as soon as you turn it back on.",
+    info: "Watches channels and playlists for new videos. When turned back on, checks that came due while it was off run right away.",
   },
   {
     key: "featureFileImportEnabled",
@@ -65,7 +65,8 @@ function FeaturesTabBody({ settings }: { settings: Settings }) {
         <SettingsCard
           icon={Puzzle}
           title="Optional features"
-          description="Turn off the parts of Packrat you don't use. A disabled feature disappears from the menu and its background work stops, but its data is never deleted — turning it back on restores everything. AI Enhancement has its own switch in the AI Enhancement tab, and the system log has its own switch in the History tab."
+          description="Turning a feature off hides it and stops its background work; its data is kept."
+          info="AI Enhancement and the system log have their own switches (AI Enhancement and History tabs)."
         >
           <div className="max-w-lg space-y-4">
             {FEATURE_TOGGLES.map(({ key, label, info }) => (
