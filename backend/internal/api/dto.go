@@ -1127,6 +1127,8 @@ type SettingsResponse struct {
 	ThumbnailEnhancementUsername        string `json:"thumbnailEnhancementUsername"`
 	ThumbnailEnhancementPassword        string `json:"thumbnailEnhancementPassword"`
 	ThumbnailEnhancementUpscaler        string `json:"thumbnailEnhancementUpscaler"`
+	// ThumbnailEnhancementSharpenUpscaler is "" while Sharpen follows the Upscale model.
+	ThumbnailEnhancementSharpenUpscaler string `json:"thumbnailEnhancementSharpenUpscaler"`
 	ThumbnailEnhancementMinDim          int    `json:"thumbnailEnhancementMinDim"`
 	ThumbnailEnhancementFactor          int    `json:"thumbnailEnhancementFactor"`
 	ThumbnailEnhancementTargetMode      string `json:"thumbnailEnhancementTargetMode"`
@@ -1195,6 +1197,7 @@ type UpdateSettingsRequest struct {
 	ThumbnailEnhancementUsername        *string `json:"thumbnailEnhancementUsername"`
 	ThumbnailEnhancementPassword        *string `json:"thumbnailEnhancementPassword"`
 	ThumbnailEnhancementUpscaler        *string `json:"thumbnailEnhancementUpscaler"`
+	ThumbnailEnhancementSharpenUpscaler *string `json:"thumbnailEnhancementSharpenUpscaler"`
 	ThumbnailEnhancementMinDim          *int    `json:"thumbnailEnhancementMinDim" binding:"omitempty,min=1"`
 	ThumbnailEnhancementFactor          *int    `json:"thumbnailEnhancementFactor" binding:"omitempty,min=1"`
 	ThumbnailEnhancementTargetMode      *string `json:"thumbnailEnhancementTargetMode"`
@@ -1976,6 +1979,10 @@ type RunThumbnailEnhancementResponse struct {
 	// Skipped counts the requested image items left out of a bulk enhance/sharpen
 	// (their thumbnail is the image file itself, which is never enhanced). Omitted when 0.
 	Skipped int `json:"skipped,omitempty"`
+	// SkippedAtTarget counts the requested items a bulk Upscale left out because, in
+	// "resolution" scaling mode, their thumbnail's longest side is already at or above the
+	// target size (a pointless run). Only the bulk-upscale endpoint sets it. Omitted when 0.
+	SkippedAtTarget int `json:"skippedAtTarget,omitempty"`
 }
 
 // EnhanceItemsRequest backs the bulk "Enhance Selected" endpoint.

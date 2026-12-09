@@ -73,7 +73,10 @@ const (
 	SettingThumbnailEnhancementURL      = "thumbnail_enhancement_url"
 	SettingThumbnailEnhancementUsername = "thumbnail_enhancement_username"
 	SettingThumbnailEnhancementPassword = "thumbnail_enhancement_password"
-	SettingThumbnailEnhancementUpscaler = "thumbnail_enhancement_upscaler" // default "R-ESRGAN 4x+"
+	SettingThumbnailEnhancementUpscaler = "thumbnail_enhancement_upscaler" // the Upscale model; default "R-ESRGAN 4x+"
+	// SettingThumbnailEnhancementSharpenUpscaler is the model Sharpen runs
+	// with. Unset/"" (the default) means "follow the Upscale model".
+	SettingThumbnailEnhancementSharpenUpscaler = "thumbnail_enhancement_sharpen_upscaler"
 	SettingThumbnailEnhancementMinDim   = "thumbnail_enhancement_min_dim"  // int as string; default "720"
 	SettingThumbnailEnhancementFactor   = "thumbnail_enhancement_factor"   // int as string; default "4"
 	// SettingThumbnailEnhancementTargetMode picks what Factor above means:

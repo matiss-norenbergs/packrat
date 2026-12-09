@@ -28,15 +28,17 @@ import (
 const defaultMaxEnhancementsPerSweep = 5
 
 // modeUpscale and modeSharpen are the two kinds of enhanceOne can run.
-// Upscale is the original feature: gated on the minDim eligibility check,
-// resized per the configured factor/target-size. Sharpen requests factor
-// 1.0 from A1111 — the upscaler network still runs its full denoise/detail
-// pass internally, A1111 just resizes the result back down to match, so the
-// output stays the same size as the input (see Client.Upscale's doc
-// comment). Sharpen is manual-only: it's never reached from runSweep
-// (scheduled/"Enhance Now") or MaybeAutoEnhanceOnDownload — only SharpenItems
-// calls enhanceOne with it, and that function is only ever invoked from a
-// direct user action.
+// Upscale resizes per the configured factor/target-size with the Upscale
+// model. The sweep ("Upscale Now"), EnhanceItems and auto-on-download gate it
+// on the minDim eligibility check (and enhanceOne's re-probe guard);
+// UpscaleItems, the Library's manual action, skips both. Sharpen requests factor
+// 1.0 from A1111 with the Sharpen model (the Upscale model when none is set) —
+// the upscaler network still runs its full denoise/detail pass internally,
+// A1111 just resizes the result back down to match, so the output stays the
+// same size as the input (see Client.Upscale's doc comment). Sharpen is
+// manual-only: it's never reached from runSweep or
+// MaybeAutoEnhanceOnDownload — only SharpenItems calls enhanceOne with it,
+// and that function is only ever invoked from a direct user action.
 const (
 	modeUpscale = "upscale"
 	modeSharpen = "sharpen"
@@ -104,7 +106,8 @@ type config struct {
 	url             string
 	username        string
 	password        string
-	upscaler        string
+	upscaler        string // the Upscale model
+	sharpenUpscaler string // the Sharpen model; "" = follow upscaler
 	minDim          int
 	factor          int
 	targetMode      string // "factor" | "resolution"
@@ -145,7 +148,16 @@ func (c config) effectiveFactor(origW, origH int) float64 {
 	return f
 }
 
-// loadConfig reads the 7 settings keys, applying the same hardcoded
+// modelFor returns the upscaler model a run of mode uses: Sharpen has its own
+// setting and falls back to the Upscale model when unset.
+func (c config) modelFor(mode string) string {
+	if mode == modeSharpen && c.sharpenUpscaler != "" {
+		return c.sharpenUpscaler
+	}
+	return c.upscaler
+}
+
+// loadConfig reads the settings keys, applying the same hardcoded
 // defaults GetSettings uses when a key is missing.
 func loadConfig(ctx context.Context, settingsRepo *repository.SettingsRepo) config {
 	get := func(key, def string) string {
@@ -182,6 +194,7 @@ func loadConfig(ctx context.Context, settingsRepo *repository.SettingsRepo) conf
 		username:        get(models.SettingThumbnailEnhancementUsername, ""),
 		password:        get(models.SettingThumbnailEnhancementPassword, ""),
 		upscaler:        get(models.SettingThumbnailEnhancementUpscaler, "R-ESRGAN 4x+"),
+		sharpenUpscaler: get(models.SettingThumbnailEnhancementSharpenUpscaler, ""),
 		minDim:          minDim,
 		factor:          factor,
 		targetMode:      targetMode,
@@ -499,6 +512,87 @@ func SharpenItems(ctx context.Context, deps Deps, libraryItemIDs []int64) error 
 	return nil
 }
 
+// atOrAboveTarget reports whether, in "resolution" scaling mode, a thumbnail of
+// this size is already at or above the target — the case where Upscale would
+// request factor 1.0 and run for nothing. Always false in "factor" mode.
+func (c config) atOrAboveTarget(w, h int) bool {
+	if c.targetMode != "resolution" {
+		return false
+	}
+	longest := w
+	if h > longest {
+		longest = h
+	}
+	return longest >= c.targetDim
+}
+
+// PartitionUpscalable drops, from ids, the items UpscaleItems would skip because
+// their thumbnail is already at or above the target size (resolution mode only),
+// and returns the rest with the number dropped. The Upscale handler calls it
+// synchronously so its response can report the count. Items it can't probe
+// (unknown id, no thumbnail, unreadable file) stay in keep: UpscaleItems skips
+// those silently, like SharpenItems.
+func PartitionUpscalable(ctx context.Context, deps Deps, ids []int64) (keep []int64, atTarget int, err error) {
+	cfg := loadConfig(ctx, deps.SettingsRepo)
+	if cfg.targetMode != "resolution" {
+		return ids, 0, nil
+	}
+	items, err := deps.LibraryRepo.GetByIDs(ctx, ids)
+	if err != nil {
+		return nil, 0, fmt.Errorf("loading items: %w", err)
+	}
+	for _, id := range ids {
+		item, ok := items[id]
+		if ok && item.Path != "" && item.Thumbnail != nil && !item.IsImageItem() {
+			w, h, _, perr := probeThumbnail(filepath.Join(deps.MediaRoot, filepath.FromSlash(*item.Thumbnail)))
+			if perr == nil && cfg.atOrAboveTarget(w, h) {
+				atTarget++
+				continue
+			}
+		}
+		keep = append(keep, id)
+	}
+	return keep, atTarget, nil
+}
+
+// UpscaleItems upscales a specific set of library items — the Library
+// toolbar's "Upscale Thumbnail(s)…" bulk action and the single-item "Upscale
+// Thumbnail…" menu entry, manual-only triggers. It uses the configured scaling
+// exactly like the sweep (effectiveFactor: the factor, or the target size) but,
+// like SharpenItems, skips the minDim eligibility gate and enhanceOne's
+// re-probe guard: a deliberate manual action may upscale a thumbnail that is
+// already big (factor mode compounds each run). Any item with a media file and a
+// non-image thumbnail qualifies; others are silently skipped, and the failure
+// cooldown is ignored. In "resolution" mode an item already at or above the
+// target is skipped too (it would get factor 1.0); the count is returned.
+func UpscaleItems(ctx context.Context, deps Deps, libraryItemIDs []int64) (atTarget int, err error) {
+	cfg := loadConfig(ctx, deps.SettingsRepo)
+	if !cfg.enabled || cfg.url == "" {
+		return 0, fmt.Errorf("thumbnail enhancement is not enabled/configured")
+	}
+
+	client := NewClient(cfg.url, cfg.username, cfg.password)
+	for _, id := range libraryItemIDs {
+		item, err := deps.LibraryRepo.Get(ctx, id)
+		if err != nil || item.Path == "" || item.Thumbnail == nil || item.IsImageItem() {
+			continue
+		}
+		thumbAbs := filepath.Join(deps.MediaRoot, filepath.FromSlash(*item.Thumbnail))
+		width, height, size, err := probeThumbnail(thumbAbs)
+		if err != nil {
+			continue
+		}
+		if cfg.atOrAboveTarget(width, height) {
+			atTarget++
+			continue
+		}
+		if err := enhanceItem(ctx, deps, client, cfg, *item, thumbAbs, width, height, size, "manual", modeUpscale, true); err != nil {
+			log.Printf("thumbnailenhance: item %d (%s): upscale: %v", item.ID, item.Title, err)
+		}
+	}
+	return atTarget, nil
+}
+
 // MaybeAutoEnhanceOnDownload is called from a best-effort background
 // goroutine right after a fresh download completes (queue.DownloadManager) —
 // enhances libraryItemID's thumbnail if the auto-on-download setting is on
@@ -674,6 +768,12 @@ func ClearAllHistory(ctx context.Context, deps Deps) (int64, error) {
 // the item already enhanced and quietly no-ops instead of compounding the
 // upscale.
 func enhanceOne(ctx context.Context, deps Deps, client *Client, cfg config, item models.LibraryItem, thumbAbs string, origW, origH int, origSize int64, triggerType, mode string) error {
+	return enhanceItem(ctx, deps, client, cfg, item, thumbAbs, origW, origH, origSize, triggerType, mode, false)
+}
+
+// enhanceItem is enhanceOne's body. skipUpscaleGuard turns off the upscale
+// re-probe guard, for UpscaleItems' deliberate manual runs.
+func enhanceItem(ctx context.Context, deps Deps, client *Client, cfg config, item models.LibraryItem, thumbAbs string, origW, origH int, origSize int64, triggerType, mode string, skipUpscaleGuard bool) error {
 	// Defense in depth, before the lock, the backup and any write: the media
 	// file of an image item (or any item whose sidecar path IS its media file)
 	// is never enhanced. Not a failure of the run, so no history row either.
@@ -693,7 +793,7 @@ func enhanceOne(ctx context.Context, deps Deps, client *Client, cfg config, item
 	// eligibility to re-check — it's requested at whatever size the
 	// thumbnail currently is, and running it twice in a row just re-sharpens
 	// rather than compounding anything harmful.
-	if mode == modeUpscale {
+	if mode == modeUpscale && !skipUpscaleGuard {
 		if w, h, _, err := thumbwrite.Probe(thumbAbs); err == nil {
 			longest := w
 			if h > longest {
@@ -745,7 +845,7 @@ func enhanceOne(ctx context.Context, deps Deps, client *Client, cfg config, item
 	if mode == modeSharpen {
 		factor = 1.0
 	}
-	upscaled, err := client.Upscale(ctx, original, cfg.upscaler, factor)
+	upscaled, err := client.Upscale(ctx, original, cfg.modelFor(mode), factor)
 	if err != nil {
 		return recordFailure(ctx, deps, entry, broadcast, fmt.Errorf("upscaling: %w", err))
 	}

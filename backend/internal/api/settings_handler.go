@@ -605,6 +605,20 @@ func ThumbnailEnhancementUpscaler(ctx context.Context, repo *repository.Settings
 	return raw, nil
 }
 
+// ThumbnailEnhancementSharpenUpscaler reads the Sharpen model setting. Unlike the
+// Upscale model it has no default: "" (never set) means "follow the Upscale
+// model" and is returned as-is so the UI can show that choice.
+func ThumbnailEnhancementSharpenUpscaler(ctx context.Context, repo *repository.SettingsRepo) (string, error) {
+	raw, err := repo.Get(ctx, models.SettingThumbnailEnhancementSharpenUpscaler)
+	if errors.Is(err, repository.ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return raw, nil
+}
+
 // ThumbnailEnhancementMinDim reads the thumbnail_enhancement_min_dim
 // setting, defaulting to defaultThumbnailEnhancementMinDim if it's never
 // been set or is corrupt. Shared by GetSettings.
@@ -1166,6 +1180,11 @@ func GetSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, ytdl
 			writeServerError(c, err)
 			return
 		}
+		thumbnailEnhancementSharpenUpscaler, err := ThumbnailEnhancementSharpenUpscaler(c.Request.Context(), repo)
+		if err != nil {
+			writeServerError(c, err)
+			return
+		}
 		thumbnailEnhancementMinDim, err := ThumbnailEnhancementMinDim(c.Request.Context(), repo)
 		if err != nil {
 			writeServerError(c, err)
@@ -1268,6 +1287,7 @@ func GetSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, ytdl
 			ThumbnailEnhancementUsername:        thumbnailEnhancementUsername,
 			ThumbnailEnhancementPassword:        thumbnailEnhancementPassword,
 			ThumbnailEnhancementUpscaler:        thumbnailEnhancementUpscaler,
+			ThumbnailEnhancementSharpenUpscaler: thumbnailEnhancementSharpenUpscaler,
 			ThumbnailEnhancementMinDim:          thumbnailEnhancementMinDim,
 			ThumbnailEnhancementFactor:          thumbnailEnhancementFactor,
 			ThumbnailEnhancementTargetMode:      thumbnailEnhancementTargetMode,
@@ -1492,6 +1512,9 @@ func UpdateSettings(repo *repository.SettingsRepo, mgr *queue.DownloadManager, y
 		}
 		if req.ThumbnailEnhancementUpscaler != nil {
 			pending[models.SettingThumbnailEnhancementUpscaler] = *req.ThumbnailEnhancementUpscaler
+		}
+		if req.ThumbnailEnhancementSharpenUpscaler != nil {
+			pending[models.SettingThumbnailEnhancementSharpenUpscaler] = *req.ThumbnailEnhancementSharpenUpscaler
 		}
 		if req.ThumbnailEnhancementMinDim != nil {
 			pending[models.SettingThumbnailEnhancementMinDim] = strconv.Itoa(*req.ThumbnailEnhancementMinDim)
