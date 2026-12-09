@@ -75,9 +75,9 @@ describe("Downloads (DL-01..DL-04)", () => {
     // The URL field keeps the initial focus.
     await waitFor(() => expect(screen.getByLabelText("URL")).toHaveFocus())
     // Narrow layout: Advanced is a collapsible button, and its icon sits next to it (not inside it).
-    const info = screen.getByRole("button", { name: "About Advanced" })
+    const info = screen.getByRole("button", { name: "About the advanced download fields" })
     expect(screen.getByRole("button", { name: "Advanced" })).not.toContainElement(info)
-    expect(await openInfo("About Advanced")).toBe("Optional. Replaces what yt-dlp reports and is written into the file's metadata tags.")
+    expect(await openInfo("About the advanced download fields")).toBe("Optional. Replaces what yt-dlp reports and is written into the file's metadata tags.")
     // Expanded: the old always-visible line is gone (Title proves the section rendered).
     await user.click(screen.getByRole("button", { name: "Advanced" }))
     expect(await screen.findByLabelText("Title")).toBeInTheDocument()
@@ -90,7 +90,7 @@ describe("Downloads (DL-01..DL-04)", () => {
     renderWithProviders(<NewDownloadDialog />)
     await user.click(screen.getByRole("button", { name: /New Download/ }))
     const heading = await screen.findByRole("heading", { name: "Advanced" })
-    expect(heading.nextElementSibling).toBe(screen.getByRole("button", { name: "About Advanced" }))
+    expect(heading.nextElementSibling).toBe(screen.getByRole("button", { name: "About the advanced download fields" }))
     expect(await screen.findByLabelText("Title")).toBeInTheDocument()
     expect(screen.queryByText(/Optional overrides/)).toBeNull()
   })
@@ -193,7 +193,7 @@ describe("Collections (CO-01..CO-12)", () => {
     expect(await openInfo("About Season #")).toBe("Default Season # for new downloads added directly to this collection. Sub-collections don't inherit it.")
     expect(await openInfo("About Sequence range")).toBe("The expected range of items (blank start = 1). Once set, Sequence # becomes a picker and Edit Sequence shows the whole range.")
     expect(await openInfo("About Filename Template")).toBe("New downloads here default to this template.")
-    expect(await openInfo("About Private")).toBe("Blurs everything in this collection and its sub-collections.")
+    expect(await openInfo("About private collections")).toBe("Blurs everything in this collection and its sub-collections.")
     expect(await openInfo("About Show as single item in Browse")).toBe("Groups this collection and its sub-collections behind one cover tile in Browse.")
     // The old visible help lines are gone.
     expect(screen.queryByText(/Blurs thumbnails for everything/)).toBeNull()
@@ -223,7 +223,7 @@ describe("Artists and Tags (AR-01, AR-02, TG-01, TG-02)", () => {
     providers(<ArtistDialog open onOpenChange={() => {}} artist={a} />)
     const dialog = await named(title)
     expect(dialog).not.toHaveAttribute("aria-describedby")
-    expect(await openInfo("About Private")).toBe("Blurs this artist's images and every item by this artist, and hides the name.")
+    expect(await openInfo("About private artists")).toBe("Blurs this artist's images and every item by this artist, and hides the name.")
     expect(screen.queryByText(/Artists page's image panel/)).toBeNull()
     expect(screen.queryByText(/everywhere it's used|Artist picker/)).toBeNull()
   })
@@ -233,7 +233,7 @@ describe("Artists and Tags (AR-01, AR-02, TG-01, TG-02)", () => {
     const dialog = await named(title)
     expect(dialog).not.toHaveAttribute("aria-describedby")
     await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus())
-    expect(await openInfo("About Private")).toBe("Blurs every item with this tag and hides their titles and the tag's name.")
+    expect(await openInfo("About private tags")).toBe("Blurs every item with this tag and hides their titles and the tag's name.")
     expect(screen.queryByText(/hides titles for every item/)).toBeNull()
     expect(screen.queryByText(/Renaming updates|Create a tag now/)).toBeNull()
   })

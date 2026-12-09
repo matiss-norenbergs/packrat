@@ -309,7 +309,7 @@ export function NewDownloadDialog() {
   // narrow-viewport (collapsible section) renderings below — computed once
   // so the two layouts never duplicate this field markup.
   const advancedInfo = (
-    <InfoPopover label="About Advanced">
+    <InfoPopover label="About the advanced download fields">
       Optional. Replaces what yt-dlp reports and is written into the file's metadata tags.
     </InfoPopover>
   )

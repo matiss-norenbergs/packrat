@@ -402,7 +402,7 @@ export function CollectionDialog({
                   <Label htmlFor="collection-private" className="font-normal">
                     Private
                   </Label>
-                  <InfoPopover label="About Private">Blurs everything in this collection and its sub-collections.</InfoPopover>
+                  <InfoPopover label="About private collections">Blurs everything in this collection and its sub-collections.</InfoPopover>
                 </div>
               )}
 

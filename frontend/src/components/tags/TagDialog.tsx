@@ -80,7 +80,7 @@ export function TagDialog({ open, onOpenChange, tag }: TagDialogProps) {
               <Label htmlFor="tag-private" className="font-normal">
                 Private
               </Label>
-              <InfoPopover label="About Private">
+              <InfoPopover label="About private tags">
                 Blurs every item with this tag and hides their titles and the tag's name.
               </InfoPopover>
             </div>

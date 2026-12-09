@@ -217,7 +217,7 @@ export function ArtistDialog({ open, onOpenChange, artist }: ArtistDialogProps) 
                 <Label htmlFor="artist-private" className="font-normal">
                   Private
                 </Label>
-                <InfoPopover label="About Private">
+                <InfoPopover label="About private artists">
                   Blurs this artist's images and every item by this artist, and hides the name.
                 </InfoPopover>
               </div>
