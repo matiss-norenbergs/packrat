@@ -1122,11 +1122,11 @@ type SettingsResponse struct {
 	FeatureSystemEventsEnabled bool `json:"featureSystemEventsEnabled"`
 	SystemEventsRetentionCount int  `json:"systemEventsRetentionCount"`
 
-	ThumbnailEnhancementEnabled         bool   `json:"thumbnailEnhancementEnabled"`
-	ThumbnailEnhancementURL             string `json:"thumbnailEnhancementUrl"`
-	ThumbnailEnhancementUsername        string `json:"thumbnailEnhancementUsername"`
-	ThumbnailEnhancementPassword        string `json:"thumbnailEnhancementPassword"`
-	ThumbnailEnhancementUpscaler        string `json:"thumbnailEnhancementUpscaler"`
+	ThumbnailEnhancementEnabled  bool   `json:"thumbnailEnhancementEnabled"`
+	ThumbnailEnhancementURL      string `json:"thumbnailEnhancementUrl"`
+	ThumbnailEnhancementUsername string `json:"thumbnailEnhancementUsername"`
+	ThumbnailEnhancementPassword string `json:"thumbnailEnhancementPassword"`
+	ThumbnailEnhancementUpscaler string `json:"thumbnailEnhancementUpscaler"`
 	// ThumbnailEnhancementSharpenUpscaler is "" while Sharpen follows the Upscale model.
 	ThumbnailEnhancementSharpenUpscaler string `json:"thumbnailEnhancementSharpenUpscaler"`
 	ThumbnailEnhancementMinDim          int    `json:"thumbnailEnhancementMinDim"`

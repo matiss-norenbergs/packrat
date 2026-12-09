@@ -77,8 +77,8 @@ const (
 	// SettingThumbnailEnhancementSharpenUpscaler is the model Sharpen runs
 	// with. Unset/"" (the default) means "follow the Upscale model".
 	SettingThumbnailEnhancementSharpenUpscaler = "thumbnail_enhancement_sharpen_upscaler"
-	SettingThumbnailEnhancementMinDim   = "thumbnail_enhancement_min_dim"  // int as string; default "720"
-	SettingThumbnailEnhancementFactor   = "thumbnail_enhancement_factor"   // int as string; default "4"
+	SettingThumbnailEnhancementMinDim          = "thumbnail_enhancement_min_dim" // int as string; default "720"
+	SettingThumbnailEnhancementFactor          = "thumbnail_enhancement_factor"  // int as string; default "4"
 	// SettingThumbnailEnhancementTargetMode picks what Factor above means:
 	// "factor" (default) multiplies the original dimensions by
 	// SettingThumbnailEnhancementFactor; "resolution" instead scales each
