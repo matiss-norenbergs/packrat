@@ -178,11 +178,9 @@ export function LoginPage() {
             <span className="text-base font-semibold">Packrat</span>
           </div>
           <CardTitle>{isSetup ? "Create admin account" : "Log in"}</CardTitle>
-          <CardDescription>
-            {isSetup
-              ? "This is a one-time setup — this account is the only login for this instance."
-              : "Enter your username and password to continue."}
-          </CardDescription>
+          {isSetup && (
+            <CardDescription>This is a one-time setup — this account is the only login for this instance.</CardDescription>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           {expiredMessage && (

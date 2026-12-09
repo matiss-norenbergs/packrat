@@ -279,3 +279,18 @@ describe("FrameMatchingPage table", () => {
     expect(screen.getByRole("button", { name: "1" })).toHaveAttribute("aria-current", "page")
   })
 })
+
+// Hint audit PG-22: the review dialog is named by its title alone.
+describe("Match found dialog", () => {
+  it("has no description line", async () => {
+    serve([item(1, "Alpha")])
+    renderPage()
+    await screen.findByText("Alpha")
+    select("Alpha")
+    fireEvent.click(toolbarButton("Review"))
+    expect(await screen.findByText("match-result-Alpha")).toBeInTheDocument()
+    const dialog = screen.getByRole("dialog", { name: "Match found" })
+    expect(dialog).not.toHaveAttribute("aria-describedby")
+    expect(screen.queryByText(/Compare against the reference/)).toBeNull()
+  })
+})

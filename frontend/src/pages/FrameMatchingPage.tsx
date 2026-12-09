@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { DataTable } from "@/components/data-table"
 import type { ColumnDef } from "@/components/data-table"
@@ -192,10 +192,9 @@ export function FrameMatchingPage() {
       />
 
       <Dialog open={reviewing != null} onOpenChange={(open) => !open && setReviewingId(null)}>
-        <DialogContent className="sm:max-w-[80vw] max-h-[90vh] min-w-0 overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent className="sm:max-w-[80vw] max-h-[90vh] min-w-0 overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Match found</DialogTitle>
-            <DialogDescription>Compare against the reference before using it.</DialogDescription>
           </DialogHeader>
 
           {reviewing && (

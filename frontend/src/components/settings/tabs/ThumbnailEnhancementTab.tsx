@@ -235,7 +235,7 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
                 </InfoPopover>
               </div>
               {/* Indented to line up with the label: the 16 px checkbox plus the row's 6 px gap. */}
-              <p className="pl-5.5 text-xs text-muted-foreground">Originals aren't kept: no Compare or Revert.</p>
+              <p className="pl-5.5 text-xs text-muted-foreground">Originals aren't kept, so an enhanced thumbnail can't be compared or reverted.</p>
             </div>
 
             <div className="flex items-center gap-1.5">

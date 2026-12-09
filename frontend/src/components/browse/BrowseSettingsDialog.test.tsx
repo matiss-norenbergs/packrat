@@ -71,6 +71,16 @@ describe("Browse Settings in the Android app", () => {
     expect(items).toEqual(["Change server", "Settings", "Sign out"])
   })
 
+  it("names each switch by its label alone; the help lines are gone (hint audit BR-01, BR-02)", async () => {
+    mockServer()
+    renderHeader()
+    await openSettings(userEvent.setup())
+    expect(await screen.findByRole("switch", { name: "Autoplay" })).toBeInTheDocument()
+    expect(screen.getByRole("switch", { name: "Blur private items" })).toBeInTheDocument()
+    expect(screen.queryByText(/as soon as it opens/)).toBeNull()
+    expect(screen.queryByText(/until you tap to reveal/)).toBeNull()
+  })
+
   it("shows the effective values, following the server by default", async () => {
     mockServer({ settings: { libraryAutoplay: false, browseIgnorePrivacy: true } })
     renderHeader()

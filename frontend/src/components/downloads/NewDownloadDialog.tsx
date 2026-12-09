@@ -6,12 +6,12 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -308,14 +308,13 @@ export function NewDownloadDialog() {
   // Shared between the wide-viewport (always-visible right column) and
   // narrow-viewport (collapsible section) renderings below — computed once
   // so the two layouts never duplicate this field markup.
+  const advancedInfo = (
+    <InfoPopover label="About Advanced">
+      Optional. Replaces what yt-dlp reports and is written into the file's metadata tags.
+    </InfoPopover>
+  )
   const advancedFields = (
     <>
-      <p className="text-xs text-muted-foreground">
-        Optional overrides — when set, used instead of whatever yt-dlp reports for that
-        field, and written into the file's own metadata tags once the download
-        completes.
-      </p>
-
       <div className="space-y-2">
         <Label htmlFor="dl-title">Title</Label>
         <UseFetchedTitleInput
@@ -433,10 +432,9 @@ export function NewDownloadDialog() {
           New Download
         </Button>
       </DialogTrigger>
-      <DialogContent className={cn("sm:max-w-xl", showTwoColumn && "lg:max-w-4xl")}>
+      <DialogContent className={cn("sm:max-w-xl", showTwoColumn && "lg:max-w-4xl")} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>New Download</DialogTitle>
-          <DialogDescription>Paste any URL supported by yt-dlp.</DialogDescription>
         </DialogHeader>
 
         <div className={showTwoColumn ? "grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start" : "space-y-4"}>
@@ -709,7 +707,10 @@ export function NewDownloadDialog() {
 
         {showTwoColumn && (
           <div className="space-y-4 lg:border-l lg:pl-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Advanced</h3>
+            <div className="flex items-center gap-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Advanced</h3>
+              {advancedInfo}
+            </div>
             {advancedFields}
           </div>
         )}
@@ -717,14 +718,17 @@ export function NewDownloadDialog() {
 
         {!showTwoColumn && !preview?.isPlaylist && (
           <div className="space-y-3 border-t pt-3">
-            <button
-              type="button"
-              className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-              onClick={() => setAdvancedOpen((v) => !v)}
-            >
-              {advancedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-              Advanced
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+                onClick={() => setAdvancedOpen((v) => !v)}
+              >
+                {advancedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                Advanced
+              </button>
+              {advancedInfo}
+            </div>
 
             {advancedOpen && <div className="space-y-4">{advancedFields}</div>}
           </div>

@@ -1757,8 +1757,7 @@ The bundle format is unchanged (no new fields; older bundles import the same way
 of queuing anything; otherwise every item with a saved URL is queued for redownload (a bare item
 with no URL is always created as a ghost regardless of mode — there's nothing to download from). A
 missing `downloadType` is inferred from the filename extension before falling back to the app
-default. Tags on redownloaded items aren't automatically reapplied — retag once the redownload
-finishes.
+default. Tags on a redownloaded item are applied (as the download's override tags) when it completes.
 
 ```json
 {

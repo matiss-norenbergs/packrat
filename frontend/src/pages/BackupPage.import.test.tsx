@@ -272,3 +272,62 @@ describe("Library backup import", () => {
     expect(bodyOf(posts(fn, "/backup/import/library")[0])).toEqual({ data: ENCRYPTED, password: "pw", mode: "download" })
   })
 })
+
+// Hint audit PG-12, PG-13, PG-25, PG-26: the import confirmations' consequence text, and the two info icons.
+describe("Import confirmations and info icons", () => {
+  const BASE = "Creates missing collections, tags and artists; nothing existing is deleted. Items without a saved URL come back as ghosts."
+  const DOWNLOAD = "Items with a URL are re-downloaded."
+  const GHOST = "All other items come back as ghosts too."
+
+  async function confirmation(title: "Library Data" | "Full Backup", fileLabel: string, mode?: "ghost") {
+    serve()
+    const { user, card } = setup()
+    await user.upload(screen.getByLabelText(fileLabel), file(PLAIN))
+    await user.click(card(title).getByRole("button", { name: "Import" }))
+    const dialog = await screen.findByRole("alertdialog")
+    if (mode === "ghost") {
+      await user.click(within(dialog).getByRole("combobox"))
+      await user.click(await screen.findByRole("option", { name: "Import as ghost items" }))
+    }
+    return dialog
+  }
+  const paragraph = (dialog: HTMLElement) => dialog.querySelector("p")?.textContent?.replace(/\s+/g, " ").trim()
+
+  it("Library Data, download mode: short consequences plus the re-download note", async () => {
+    expect(paragraph(await confirmation("Library Data", "Library backup file"))).toBe(`${BASE} ${DOWNLOAD}`)
+  })
+  it("Library Data, ghost mode", async () => {
+    expect(paragraph(await confirmation("Library Data", "Library backup file", "ghost"))).toBe(`${BASE} ${GHOST}`)
+  })
+  it("Full Backup, download mode: also says settings are overwritten", async () => {
+    expect(paragraph(await confirmation("Full Backup", "Full backup file"))).toBe(`Overwrites your settings. ${BASE} ${DOWNLOAD}`)
+  })
+  it("Full Backup, ghost mode", async () => {
+    expect(paragraph(await confirmation("Full Backup", "Full backup file", "ghost"))).toBe(`Overwrites your settings. ${BASE} ${GHOST}`)
+  })
+
+  it("neither download variant carries a 'retag' warning: the queued download re-applies the item's tags", async () => {
+    const library = await confirmation("Library Data", "Library backup file")
+    expect(library).not.toHaveTextContent(/retag|reapplied/)
+    expect(library).toHaveTextContent(DOWNLOAD) // the variant under test rendered
+  })
+
+  it("Full Backup has its explanation behind an info icon (no visible paragraph)", async () => {
+    serve()
+    setup()
+    const info = screen.getByRole("button", { name: "About Full Backup" })
+    expect(screen.queryByText(/both applied in one/)).toBeNull()
+    await userEvent.pointer([{ keys: "[TouchA>]", target: info }, { keys: "[/TouchA]", target: info }])
+    expect((await screen.findByRole("dialog", { name: "About Full Backup" })).textContent).toBe("Settings and library data in one file. Get one from Backup History → Download.")
+  })
+
+  it("the Library Data export icon carries the shortened text", async () => {
+    serve()
+    setup()
+    const info = screen.getByRole("button", { name: "About library export" })
+    await userEvent.pointer([{ keys: "[TouchA>]", target: info }, { keys: "[/TouchA]", target: info }])
+    expect((await screen.findByRole("dialog", { name: "About library export" })).textContent).toBe(
+      "Collections, tags, artists and every library item — not the media files. An import can re-download items with a saved URL; the rest come back as ghosts.",
+    )
+  })
+})

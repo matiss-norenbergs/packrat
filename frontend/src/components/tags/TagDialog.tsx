@@ -1,8 +1,9 @@
 import { useSeedOnOpen } from "@/hooks/useSeedOnOpen"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useSettings } from "@/hooks/useSettings"
@@ -52,14 +53,9 @@ export function TagDialog({ open, onOpenChange, tag }: TagDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{isEdit ? "Rename Tag" : "New Tag"}</DialogTitle>
-          <DialogDescription>
-            {isEdit
-              ? "Renaming updates this tag everywhere it's used."
-              : "Create a tag now, or just type a new name directly on a library item's Edit dialog."}
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -75,20 +71,18 @@ export function TagDialog({ open, onOpenChange, tag }: TagDialogProps) {
           </div>
 
           {settings?.privacyEnabled && (
-            <div className="flex items-start gap-2">
+            <div className="flex items-center gap-2">
               <Checkbox
                 id="tag-private"
                 checked={isPrivate}
                 onCheckedChange={(v) => setIsPrivate(v === true)}
               />
-              <div className="space-y-1">
-                <Label htmlFor="tag-private" className="font-normal">
-                  Private
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  Blurs thumbnails and hides titles for every item with this tag.
-                </p>
-              </div>
+              <Label htmlFor="tag-private" className="font-normal">
+                Private
+              </Label>
+              <InfoPopover label="About Private">
+                Blurs every item with this tag and hides their titles and the tag's name.
+              </InfoPopover>
             </div>
           )}
         </div>

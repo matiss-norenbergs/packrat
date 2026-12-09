@@ -729,3 +729,27 @@ describe("ImportPage table", () => {
     expect(await screen.findByRole("dialog", { name: "Ignored Folders" })).toBeInTheDocument()
   })
 })
+
+// Hint audit PG-21, PG-23.
+describe("ImportPage dialog texts", () => {
+  it("the Ignored Folders dialog says paths are relative to the media root, in one short line", async () => {
+    serve(many(2))
+    renderPage()
+    await screen.findByText("clip-001.mp4")
+    fireEvent.click(toolbarButton("Ignored Folders"))
+    const dialog = await screen.findByRole("dialog", { name: "Ignored Folders" })
+    expect(within(dialog).getByText("Paths are relative to your media root; sub-folders are ignored too.")).toBeInTheDocument()
+    expect(within(dialog).queryByText(/never show up in scan results/)).toBeNull()
+  })
+
+  it("the Import confirmation keeps its description for screen readers only", async () => {
+    serve(many(2))
+    renderPage()
+    await screen.findByText("clip-001.mp4")
+    fireEvent.click(toolbarButton("Import All"))
+    const dialog = await screen.findByRole("alertdialog", { name: "Import 2 files?" })
+    const description = dialog.querySelector(`[id="${dialog.getAttribute("aria-describedby")}"]`)
+    expect(description).toHaveTextContent("Adds every pending file to your library.")
+    expect(description).toHaveClass("sr-only")
+  })
+})

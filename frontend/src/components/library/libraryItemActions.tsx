@@ -464,8 +464,8 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
             <AlertDialogTitle>Sharpen this item's thumbnail?</AlertDialogTitle>
             <AlertDialogDescription>
               A denoise/detail pass (no upscaling) via your Stable Diffusion WebUI, run in the background —
-              progress on the AI Enhancement page. Keep Original in its Compare reverts it, unless Auto-approve
-              enhanced thumbnails is on.
+              progress on the AI Enhancement page. Revert with Keep Original in Compare (AI Enhancement page), unless
+              Auto-approve enhanced thumbnails is on.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

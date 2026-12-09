@@ -11,7 +11,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ThumbnailDimensionsValue } from "@/components/ThumbnailDimensionsValue"
 import { useDeleteThumbnailOriginal, useRevertThumbnailOriginal } from "@/hooks/useThumbnailEnhancement"
@@ -43,12 +44,14 @@ export function CompareThumbnailDialog({ open, onOpenChange, entry }: CompareThu
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-[95vw] max-h-[90vh] min-w-0 overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent className="sm:max-w-[95vw] max-h-[90vh] min-w-0 overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
-            <DialogTitle>Compare — {entry.itemTitle}</DialogTitle>
-            <DialogDescription>
-              The original thumbnail is preserved until you revert or delete it here.
-            </DialogDescription>
+            <div className="flex min-w-0 items-center gap-1">
+              <DialogTitle className="min-w-0">Compare — {entry.itemTitle}</DialogTitle>
+              <InfoPopover label="About Compare">
+                The original is kept until you choose Keep Original or Keep Enhanced.
+              </InfoPopover>
+            </div>
           </DialogHeader>
 
           <div className="grid grid-cols-2 gap-3">

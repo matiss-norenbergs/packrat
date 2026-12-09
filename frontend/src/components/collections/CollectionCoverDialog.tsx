@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { useCollectionCoverCandidates, useSetCollectionCover } from "@/hooks/useCollections"
 import { ResizedImage } from "@/components/ResizedImage"
@@ -41,10 +41,9 @@ export function CollectionCoverDialog({ collectionId, open, onOpenChange }: Coll
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-[95vw]">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-[95vw]" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Pick cover art</DialogTitle>
-          <DialogDescription>Choose an image already among this collection's files, or upload a new one.</DialogDescription>
         </DialogHeader>
 
         <div className="flex items-center justify-between">

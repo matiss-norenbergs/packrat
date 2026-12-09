@@ -297,7 +297,7 @@ export function ImportPage() {
                     <AlertDialogTitle>
                       Import {actionFiles.length} {actionFiles.length === 1 ? "file" : "files"}?
                     </AlertDialogTitle>
-                    <AlertDialogDescription>
+                    <AlertDialogDescription className="sr-only">
                       {pendingAction === "selected"
                         ? "Adds the selected files to your library."
                         : "Adds every pending file to your library."}
@@ -361,10 +361,7 @@ function IgnoredFoldersDialog() {
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Ignored Folders</DialogTitle>
-          <DialogDescription>
-            Files under these folders (relative to your media root, including sub-folders) never
-            show up in scan results.
-          </DialogDescription>
+          <DialogDescription>Paths are relative to your media root; sub-folders are ignored too.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">

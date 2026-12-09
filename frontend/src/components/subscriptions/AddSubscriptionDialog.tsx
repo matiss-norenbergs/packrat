@@ -4,7 +4,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -118,13 +117,12 @@ export function AddSubscriptionDialog({ open, onOpenChange }: AddSubscriptionDia
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Add subscription</DialogTitle>
-          <DialogDescription>
-            Periodically checks this channel or playlist for new uploads — new ones show up as
-            placeholders to review, or download automatically if you turn that on below.
-          </DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>Add subscription</DialogTitle>
+            <InfoPopover label="About Add subscription">Checks this channel or playlist for new uploads on a schedule.</InfoPopover>
+          </div>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -239,9 +237,7 @@ export function AddSubscriptionDialog({ open, onOpenChange }: AddSubscriptionDia
               Auto-download new items
             </Label>
             <InfoPopover label="About Auto-download new items">
-              Off (default): new uploads show up as placeholders in the Library for you to review
-              and download manually. On: new uploads are queued for download automatically, no
-              review step.
+              Off: new uploads appear as placeholders in the Library to review. On: they're downloaded automatically.
             </InfoPopover>
           </div>
 

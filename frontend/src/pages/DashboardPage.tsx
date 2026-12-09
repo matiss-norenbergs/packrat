@@ -127,9 +127,6 @@ function DownloadsCard() {
             <Stat label="Completed Today" value={stats.completedToday} />
           </div>
         )}
-        <p className="mt-3 text-sm text-muted-foreground">
-          See the <a href="/downloads" className="underline">Downloads</a> page for active and queued downloads.
-        </p>
       </CardContent>
     </Card>
   )
@@ -159,9 +156,6 @@ function LibraryCard() {
             {ghostCount} ghost {ghostCount === 1 ? "item" : "items"}
           </p>
         )}
-        <p className="mt-3 text-sm text-muted-foreground">
-          See the <a href="/library" className="underline">Library</a> page for completed downloads.
-        </p>
       </CardContent>
     </Card>
   )
