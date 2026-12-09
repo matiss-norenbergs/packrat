@@ -15,9 +15,9 @@ or a real FQDN instead of a bare hostname, or add it via `extra_hosts` in
 
 ## AI Thumbnail Enhancement
 
-Optional, off by default (Settings → AI Enhancement). Upscales low-resolution library thumbnails
-by calling a self-hosted Stable Diffusion WebUI (AUTOMATIC1111-compatible) instance's upscale-only
-API — nothing is sent to any third-party service, and Packrat never bundles or runs Stable
+Optional, off by default (Settings → AI Enhancement). Upscales and sharpens low-resolution library
+thumbnails by calling a self-hosted Stable Diffusion WebUI (AUTOMATIC1111-compatible) instance's
+Extras (upscaler) API — nothing is generated, nothing is sent to any third-party service, and Packrat never bundles or runs Stable
 Diffusion itself.
 
 The same container-networking caveat as Jellyfin applies: if Packrat is running in Docker and the
