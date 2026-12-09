@@ -73,9 +73,12 @@ const (
 	SettingThumbnailEnhancementURL      = "thumbnail_enhancement_url"
 	SettingThumbnailEnhancementUsername = "thumbnail_enhancement_username"
 	SettingThumbnailEnhancementPassword = "thumbnail_enhancement_password"
-	SettingThumbnailEnhancementUpscaler = "thumbnail_enhancement_upscaler" // default "R-ESRGAN 4x+"
-	SettingThumbnailEnhancementMinDim   = "thumbnail_enhancement_min_dim"  // int as string; default "720"
-	SettingThumbnailEnhancementFactor   = "thumbnail_enhancement_factor"   // int as string; default "4"
+	SettingThumbnailEnhancementUpscaler = "thumbnail_enhancement_upscaler" // the Upscale model; default "R-ESRGAN 4x+"
+	// SettingThumbnailEnhancementSharpenUpscaler is the model Sharpen runs
+	// with. Unset/"" (the default) means "follow the Upscale model".
+	SettingThumbnailEnhancementSharpenUpscaler = "thumbnail_enhancement_sharpen_upscaler"
+	SettingThumbnailEnhancementMinDim          = "thumbnail_enhancement_min_dim" // int as string; default "720"
+	SettingThumbnailEnhancementFactor          = "thumbnail_enhancement_factor"  // int as string; default "4"
 	// SettingThumbnailEnhancementTargetMode picks what Factor above means:
 	// "factor" (default) multiplies the original dimensions by
 	// SettingThumbnailEnhancementFactor; "resolution" instead scales each
@@ -86,7 +89,7 @@ const (
 	SettingThumbnailEnhancementTargetMode = "thumbnail_enhancement_target_mode" // "factor" | "resolution"; default "factor"
 	SettingThumbnailEnhancementTargetDim  = "thumbnail_enhancement_target_dim"  // int as string; default "1920" (1080p on a 16:9 thumbnail)
 	// SettingThumbnailEnhancementScheduleEnabled controls only the hourly
-	// automatic sweep (RunDueEnhancements) — the manual "Enhance now"
+	// automatic sweep (RunDueEnhancements) — the manual "Upscale Now"
 	// trigger (RunOnce) ignores it and only checks the master Enabled flag
 	// above, so turning this off lets the feature stay usable purely
 	// on-demand without the background sweep ever running.
@@ -108,7 +111,7 @@ const (
 	// for the next scheduled sweep. Fresh downloads only, not redownloads.
 	SettingThumbnailEnhancementAutoOnDownload = "thumbnail_enhancement_auto_on_download" // bool, default false
 	// SettingThumbnailEnhancementMaxPerSweep bounds how many items one batch
-	// run (a scheduled sweep or a manual "Enhance now" click) processes, so
+	// run (a scheduled sweep or a manual "Upscale Now" click) processes, so
 	// a large backlog can't run unboundedly long against a local, often
 	// slow, upscaler. Doesn't apply to a direct per-item Enhance click,
 	// which always processes exactly the one item picked.

@@ -185,6 +185,34 @@ describe("Settings hints", () => {
     )
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-    expect(screen.getByRole("button", { name: "About AI Enhancement history retention" })).toBeInTheDocument()
+    expect(await openInfo("About AI Enhancement history retention")).toHaveTextContent(
+      "Entries older than this are deleted from the AI Enhancement history. Your library thumbnails aren't affected, but an item's last entry takes its stored original with it.",
+    )
+  })
+
+  it("AI Enhancement: the master switch's popover names both operations and the WebUI flags", async () => {
+    serveSettings()
+    renderWithProviders(<ThumbnailEnhancementTab />)
+    await screen.findByRole("checkbox", { name: "Enable AI thumbnail enhancement" })
+    const popover = await openInfo("About Enable AI thumbnail enhancement")
+    expect(popover).toHaveTextContent(
+      "Upscales and sharpens thumbnails with your own Stable Diffusion WebUI (AUTOMATIC1111-compatible); nothing leaves your network. It must run with --api; if it uses --api-auth, enter the username and password below.",
+    )
+    expect([...popover.querySelectorAll("code")].map((c) => c.textContent)).toEqual(["--api", "--api-auth"])
+  })
+
+  it("AI Enhancement: the sweep, new-download and batch popovers say Upscale", async () => {
+    serveSettings()
+    renderWithProviders(<ThumbnailEnhancementTab />)
+    await screen.findByRole("checkbox", { name: "Enable AI thumbnail enhancement" })
+    expect(await openInfo("About Run automatically every hour")).toHaveTextContent(
+      'When off, nothing runs hourly: use "Upscale Now" on the AI Enhancement page. "Upscale new downloads automatically" still works on its own.',
+    )
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(await openInfo("About Upscale new downloads automatically")).toHaveTextContent(/^Upscales a freshly-downloaded item's thumbnail/)
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(await openInfo("About Max per batch run")).toHaveTextContent('"Upscale Now"')
   })
 })

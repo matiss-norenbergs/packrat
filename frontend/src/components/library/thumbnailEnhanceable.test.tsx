@@ -2,11 +2,11 @@ import type { ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, renderHook, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { BulkSharpenThumbnailsDialog } from "@/components/library/BulkSharpenThumbnailsDialog"
+import { BulkEnhanceThumbnailsDialog } from "@/components/library/BulkEnhanceThumbnailsDialog"
 import { mockFetch } from "@/test/mockApi"
 import type { LibraryItem } from "@/types/api"
 import { useLibraryItemActions, type LibraryItemAction } from "./libraryItemActions"
-import { bulkSharpenAvailable } from "./thumbnailEnhanceable"
+import { bulkEnhanceAvailable } from "./thumbnailEnhanceable"
 import { settleQueries } from "@/test/settle"
 
 let items: LibraryItem[] = []
@@ -58,18 +58,18 @@ describe("AI enhancement actions and image items", () => {
   it("the bulk menu entry is offered unless only image items are selected", () => {
     const img = make({ mediaType: "image" })
     const vid = make({ mediaType: "video" })
-    expect(bulkSharpenAvailable([vid], 0)).toBe(true)
-    expect(bulkSharpenAvailable([img, vid], 0)).toBe(true)
-    expect(bulkSharpenAvailable([img], 0)).toBe(false)
-    expect(bulkSharpenAvailable([img], 1)).toBe(true) // a collection may hold videos
-    expect(bulkSharpenAvailable([], 0)).toBe(true)
+    expect(bulkEnhanceAvailable([vid], 0)).toBe(true)
+    expect(bulkEnhanceAvailable([img, vid], 0)).toBe(true)
+    expect(bulkEnhanceAvailable([img], 0)).toBe(false)
+    expect(bulkEnhanceAvailable([img], 1)).toBe(true) // a collection may hold videos
+    expect(bulkEnhanceAvailable([], 0)).toBe(true)
   })
 
   it("the bulk Sharpen dialog leaves image items out of the affected list", async () => {
     items = [make({ id: 1, title: "A video" }), make({ id: 2, title: "A picture", mediaType: "image", filename: "p.png" })]
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <BulkSharpenThumbnailsDialog open onOpenChange={() => {}} />
+        <BulkEnhanceThumbnailsDialog mode="sharpen" open onOpenChange={() => {}} />
       </QueryClientProvider>,
     )
     expect(await screen.findByText("A video")).toBeTruthy()

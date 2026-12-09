@@ -1003,10 +1003,26 @@ quick-grab / frame-match endpoints answer `400`, setting a thumbnail (`POST .../
 frame-match accept) only regenerates the `ImagesRoot` small/medium tiers (`setImageItemThumbnailTiers`),
 and `pathIsMedia` guards every sidecar write/delete. Deleting such an item's file clears `thumbnail` too.
 AI enhancement must never write it either: `ListThumbnailEnhancementCandidates`, `checkEligible`,
-`SharpenItems` and the bulk handlers exclude image items (`LibraryItem.IsImageItem`: the stored media type, or
+`SharpenItems`, `UpscaleItems` and the bulk handlers exclude image items (`LibraryItem.IsImageItem`: the stored media type, or
 the file extension for a legacy row with none), and `enhanceOne` refuses an image item or a sidecar path equal to
-the media path (`ErrThumbnailIsMedia`, before any backup or write, no history row). The guard covers enhance and
+the media path (`ErrThumbnailIsMedia`, before any backup or write, no history row). The guard covers upscale and
 sharpen only; revert and `writeThumbnailFile` stay unguarded so an old enhancement of an image item can be undone.
+
+**AI Enhancement operations** (`thumbnailenhance`). "AI Enhancement" is the group; `enhanceOne` runs one of two
+modes through the same Extras call (`Client.Upscale`), and each history row records its `mode`:
+
+| Mode | Factor requested | Model | Reached by |
+|---|---|---|---|
+| `upscale` | `config.effectiveFactor` (the factor, or target size ÷ longest side, at least 1.0) | the Upscale model (`thumbnail_enhancement_upscaler`) | the hourly sweep, "Upscale Now", `EnhanceItems` (eligible-items dialog) and `MaybeAutoEnhanceOnDownload`, all **gated** by `checkEligible` (longest side under the minimum dimension; the automatic ones also by the failure cooldown) and by `enhanceOne`'s re-probe guard; and `UpscaleItems` (Library), which skips both the gate and the guard and ignores the cooldown |
+| `sharpen` | 1.0 (the result is resized back to the input's size) | the Sharpen model (`thumbnail_enhancement_sharpen_upscaler`), else the Upscale model when it is `""` (`config.modelFor`) | `SharpenItems` (Library), manual only, no size gate |
+
+`UpscaleItems` is the manual twin of the sweep: same scaling, no eligibility. Because "multiply by a factor"
+compounds and "scale to a target size" with a thumbnail already at the target would request factor 1.0 (a pointless
+run recorded as an upscale), `UpscaleItems` skips such items in resolution mode (`config.atOrAboveTarget`) and
+returns the count. The bulk-upscale handler calls `PartitionUpscalable` first, synchronously (it probes the
+thumbnails), so its response can carry `skippedAtTarget`; the field is additive and only that endpoint sets it
+(`queueEnhanceBatch` takes an optional `narrow` step for it). The re-probe guard is skipped through
+`enhanceItem(…, skipUpscaleGuard)`; `enhanceOne` keeps its signature and always guards.
 
 **Proxy routing.** yt-dlp reads the `ytdlp_proxy` setting via its own `--proxy` flag, but a plain
 `http.Client` fetch doesn't get that for free — `imagefetch.Fetch`/`imagefetch.Open` both take a
@@ -1886,7 +1902,7 @@ when the database closes:
    `httpShutdownTimeout` = 10 s). Background jobs keep running meanwhile.
 2. The **root context** is cancelled. Every long-lived or detached job derives from it, not from
    `context.Background()`: the download workers, `framematch.RunQueue`, the hourly sweep goroutine,
-   the WS hub, the image backfill, and the handler-triggered jobs ("Enhance now", bulk enhance/sharpen,
+   the WS hub, the image backfill, and the handler-triggered jobs ("Upscale Now", bulk upscale/sharpen,
    the catch-up subscription check). A second signal during shutdown kills the process at once.
 3. `run()` waits up to `backgroundWaitTimeout` = 15 s for those jobs and for running metadata
    embeds (`metaembed.Scheduler.Wait`; a remux is never cancelled, and the startup cleanup removes a
@@ -2215,7 +2231,7 @@ it when nothing is stored; a stored choice wins everywhere.
   active-item line). With no slots it renders exactly like the bare `<h1>` it replaced. The root carries
   `data-slot="page-header"` for tests. Six pages have an info icon instead of a subtitle (at most two short sentences each):
   Compare list, Frame Matching, History, File Import, Logs (System view only, "About System logs") and AI Enhancement
-  (normal state; its interim wording is one constant in `ThumbnailEnhancementPage.tsx`). Every other page has neither.
+  (normal state; its wording is one constant, `AI_ENHANCEMENT_INFO`, in `ThumbnailEnhancementPage.tsx`). Every other page has neither.
   Browse's hero titles, its "Results for…" heading and the Compare player heading keep their own styles.
 - **Settings cards and hints** (`components/settings/SettingsCard.tsx`): a Settings tab groups its controls into
   `SettingsCard`s. `description` is a *visible* line under the title, kept for the few things that must be read before using
@@ -2239,7 +2255,7 @@ it when nothing is stored; a stored choice wins everywhere.
   warning, but the explicit prop keeps the intent visible and stays correct if a version that warns comes back. Library
   dialogs follow this (see docs/FEATURES.md → Library → Dialog hints), and so do the Downloads, Subscriptions, Collections,
   Artists, Tags, Backup, AI Enhancement and sidebar ones. Where no field is the natural first focus (the filename template
-  builder, Known items, Items eligible for enhancement) or `autoFocus` loses to Radix inside a nested dialog (Link to a library item),
+  builder, Known items, Items eligible for upscaling) or `autoFocus` loses to Radix inside a nested dialog (Link to a library item),
   `onOpenAutoFocus={focusPastHeader}` (`lib/dialogFocus.ts`) focuses
   the first tabbable element outside the dialog header, i.e. what Radix chose before the title icon existed. A checkbox's
   explanation is an `InfoPopover` sibling of its `Label` (the label stays plain text, so the checkbox keeps its name); a

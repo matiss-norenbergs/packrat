@@ -1,5 +1,5 @@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
-import { History as HistoryIcon, Maximize2, Server, Sparkles } from "lucide-react"
+import { Archive, Focus, History as HistoryIcon, Maximize2, Server, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FieldLabel, InfoPopover } from "@/components/ui/info-popover"
@@ -16,54 +16,39 @@ import { RETENTION_OPTIONS } from "@/components/settings/retention"
 import { SettingsTabLoader } from "@/components/settings/SettingsTabLoader"
 import { useSettingsDraft } from "@/hooks/useSettingsDraft"
 
-// UpscalerField starts as a plain text input (the free-text value already
-// saved, or nothing yet) — clicking "Load models" queries the currently
-// typed URL/credentials (not necessarily saved) and, on success, swaps in a
-// Select of that instance's actual upscalers plus a "Custom…" fallback, so
-// a value from an older/different instance that's no longer offered still
-// shows correctly instead of silently resetting.
+// The model fields are plain controls fed by one shared "Load models" lookup (the Stable Diffusion
+// connection card's button): until models are loaded the Upscale model is a free-text input (the value
+// already saved, or nothing yet); once loaded it becomes a Select of that instance's upscalers plus a
+// "Custom…" fallback, so a value from an older/different instance that's no longer offered still shows
+// correctly instead of silently resetting. The Sharpen model is always a Select (first option: follow
+// the Upscale model) that also lists its own saved value when the loaded list doesn't contain it.
 const CUSTOM_UPSCALER = "custom"
+// Radix Select can't hold "" as an item value, so "Same as Upscale model" is this sentinel in the control
+// and "" in the form/API.
+const SAME_AS_UPSCALE = "same-as-upscale"
 
-function UpscalerField({
+function UpscaleModelField({
   id,
   value,
   onChange,
-  url,
-  username,
-  password,
+  models,
   disabled,
 }: {
   id?: string
   value: string
   onChange: (v: string) => void
-  url: string
-  username: string
-  password: string
+  models: string[] | undefined
   disabled?: boolean
 }) {
-  const loadModels = useThumbnailUpscalers()
-  const models = loadModels.data
-
   if (!models) {
     return (
-      <div className="flex gap-2">
-        <Input
-          id={id}
-          placeholder="R-ESRGAN 4x+"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          className="flex-1"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => loadModels.mutate({ url, username, password })}
-          disabled={disabled || !url || loadModels.isPending}
-        >
-          {loadModels.isPending ? "Loading…" : "Load models"}
-        </Button>
-      </div>
+      <Input
+        id={id}
+        placeholder="R-ESRGAN 4x+"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+      />
     )
   }
 
@@ -98,15 +83,39 @@ function UpscalerField({
           className="flex-1"
         />
       )}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => loadModels.mutate({ url, username, password })}
-        disabled={disabled || !url || loadModels.isPending}
-      >
-        {loadModels.isPending ? "Loading…" : "Refresh"}
-      </Button>
     </div>
+  )
+}
+
+function SharpenModelField({
+  id,
+  value,
+  onChange,
+  models,
+  disabled,
+}: {
+  id?: string
+  value: string
+  onChange: (v: string) => void
+  models: string[] | undefined
+  disabled?: boolean
+}) {
+  const options = [...(models ?? [])]
+  if (value && !options.includes(value)) options.unshift(value)
+  return (
+    <Select value={value || SAME_AS_UPSCALE} onValueChange={(v) => onChange(v === SAME_AS_UPSCALE ? "" : v)} disabled={disabled}>
+      <SelectTrigger id={id} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={SAME_AS_UPSCALE}>Same as Upscale model</SelectItem>
+        {options.map((m) => (
+          <SelectItem key={m} value={m}>
+            {m}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -117,6 +126,7 @@ function toForm(s: Settings) {
     username: s.thumbnailEnhancementUsername,
     password: s.thumbnailEnhancementPassword,
     upscaler: s.thumbnailEnhancementUpscaler,
+    sharpenUpscaler: s.thumbnailEnhancementSharpenUpscaler,
     minDim: String(s.thumbnailEnhancementMinDim),
     targetMode: s.thumbnailEnhancementTargetMode,
     factor: s.thumbnailEnhancementFactor,
@@ -146,6 +156,9 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
   const [username, setUsername] = field("username")
   const [password, setPassword] = field("password")
   const [upscaler, setUpscaler] = field("upscaler")
+  const [sharpenUpscaler, setSharpenUpscaler] = field("sharpenUpscaler")
+  const loadModels = useThumbnailUpscalers()
+  const models = loadModels.data
   const [minDim, setMinDim] = field("minDim")
   const [targetMode, setTargetMode] = field("targetMode")
   const [factor, setFactor] = field("factor")
@@ -164,6 +177,9 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
   if (username !== settings.thumbnailEnhancementUsername) payload.thumbnailEnhancementUsername = username
   if (password !== settings.thumbnailEnhancementPassword) payload.thumbnailEnhancementPassword = password
   if (upscaler !== settings.thumbnailEnhancementUpscaler) payload.thumbnailEnhancementUpscaler = upscaler
+  if (sharpenUpscaler !== settings.thumbnailEnhancementSharpenUpscaler) {
+    payload.thumbnailEnhancementSharpenUpscaler = sharpenUpscaler
+  }
   if (!isNaN(minDimNum) && minDimNum > 0 && minDimNum !== settings.thumbnailEnhancementMinDim) {
     payload.thumbnailEnhancementMinDim = minDimNum
   }
@@ -195,63 +211,9 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
                 Enable AI thumbnail enhancement
               </Label>
               <InfoPopover label="About Enable AI thumbnail enhancement">
-                Upscales low-resolution library thumbnails using a local Stable Diffusion WebUI
-                (AUTOMATIC1111-compatible) instance you run yourself — nothing is sent anywhere
-                outside your own network. That instance must be started with the{" "}
-                <code>--api</code> flag; if it also uses <code>--api-auth</code>, fill in the
-                username/password below to match.
-              </InfoPopover>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Checkbox
-                id="thumb-enhance-schedule-enabled"
-                checked={scheduleEnabled}
-                onCheckedChange={(v) => setScheduleEnabled(v === true)}
-                disabled={!enabled}
-              />
-              <Label htmlFor="thumb-enhance-schedule-enabled" className="font-normal">
-                Run automatically every hour
-              </Label>
-              <InfoPopover label="About Run automatically every hour">
-                When off, nothing runs hourly: use "Enhance Now" on the AI Enhancement page. "Enhance new
-                downloads automatically" still works on its own.
-              </InfoPopover>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-1.5">
-                <Checkbox
-                  id="thumb-enhance-auto-approve"
-                  checked={autoApprove}
-                  onCheckedChange={(v) => setAutoApprove(v === true)}
-                  disabled={!enabled}
-                />
-                <Label htmlFor="thumb-enhance-auto-approve" className="font-normal">
-                  Auto-approve enhanced thumbnails
-                </Label>
-                <InfoPopover label="About Auto-approve enhanced thumbnails">
-                  Applies to every enhancement, however it's started (scheduled, manual or on new downloads).
-                </InfoPopover>
-              </div>
-              {/* Indented to line up with the label: the 16 px checkbox plus the row's 6 px gap. */}
-              <p className="pl-5.5 text-xs text-muted-foreground">Originals aren't kept, so an enhanced thumbnail can't be compared or reverted.</p>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Checkbox
-                id="thumb-enhance-auto-on-download"
-                checked={autoOnDownload}
-                onCheckedChange={(v) => setAutoOnDownload(v === true)}
-                disabled={!enabled}
-              />
-              <Label htmlFor="thumb-enhance-auto-on-download" className="font-normal">
-                Enhance new downloads automatically
-              </Label>
-              <InfoPopover label="About Enhance new downloads automatically">
-                Enhances a freshly-downloaded item's thumbnail right after the download finishes, if
-                it's below the minimum dimension below — no need to wait for the hourly sweep. Only
-                applies to fresh downloads, not redownloads.
+                Upscales and sharpens thumbnails with your own Stable Diffusion WebUI
+                (AUTOMATIC1111-compatible); nothing leaves your network. It must run with <code>--api</code>; if
+                it uses <code>--api-auth</code>, enter the username and password below.
               </InfoPopover>
             </div>
           </div>
@@ -291,23 +253,35 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="thumb-enhance-upscaler">Upscaler model</Label>
-              <UpscalerField
-                id="thumb-enhance-upscaler"
-                value={upscaler}
-                onChange={setUpscaler}
-                url={url}
-                username={username}
-                password={password}
-                disabled={!enabled}
-              />
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => loadModels.mutate({ url, username, password })}
+              disabled={!enabled || !url || loadModels.isPending}
+            >
+              {loadModels.isPending ? "Loading…" : models ? "Refresh models" : "Load models"}
+            </Button>
           </div>
         </SettingsCard>
 
         <SettingsCard icon={Maximize2} title="Upscaling">
           <div className="max-w-lg space-y-4">
+            <div className="space-y-2">
+              <FieldLabel
+                htmlFor="thumb-enhance-upscaler"
+                info="The WebUI upscaler model Upscale runs with. Load models fills the list from the connection above."
+              >
+                Upscale model
+              </FieldLabel>
+              <UpscaleModelField
+                id="thumb-enhance-upscaler"
+                value={upscaler}
+                onChange={setUpscaler}
+                models={models}
+                disabled={!enabled}
+              />
+            </div>
+
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="thumb-enhance-target-mode"
@@ -344,7 +318,10 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
             </div>
 
             <div className="space-y-2">
-              <FieldLabel htmlFor="thumb-enhance-min-dim" info="A thumbnail is only enhanced if its longest side is below this many pixels — already-good thumbnails are left alone.">
+              <FieldLabel
+                htmlFor="thumb-enhance-min-dim"
+                info="The hourly sweep, &quot;Upscale Now&quot; and new downloads only upscale thumbnails whose longest side is below this. Upscaling by hand from the Library ignores it."
+              >
                 Minimum dimension (px)
               </FieldLabel>
               <PresetOrCustomNumberField
@@ -357,10 +334,43 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
               />
             </div>
 
+            <div className="flex items-center gap-1.5">
+              <Checkbox
+                id="thumb-enhance-schedule-enabled"
+                checked={scheduleEnabled}
+                onCheckedChange={(v) => setScheduleEnabled(v === true)}
+                disabled={!enabled}
+              />
+              <Label htmlFor="thumb-enhance-schedule-enabled" className="font-normal">
+                Run automatically every hour
+              </Label>
+              <InfoPopover label="About Run automatically every hour">
+                When off, nothing runs hourly: use "Upscale Now" on the AI Enhancement page. "Upscale new
+                downloads automatically" still works on its own.
+              </InfoPopover>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Checkbox
+                id="thumb-enhance-auto-on-download"
+                checked={autoOnDownload}
+                onCheckedChange={(v) => setAutoOnDownload(v === true)}
+                disabled={!enabled}
+              />
+              <Label htmlFor="thumb-enhance-auto-on-download" className="font-normal">
+                Upscale new downloads automatically
+              </Label>
+              <InfoPopover label="About Upscale new downloads automatically">
+                Upscales a freshly-downloaded item's thumbnail right after the download finishes, if
+                it's below the minimum dimension — no need to wait for the hourly sweep. Only
+                applies to fresh downloads, not redownloads.
+              </InfoPopover>
+            </div>
+
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="thumb-enhance-max-per-sweep"
-                info="Limits how many thumbnails a scheduled sweep or &quot;Enhance Now&quot; processes per run. Enhancing items from the eligible-items dialog isn't limited."
+                info="Limits how many thumbnails a scheduled sweep or &quot;Upscale Now&quot; processes per run. Upscaling items from the eligible-items dialog isn't limited."
               >
                 Max per batch run
               </FieldLabel>
@@ -376,12 +386,53 @@ function ThumbnailEnhancementTabBody({ settings }: { settings: Settings }) {
           </div>
         </SettingsCard>
 
+        <SettingsCard icon={Focus} title="Sharpening">
+          <div className="max-w-lg space-y-4">
+            <div className="space-y-2">
+              <FieldLabel
+                htmlFor="thumb-enhance-sharpen-upscaler"
+                info="The model Sharpen runs with. &quot;Same as Upscale model&quot; follows whatever the Upscale model is. Load models fills the list."
+              >
+                Sharpen model
+              </FieldLabel>
+              <SharpenModelField
+                id="thumb-enhance-sharpen-upscaler"
+                value={sharpenUpscaler}
+                onChange={setSharpenUpscaler}
+                models={models}
+                disabled={!enabled}
+              />
+            </div>
+          </div>
+        </SettingsCard>
+
+        <SettingsCard icon={Archive} title="Originals">
+          <div className="max-w-lg space-y-1">
+            <div className="flex items-center gap-1.5">
+              <Checkbox
+                id="thumb-enhance-auto-approve"
+                checked={autoApprove}
+                onCheckedChange={(v) => setAutoApprove(v === true)}
+                disabled={!enabled}
+              />
+              <Label htmlFor="thumb-enhance-auto-approve" className="font-normal">
+                Auto-approve enhanced thumbnails
+              </Label>
+              <InfoPopover label="About Auto-approve enhanced thumbnails">
+                Applies to every enhancement, however it's started (scheduled, manual or on new downloads).
+              </InfoPopover>
+            </div>
+            {/* Indented to line up with the label: the 16 px checkbox plus the row's 6 px gap. */}
+            <p className="pl-5.5 text-xs text-muted-foreground">Originals aren't kept, so an enhanced thumbnail can't be compared or reverted.</p>
+          </div>
+        </SettingsCard>
+
         <SettingsCard icon={HistoryIcon} title="History">
           <div className="max-w-lg space-y-4">
             <div className="space-y-2">
               <FieldLabel
                 htmlFor="thumb-enhance-retention"
-                info="AI Enhancement history entries older than this are deleted automatically. Doesn't affect your library thumbnails — only the AI Enhancement page's history log (and, for an item's last remaining entry, its stored original backup)."
+                info="Entries older than this are deleted from the AI Enhancement history. Your library thumbnails aren't affected, but an item's last entry takes its stored original with it."
                 infoLabel="About AI Enhancement history retention"
               >
                 Keep history for

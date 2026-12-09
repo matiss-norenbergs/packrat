@@ -372,6 +372,7 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.GET("/thumbnail-enhancement/status", GetThumbnailEnhancementStatus(enhanceDeps))
 		api.GET("/thumbnail-enhancement/eligible", ListThumbnailEnhancementEligible(enhanceDeps))
 		api.POST("/thumbnail-enhancement/items/bulk-run", EnhanceThumbnailItemsNow(enhanceDeps, bg))
+		api.POST("/thumbnail-enhancement/items/bulk-upscale", UpscaleThumbnailItemsNow(enhanceDeps, bg))
 		api.POST("/thumbnail-enhancement/items/bulk-sharpen", SharpenThumbnailItemsNow(enhanceDeps, bg))
 		api.POST("/thumbnail-enhancement/items/:id/revert", notDownloading, RevertThumbnailOriginal(enhanceDeps))
 		api.DELETE("/thumbnail-enhancement/items/:id/original", notDownloading, DeleteThumbnailOriginal(enhanceDeps))

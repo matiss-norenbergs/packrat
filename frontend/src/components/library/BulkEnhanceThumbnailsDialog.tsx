@@ -11,32 +11,39 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useCollections } from "@/hooks/useCollections"
 import { useLibraryQuery } from "@/hooks/useLibrary"
-import { useSharpenThumbnailItems } from "@/hooks/useThumbnailEnhancement"
+import { useSettings } from "@/hooks/useSettings"
+import { useSharpenThumbnailItems, useUpscaleThumbnailItems } from "@/hooks/useThumbnailEnhancement"
 import { buildCollectionTree, collectDescendantIds, findNodeById } from "@/lib/collectionTree"
 import { LibraryItemPreviewRow } from "./LibraryItemPreviewRow"
 import { useSelection } from "./SelectionContext"
-import { canEnhanceThumbnail } from "./thumbnailEnhanceable"
+import { canEnhanceThumbnail, upscaleConfirmText } from "./thumbnailEnhanceable"
 import type { LibraryItem } from "@/types/api"
 
 // Mirrors BulkFrameMatchDialog's file-preview cap.
 const MAX_VISIBLE_ITEMS = 20
 
-interface BulkSharpenThumbnailsDialogProps {
+interface BulkEnhanceThumbnailsDialogProps {
+  mode: "upscale" | "sharpen"
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-// Bulk-runs a denoise/detail-only pass (no resize, unlike the "Upscale"
-// feature) against every eligible selected item's current thumbnail — a
-// manual-only action, only ever reachable from here or an item's own
-// Thumbnail menu, never from the scheduled sweep or auto-on-download. Ghost
-// items (no video file) and items with no current thumbnail are excluded
-// from the affected list rather than blocking the batch, same tolerance as
-// the other bulk actions here.
-export function BulkSharpenThumbnailsDialog({ open, onOpenChange }: BulkSharpenThumbnailsDialogProps) {
+// Bulk-runs one AI Enhancement operation against every eligible selected
+// item's current thumbnail — "sharpen" is a denoise/detail-only pass (no
+// resize); "upscale" scales per the configured factor / target size with no
+// minimum-dimension gate. Both are manual-only actions, only ever reachable
+// from here or an item's own Thumbnail menu, never from the scheduled sweep or
+// auto-on-download. Ghost items (no video file) and items with no current
+// thumbnail are excluded from the affected list rather than blocking the
+// batch, same tolerance as the other bulk actions here.
+export function BulkEnhanceThumbnailsDialog({ mode, open, onOpenChange }: BulkEnhanceThumbnailsDialogProps) {
   const { selectedItems, selectedCollectionIds, clear } = useSelection()
   const { data: collections } = useCollections()
+  const { data: settings } = useSettings()
   const sharpenItems = useSharpenThumbnailItems()
+  const upscaleItems = useUpscaleThumbnailItems()
+  const runItems = mode === "upscale" ? upscaleItems : sharpenItems
+  const verb = mode === "upscale" ? "Upscale" : "Sharpen"
 
   const collectionIdsToResolve = useMemo(() => {
     if (selectedCollectionIds.size === 0 || !collections) return []
@@ -65,7 +72,7 @@ export function BulkSharpenThumbnailsDialog({ open, onOpenChange }: BulkSharpenT
   const isLoading = collectionIdsToResolve.length > 0 && resolving
 
   const handleStart = () => {
-    sharpenItems.mutate(
+    runItems.mutate(
       affectedItems.map((item) => item.id),
       {
         onSuccess: () => {
@@ -82,13 +89,14 @@ export function BulkSharpenThumbnailsDialog({ open, onOpenChange }: BulkSharpenT
         <AlertDialogHeader>
           <AlertDialogTitle>
             {affectedItems.length === 1
-              ? `Sharpen ${isLoading ? "…" : affectedItems.length} item's thumbnail?`
-              : `Sharpen ${isLoading ? "…" : affectedItems.length} items' thumbnails?`}
+              ? `${verb} ${isLoading ? "…" : affectedItems.length} item's thumbnail?`
+              : `${verb} ${isLoading ? "…" : affectedItems.length} items' thumbnails?`}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            A denoise/detail pass (no upscaling) via your Stable Diffusion WebUI, run in the background — progress on
-            the AI Enhancement page. Revert with Keep Original in Compare (AI Enhancement page), unless Auto-approve
-            enhanced thumbnails is on. Items without a thumbnail and image items are left out.
+            {mode === "upscale"
+              ? upscaleConfirmText(settings)
+              : "A denoise/detail pass (no upscaling) via your Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. Revert with Keep Original in Compare (AI Enhancement page), unless Auto-approve enhanced thumbnails is on."}{" "}
+            Items without a thumbnail and image items are left out.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -98,7 +106,7 @@ export function BulkSharpenThumbnailsDialog({ open, onOpenChange }: BulkSharpenT
           ))}
           {hiddenCount > 0 && <p className="px-1 py-1 text-xs text-muted-foreground">+{hiddenCount} more</p>}
           {!isLoading && affectedItems.length === 0 && (
-            <p className="px-1 py-1 text-xs text-muted-foreground">No items with a thumbnail that can be sharpened in this selection.</p>
+            <p className="px-1 py-1 text-xs text-muted-foreground">No items with a thumbnail that can be {mode === "upscale" ? "upscaled" : "sharpened"} in this selection.</p>
           )}
         </div>
 
@@ -106,9 +114,9 @@ export function BulkSharpenThumbnailsDialog({ open, onOpenChange }: BulkSharpenT
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleStart}
-            disabled={sharpenItems.isPending || isLoading || affectedItems.length === 0}
+            disabled={runItems.isPending || isLoading || affectedItems.length === 0}
           >
-            {sharpenItems.isPending ? "Queuing…" : "Sharpen"}
+            {runItems.isPending ? "Queuing…" : verb}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

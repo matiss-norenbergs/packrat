@@ -202,7 +202,7 @@ func ClearThumbnailEnhancementHistory(deps thumbnailenhance.Deps) gin.HandlerFun
 	}
 }
 
-// RunThumbnailEnhancementNow backs the "Enhance now" button — fire-and-
+// RunThumbnailEnhancementNow backs the "Upscale Now" button — fire-and-
 // forget: computes how many items would run (synchronously, cheap), spawns
 // the actual sweep detached from this request's context (so closing the tab
 // mid-run no longer cancels it), and responds immediately. Progress streams
@@ -317,7 +317,7 @@ func ListThumbnailEnhancementEligible(deps thumbnailenhance.Deps) gin.HandlerFun
 
 // errImageItemEnhance is the 400 message for an enhance/sharpen request that
 // targets a single image item.
-const errImageItemEnhance = errImageItemThumbnail + ", so it is never enhanced or sharpened"
+const errImageItemEnhance = errImageItemThumbnail + ", so it is never upscaled or sharpened"
 
 // splitImageItems drops image items from ids (an image item's thumbnail is the
 // media file, which AI enhancement must never write) and returns the remaining
@@ -338,10 +338,12 @@ func splitImageItems(ctx context.Context, deps thumbnailenhance.Deps, ids []int6
 	return keep, skipped, nil
 }
 
-// queueEnhanceBatch answers an enhance/sharpen request: a single image item is
-// a 400, a bulk request skips its image items (reported as `skipped`) and runs
-// the rest in the background.
-func queueEnhanceBatch(c *gin.Context, deps thumbnailenhance.Deps, bg bgtasks.Runner, ids []int64, label string, run func(ctx context.Context, ids []int64) error) {
+// queueEnhanceBatch answers an enhance/sharpen/upscale request: a single image
+// item is a 400, a bulk request skips its image items (reported as `skipped`)
+// and runs the rest in the background. A non-nil narrow further drops items the
+// run would skip anyway (Upscale's already-at-target items) and returns how
+// many, reported as `skippedAtTarget`.
+func queueEnhanceBatch(c *gin.Context, deps thumbnailenhance.Deps, bg bgtasks.Runner, ids []int64, label string, narrow func(ctx context.Context, ids []int64) ([]int64, int, error), run func(ctx context.Context, ids []int64) error) {
 	keep, skipped, err := splitImageItems(c.Request.Context(), deps, ids)
 	if err != nil {
 		writeServerError(c, err)
@@ -351,6 +353,13 @@ func queueEnhanceBatch(c *gin.Context, deps thumbnailenhance.Deps, bg bgtasks.Ru
 		c.JSON(http.StatusBadRequest, gin.H{"error": errImageItemEnhance})
 		return
 	}
+	atTarget := 0
+	if narrow != nil {
+		if keep, atTarget, err = narrow(c.Request.Context(), keep); err != nil {
+			writeServerError(c, err)
+			return
+		}
+	}
 	if len(keep) > 0 {
 		bg.Go(func(ctx context.Context) {
 			if err := run(ctx, keep); err != nil {
@@ -358,11 +367,11 @@ func queueEnhanceBatch(c *gin.Context, deps thumbnailenhance.Deps, bg bgtasks.Ru
 			}
 		})
 	}
-	c.JSON(http.StatusAccepted, RunThumbnailEnhancementResponse{Queued: len(keep), Skipped: skipped})
+	c.JSON(http.StatusAccepted, RunThumbnailEnhancementResponse{Queued: len(keep), Skipped: skipped, SkippedAtTarget: atTarget})
 }
 
 // EnhanceThumbnailItemsNow backs the eligible-items dialog's toolbar
-// "Enhance Selected" button — fire-and-forget, same pattern as
+// "Upscale Selected" button — fire-and-forget, same pattern as
 // RunThumbnailEnhancementNow: spawns the batch detached from this request
 // and responds immediately, with progress streaming live over
 // enhance_progress. Bypasses the sweep cap entirely and ignores the failure
@@ -375,7 +384,7 @@ func EnhanceThumbnailItemsNow(deps thumbnailenhance.Deps, bg bgtasks.Runner) gin
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		queueEnhanceBatch(c, deps, bg, req.ItemIds, "enhance", func(ctx context.Context, ids []int64) error {
+		queueEnhanceBatch(c, deps, bg, req.ItemIds, "enhance", nil, func(ctx context.Context, ids []int64) error {
 			return thumbnailenhance.EnhanceItems(ctx, deps, ids)
 		})
 	}
@@ -393,8 +402,31 @@ func SharpenThumbnailItemsNow(deps thumbnailenhance.Deps, bg bgtasks.Runner) gin
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		queueEnhanceBatch(c, deps, bg, req.ItemIds, "sharpen", func(ctx context.Context, ids []int64) error {
+		queueEnhanceBatch(c, deps, bg, req.ItemIds, "sharpen", nil, func(ctx context.Context, ids []int64) error {
 			return thumbnailenhance.SharpenItems(ctx, deps, ids)
+		})
+	}
+}
+
+// UpscaleThumbnailItemsNow backs the Library toolbar's "Upscale
+// Thumbnail(s)…" bulk action and the single-item "Upscale Thumbnail…" menu
+// entry — same body and fire-and-forget shape as SharpenThumbnailItemsNow, but
+// resizes per the configured scaling via thumbnailenhance.UpscaleItems, with
+// no minimum-dimension gate. In "resolution" scaling mode, items already at or
+// above the target size are left out and counted in `skippedAtTarget`.
+func UpscaleThumbnailItemsNow(deps thumbnailenhance.Deps, bg bgtasks.Runner) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req EnhanceItemsRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		narrow := func(ctx context.Context, ids []int64) ([]int64, int, error) {
+			return thumbnailenhance.PartitionUpscalable(ctx, deps, ids)
+		}
+		queueEnhanceBatch(c, deps, bg, req.ItemIds, "upscale", narrow, func(ctx context.Context, ids []int64) error {
+			_, err := thumbnailenhance.UpscaleItems(ctx, deps, ids)
+			return err
 		})
 	}
 }

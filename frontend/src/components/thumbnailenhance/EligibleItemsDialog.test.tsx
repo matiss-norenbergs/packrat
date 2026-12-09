@@ -28,7 +28,7 @@ const item = (id: number, over: Partial<ThumbnailEnhancementEligibleItem> = {}):
 
 const rowEls = () => Array.from(document.querySelectorAll<HTMLElement>("tbody tr[data-row-id]"))
 const pick = (i: number, init: MouseEventInit = {}) => fireEvent.mouseDown(rowEls()[i], { button: 0, ...init })
-const enhanceBtn = () => screen.getByRole("button", { name: /Enhance Selected/ })
+const enhanceBtn = () => screen.getByRole("button", { name: /Upscale Selected/ })
 
 function renderDialog() {
   return renderWithProviders(<EligibleItemsDialog open onOpenChange={() => {}} />)
@@ -66,9 +66,9 @@ describe("EligibleItemsDialog", () => {
     expect(within(rowEls()[3]).getAllByRole("cell")[3]).toHaveTextContent("—")
   })
 
-  it("shows the Enhancing and Recently failed badges, and nothing for a plain item", () => {
+  it("shows the Upscaling and Recently failed badges, and nothing for a plain item", () => {
     renderDialog()
-    expect(within(rowEls()[1]).getByText("Enhancing…")).toBeInTheDocument()
+    expect(within(rowEls()[1]).getByText("Upscaling…")).toBeInTheDocument()
     expect(within(rowEls()[2]).getByText("Recently failed")).toBeInTheDocument()
     expect(within(rowEls()[0]).getAllByRole("cell")[5]).toBeEmptyDOMElement()
   })
@@ -139,7 +139,7 @@ describe("EligibleItemsDialog", () => {
     expect(screen.getByRole("checkbox", { name: "Select Item 2" })).toBeChecked()
   })
 
-  it("Enhance Selected sends the selected ids and clears the selection on success", async () => {
+  it("Upscale Selected sends the selected ids and clears the selection on success", async () => {
     renderDialog()
     pick(0)
     pick(2, { ctrlKey: true })
@@ -152,7 +152,7 @@ describe("EligibleItemsDialog", () => {
     expect(enhanceBtn()).toBeDisabled()
   })
 
-  it("disables Enhance Selected while the request is pending", () => {
+  it("disables Upscale Selected while the request is pending", () => {
     pending = true
     renderDialog()
     pick(0)

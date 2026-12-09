@@ -723,6 +723,8 @@ export interface Settings {
   thumbnailEnhancementUsername: string
   thumbnailEnhancementPassword: string
   thumbnailEnhancementUpscaler: string
+  /** The Sharpen model; "" = follow the Upscale model. */
+  thumbnailEnhancementSharpenUpscaler: string
   thumbnailEnhancementMinDim: number
   thumbnailEnhancementFactor: number
   thumbnailEnhancementTargetMode: "factor" | "resolution"
@@ -886,6 +888,7 @@ export interface UpdateSettingsRequest {
   thumbnailEnhancementUsername?: string
   thumbnailEnhancementPassword?: string
   thumbnailEnhancementUpscaler?: string
+  thumbnailEnhancementSharpenUpscaler?: string
   thumbnailEnhancementMinDim?: number
   thumbnailEnhancementFactor?: number
   thumbnailEnhancementTargetMode?: "factor" | "resolution"
@@ -1252,8 +1255,10 @@ export interface ThumbnailEnhancementHistoryListResponse {
 // enhance_progress WebSocket event.
 export interface RunThumbnailEnhancementResult {
   queued: number
-  /** Image items left out of a bulk enhance/sharpen (their thumbnail is the image file itself); absent when 0. */
+  /** Image items left out of a bulk upscale/sharpen (their thumbnail is the image file itself); absent when 0. */
   skipped?: number
+  /** Bulk Upscale only, target-size scaling: items left out because their thumbnail is already at or above the target size; absent when 0. */
+  skippedAtTarget?: number
 }
 
 // Configured is false whenever the feature is disabled or has no URL saved

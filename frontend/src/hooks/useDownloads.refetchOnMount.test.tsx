@@ -209,7 +209,7 @@ describe("useThumbnailEnhancementEligible refetches when the dialog opens after 
     expect(await screen.findByText("item-1")).toBeInTheDocument()
     view.rerender(<EligibleList open={false} />)
 
-    // "Enhance Selected" invalidates the list; then the socket patches it.
+    // "Upscale Selected" invalidates the list; then the socket patches it.
     await client.invalidateQueries({ queryKey: thumbnailEnhancementEligibleQueryKey })
     act(() => emit({ type: "enhance_progress", payload: { libraryItemId: 1, itemTitle: "item 1", status: "processing" } }))
     expect(client.getQueryState(thumbnailEnhancementEligibleQueryKey)?.isInvalidated).toBe(false)

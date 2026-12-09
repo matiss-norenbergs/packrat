@@ -15,10 +15,14 @@ or a real FQDN instead of a bare hostname, or add it via `extra_hosts` in
 
 ## AI Thumbnail Enhancement
 
-Optional, off by default (Settings → AI Enhancement). Upscales and sharpens low-resolution library
-thumbnails by calling a self-hosted Stable Diffusion WebUI (AUTOMATIC1111-compatible) instance's
-Extras (upscaler) API — nothing is generated, nothing is sent to any third-party service, and Packrat never bundles or runs Stable
-Diffusion itself.
+Optional, off by default (Settings → AI Enhancement). Two operations, **Upscale** (scales a thumbnail up) and
+**Sharpen** (a denoise/detail pass at the same size), both call a self-hosted Stable Diffusion WebUI
+(AUTOMATIC1111-compatible) instance's Extras (upscaler) API — nothing is generated, nothing is sent to any
+third-party service, and Packrat never bundles or runs Stable Diffusion itself. The instance must run with
+`--api` (and its credentials go in the settings if it uses `--api-auth`). Each operation has its own model setting
+(Upscale model, Sharpen model); the Sharpen model follows the Upscale model until you pick one. "Load models" in
+the connection card lists the instance's upscalers (`/sdapi/v1/upscalers`) for both selects; a request names the
+model in `upscaler_1` of `/sdapi/v1/extra-single-image`.
 
 The same container-networking caveat as Jellyfin applies: if Packrat is running in Docker and the
 Stable Diffusion instance is running directly on the host (not itself containerized), point

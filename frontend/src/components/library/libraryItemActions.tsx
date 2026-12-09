@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Scissors,
   SlidersHorizontal,
+  Maximize2,
   Sparkles,
   Trash2,
 } from "lucide-react"
@@ -48,10 +49,11 @@ import {
   useRedownloadLibraryThumbnail,
   useRefreshLibraryItemMetadata,
 } from "@/hooks/useLibrary"
+import { upscaleConfirmText } from "./thumbnailEnhanceable"
 import { useFeatureEnabled } from "@/hooks/useFeature"
 import { useAddToCompareList, useCompareList, useRemoveFromCompareList } from "@/hooks/useCompareList"
 import { useSettings } from "@/hooks/useSettings"
-import { useSharpenThumbnailItems } from "@/hooks/useThumbnailEnhancement"
+import { useSharpenThumbnailItems, useUpscaleThumbnailItems } from "@/hooks/useThumbnailEnhancement"
 import { useSaveThumbnailToGallery } from "@/hooks/useThumbnailGallery"
 import { isAudioFilename } from "@/lib/utils"
 import { EditLibraryItemDialog } from "./EditLibraryItemDialog"
@@ -121,6 +123,7 @@ type DialogId =
   | "deleteFileWarning"
   | "deleteThumbnailWarning"
   | "sharpenWarning"
+  | "upscaleWarning"
 
 /**
  * The actions of library items and the dialogs / mutations they own. `actionsFor(item)` returns that item's action list;
@@ -154,6 +157,7 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
   const deleteFile = useDeleteLibraryItemFile()
   const deleteThumbnail = useDeleteLibraryItemThumbnail()
   const sharpenThumbnail = useSharpenThumbnailItems()
+  const upscaleThumbnail = useUpscaleThumbnailItems()
   const saveThumbnailToGallery = useSaveThumbnailToGallery()
 
   const compareListEnabled = useFeatureEnabled("featureCompareListEnabled")
@@ -329,6 +333,15 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
           !isGhost &&
             !isImage &&
             !!settings?.thumbnailEnhancementEnabled && {
+              key: "thumb-upscale",
+              label: "Upscale Thumbnail…",
+              icon: <Maximize2 />,
+              disabled: !hasThumbnail,
+              onSelect: () => open(it, "upscaleWarning"),
+            },
+          !isGhost &&
+            !isImage &&
+            !!settings?.thumbnailEnhancementEnabled && {
               key: "thumb-sharpen",
               label: "Sharpen Thumbnail…",
               icon: <Sparkles />,
@@ -454,6 +467,19 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={() => quickGrabThumbnail.mutate(item.id)}>Grab</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog {...bind("upscaleWarning")}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Upscale this item's thumbnail?</AlertDialogTitle>
+            <AlertDialogDescription>{upscaleConfirmText(settings)}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => upscaleThumbnail.mutate([item.id])}>Upscale</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
