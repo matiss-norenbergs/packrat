@@ -2237,7 +2237,12 @@ it when nothing is stored; a stored choice wins everywhere.
   deleted: the title is then the dialog's only name, and its content gets `aria-describedby={undefined}` (an `AlertDialog`
   keeps a short `sr-only` description instead). The installed Radix version no longer logs the "Missing `Description`"
   warning, but the explicit prop keeps the intent visible and stays correct if a version that warns comes back. Library
-  dialogs follow this (see docs/FEATURES.md → Library → Dialog hints).
+  dialogs follow this (see docs/FEATURES.md → Library → Dialog hints), and so do the Downloads, Subscriptions, Collections,
+  Artists, Tags, Backup, AI Enhancement and sidebar ones. Where no field is the natural first focus (the filename template
+  builder, Known items, Items eligible for enhancement), `onOpenAutoFocus={focusPastHeader}` (`lib/dialogFocus.ts`) focuses
+  the first tabbable element outside the dialog header, i.e. what Radix chose before the title icon existed. A checkbox's
+  explanation is an `InfoPopover` sibling of its `Label` (the label stays plain text, so the checkbox keeps its name); a
+  section heading (New Download → Advanced) puts the icon beside the heading or toggle button, never inside a button.
 - **Touch rules** (mouse and desktop rendering never change; every touch rule is a `pointer-coarse:` variant or a pointer-type check):
   - `CollapsiblePanel`'s 20x56 px notch gets a 44 px wide hit area from an invisible `::after` that grows leftwards only (never off the viewport edge it rests on); below `md` the panel itself is an overlay with a scrim (see "Resizable side panel").
   - *Hover-only information needs a tap path.* `InfoPopover` and every other hover popover (`LastCheckErrorBadge`, the

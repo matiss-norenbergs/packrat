@@ -207,7 +207,7 @@ it). The sign-in and connect screens work as in the desktop app.
   that it has no downloaded file.
 - **Settings** (from the header menu) opens a fullscreen dialog with this device's
   preferences:
-  - **Autoplay** — start a video as soon as its page opens.
+  - **Autoplay** — start a video as soon as its page opens (no help line under the switch).
   - **Blur private items** — blur private items' thumbnails and covers until tapped (the same blur as
     on the web).
   - **App version** — the app's version and the server's (or "Unavailable" when one can't be read).
@@ -255,7 +255,7 @@ The live download queue.
 - **New Download** — paste any URL `yt-dlp` supports. While it runs, its library item shows in the
   Library as a [ghost](#ghost-items) and is filled in when the file lands.
   - Pick a collection (optional). Selecting one inherits its default type/quality, and — if set —
-    its Season #, Year and Artist (the nearest ancestor's, when the collection has none) and
+    its Season #, Year and Artist (only the Artist is inherited — the nearest ancestor's, when the collection has none; Year and Season # come from the chosen collection itself) and
     filename template (only if that field is empty) defaults (see Collections below). It never
     clears a field, but a value the collection defines replaces what is in that field.
   - Video, audio, or **Image**, quality/format, and an optional filename override (defaults to the
@@ -285,7 +285,8 @@ The live download queue.
     only a playlist (`playlist?list=…`, not `watch?v=…&list=…`) has no single video, so "Only this
     video" is disabled there (tooltip: "This link is a playlist, not a single video.") and the API
     refuses it; the dialog falls back to the entire playlist.
-  - **Advanced** section: Title/Artist/Year/Season #/Sequence # overrides (applied once the
+  - **Advanced** section (an ⓘ next to its heading, "About Advanced": "Optional. Replaces what yt-dlp reports and is
+    written into the file's metadata tags."; the dialog itself has no description): Title/Artist/Year/Season #/Sequence # overrides (applied once the
     download completes, taking priority over whatever yt-dlp reports), Tags, and a "Generate NFO"
     checkbox (writes a Kodi/Jellyfin-style `.nfo` sidecar alongside the file). Once the link
     preview has a title, the Title field shows a small button at its right edge ("Use the fetched
@@ -623,7 +624,7 @@ thumbnail, and the download itself is unaffected.
   a live preview and optionally fetch the thumbnail up front, or just type a title with no URL for
   a pure placeholder. Collection, artist, year, season/sequence #, tags, and Generate NFO can all
   be set immediately, same as a real item. Picking a collection fills the Season #, Year and Artist
-  (inherited from the nearest ancestor that has one) and the media type (unless the collection
+  (only the Artist is inherited, from the nearest ancestor that has one) and the media type (unless the collection
   defaults to Image, which ghosts don't support), like New Download does; it never clears a field,
   but a value the collection defines replaces what is in that field.
 - A ghost that has a thumbnail (e.g. fetched from its source URL) shows it in grayscale in the
@@ -757,8 +758,21 @@ without re-extracting or re-fetching anything.
 
 ## Collections
 
-Named presets — a folder under your media root plus a default download type and quality —
-selectable from the New Download dialog so you don't have to re-pick them every time.
+Named presets — a folder under your media root plus default download settings (type, quality, artist, year,
+season, sequence range, filename template, privacy, Browse grouping, Jellyfin library) — selectable from the
+New Download dialog so you don't have to re-pick them every time.
+
+**Dialog hints.** The New/Edit Collection dialog has no description line; an ⓘ next to its title ("About New
+Collection" / "About Edit Collection") says "A folder under your media root with default download settings, picked in
+New Download." Edit shows "Location: <path>" with an ⓘ ("About Location": "A collection can't be moved in the tree after
+creation."). The field icons read: **Artist** "Default Artist for new downloads here and in sub-collections that don't set
+their own." (the only default that is inherited: the nearest ancestor with an artist wins); **Year** and **Season #**
+"Default … for new downloads added directly to this collection. Sub-collections don't inherit it."; **Sequence range**
+"The expected range of items (blank start = 1). Once set, Sequence # becomes a picker and Edit Sequence shows the whole
+range."; **Filename Template** "New downloads here default to this template."; and, on their labels instead of a help
+line, **Private** "Blurs everything in this collection and its sub-collections." and **Show as single item in Browse**
+"Groups this collection and its sub-collections behind one cover tile in Browse." The "Existing files stay where they
+are…" line under a changed folder name stays visible (it is a consequence). The cover picker has no description.
 
 - The page shows 25 top-level collections at a time (the one list page that doesn't use 50 rows — each root brings its whole subtree); if the list shrinks under the current page (you
   deleted the only collection on the last page) it moves to the previous page.
@@ -849,7 +863,7 @@ new download via the Advanced section, or bulk-assigned to a selection on the Li
 
 - Create/rename/delete from the Tags page; usage count shown per tag; deleting one removes it from
   every item that had it (items themselves are untouched).
-- **Private** — marking a tag private blurs every item carrying that tag, everywhere it appears,
+- **Private** (the ⓘ on the dialog's checkbox: "Blurs every item with this tag and hides their titles and the tag's name."; the dialog has no description) — marking a tag private blurs every item carrying that tag, everywhere it appears,
   the same way a private collection does. This is a second, independent way to mark content
   private that isn't tied to where the file lives on disk — useful when the items you want hidden
   are scattered across several collections rather than confined to one folder.
@@ -888,7 +902,8 @@ collection's Artist default — see Collections above).
   buttons appear only then. Hiding them again (or reveal-all off, another artist selected, the panel
   closed) also closes the viewer. Deleting an image
   in another tab while the viewer is open just shortens the list.
-- **Private flag** — with **Enable privacy** on, the artist dialog has a **Private** checkbox and the table gets a
+- **Private flag** — with **Enable privacy** on, the artist dialog has a **Private** checkbox (its ⓘ: "Blurs this artist's images and every item by this
+  artist, and hides the name."; the dialog has no description) and the table gets a
   **Private** column (lock icon, private artists only). A private artist's *name* is shown as a hash (`Hidden-xxxxxxxx`) in the table, row
   labels and the panel title (no real name in any attribute) until the
   [reveal-all floating button](#reveal-all-floating-button) is on — there is no per-name click; search and sort still
@@ -1164,7 +1179,9 @@ The page title (File Import) has an info icon saying so ("Files under your media
   old folder name); the scan list itself doesn't auto-refresh after every import, only on page load or manual Rescan,
   which keeps showing the current list while it scans.
 - **Ignored Folders** (a button in the toolbar, next to Rescan) — mark specific folders (and their sub-folders) to be skipped in future
-  scans entirely, e.g. a raw-footage or behind-the-scenes folder you never want surfaced here.
+  scans entirely, e.g. a raw-footage or behind-the-scenes folder you never want surfaced here. The dialog says "Paths are
+  relative to your media root; sub-folders are ignored too." The "Import N files?" confirmation has no visible description (it
+  stays as a screen-reader-only line).
 
 ## History
 
@@ -1307,12 +1324,17 @@ with credentials masked; any URL left in a message is replaced by `[url]` and lo
 ## Backup
 
 Export/import settings and library data as portable JSON files — for moving to a new install,
-or just as a safety net. The page has just its title (no subtitle); each card explains itself.
+or just as a safety net. The page has just its title (no subtitle); each card explains itself. The two import confirmations read "Creates missing
+collections, tags and artists; nothing existing is deleted. Items without a saved URL come back as ghosts." plus, in download mode, "Items with a
+URL are re-downloaded." or, in ghost mode, "All other items come back as ghosts too."; the Full Backup one starts with "Overwrites
+your settings." The Backup contents and Import preview dialogs have no description.
 
 - **Settings** card — exports every setting to one file; importing overwrites your current
   settings with the file's values (never deletes a setting the file doesn't mention).
-- **Library Data** card — exports collections, tags, artists, and every library item that has a
-  saved source URL. **No media files are included** — it's a recipe, not an archive. Each artist
+- **Library Data** card — exports collections, tags, artists, and every library item (items without a
+  saved source URL are included and come back as ghosts). **No media files are included** — it's a recipe, not an archive. The ⓘ next to Export
+  ("About library export") says "Collections, tags, artists and every library item — not the media files. An import can re-download
+  items with a saved URL; the rest come back as ghosts." Each artist
   is exported with its name, private flag and birthday (not its images, which are files), so a
   restore keeps a private artist's items blurred. Importing
   creates any missing collections/tags/artists. Tags and artists are matched by name; a matched tag takes the backup's private flag, while an
@@ -1336,10 +1358,10 @@ or just as a safety net. The page has just its title (no subtitle); each card ex
   without one are always created as [ghosts](#ghost-items)), or **"Import as ghost items"** to
   recreate everything as a placeholder instead of downloading anything. Each item's type/quality/audio
   format in the export are the ones it was downloaded with (kept on the item, so clearing the download
-  history doesn't lose them; see Redownload). Tags on redownloaded items
-  aren't automatically reapplied — retag them once the redownload finishes.
-- **Full Backup** card — imports a combined settings + library file in one action (get one by
-  selecting a backup in Backup History and using Download, on this install or another). Same Preview and
+  history doesn't lose them; see Redownload). A redownloaded item gets its
+  tags back once the download completes (the queued download carries them); items created as ghosts get them at once.
+- **Full Backup** card — imports a combined settings + library file in one action (the ⓘ next to the card title, "About Full Backup":
+  "Settings and library data in one file. Get one from Backup History → Download."; a backup is selected in Backup History and downloaded, on this install or another). Same Preview and
   download-vs-ghost-placeholder choice as Library Data, applied to both halves at once. Plain
   Settings-only or Library-only files can also be dropped onto the Settings/Library cards
   respectively — each just extracts its own half.
@@ -1459,7 +1481,12 @@ back manually.
   (playlist title/count, or a note if it looks like a single video — still allowed, e.g. a channel
   with one upload so far). Set Type (video/audio), Collection (optional), check frequency
   (1h/6h/12h/24h; the API accepts any whole number of hours from 1 to 8760, a year), Tags (any characters, commas included), **Auto-download new items** (off by default — off means new uploads become
-  library placeholders to review; on means straight to the download queue), and Generate NFO.
+  library placeholders to review; on means straight to the download queue; the ⓘ "About Auto-download new items" says "Off:
+  new uploads appear as placeholders in the Library to review. On: they're downloaded automatically." and Edit subscription has
+  the same icon), and Generate NFO. The dialog's title carries an ⓘ ("About Add subscription": "Checks this channel or playlist for
+  new uploads on a schedule.") instead of a description; Known items ("Every video Packrat has seen from this subscription.")
+  and "Link … to a library item" ("Use this when the video was downloaded from another source, so it wasn't matched
+  automatically.") have one too.
   Subscribing baselines every upload that already exists at the URL as "known" — it never queues
   the whole back catalog, only uploads from that point forward. The subscription, its known items and its
   first "last checked" time are saved in one step: closing the tab mid-way, or an error, leaves no
@@ -1543,7 +1570,9 @@ AI Enhancement."), followed by the instance status badge, with the item being en
 - **Compare / Revert** — a successful enhancement keeps the pre-enhancement thumbnail as a backup
   (unless "Auto-approve enhanced thumbnails" is on, which skips the backup entirely — no
   Compare/Revert for that item afterward; the setting says so under its checkbox: "Originals aren't
-  kept: no Compare or Revert."). From the history table's Compare action: "Keep Original"
+  kept, so an enhanced thumbnail can't be compared or reverted."). The Compare dialog's title ⓘ says "The original is kept until you choose Keep Original or Keep Enhanced.", and the
+  "Items eligible for enhancement" dialog's says "Items whose thumbnail is below the minimum dimension set in Settings → AI Enhancement."
+  From the history table's Compare action: "Keep Original"
   reverts to the backup and discards the enhanced version; "Keep Enhanced" keeps the upscaled
   result and frees the backup. Clicking either image opens a fullscreen before/after slider —
   drag the divider to wipe between the two at full resolution.
@@ -1551,8 +1580,8 @@ AI Enhancement."), followed by the instance status badge, with the item being en
   per-item ("Sharpen Thumbnail" in the actions menu) or in bulk ("Sharpen Thumbnail(s)…" from the
   Library toolbar) — shares the same history log and Compare/Revert/Keep-Enhanced/Keep-Original
   mechanics as upscale enhancements. Both confirmations read "A denoise/detail pass (no upscaling) via your
-  Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. Keep Original in its
-  Compare reverts it, unless Auto-approve enhanced thumbnails is on." (the bulk one adds "Items without a
+  Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. Revert with Keep Original
+  in Compare (AI Enhancement page), unless Auto-approve enhanced thumbnails is on." (the bulk one adds "Items without a
   thumbnail and image items are left out.").
 - **Image items are never enhanced** — an image item's thumbnail *is* the image file itself, so enhancing
   it would overwrite the user's image. They are left out of everything here: the scheduled sweep, "Enhance
