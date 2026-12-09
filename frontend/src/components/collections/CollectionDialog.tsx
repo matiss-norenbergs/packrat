@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -15,7 +14,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { FieldLabel } from "@/components/ui/info-popover"
+import { FieldLabel, InfoPopover } from "@/components/ui/info-popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Select,
@@ -153,21 +152,24 @@ export function CollectionDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Collection" : "New Collection"}</DialogTitle>
-          <DialogDescription>
-            Collections are named presets — a folder under your media root plus default quality
-            and type, selectable from the New Download dialog.
-          </DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>{isEdit ? "Edit Collection" : "New Collection"}</DialogTitle>
+            <InfoPopover label={isEdit ? "About Edit Collection" : "About New Collection"}>
+              A folder under your media root with default download settings, picked in New Download.
+            </InfoPopover>
+          </div>
         </DialogHeader>
 
         <div className="space-y-4">
           {isEdit && (
-            <p className="text-sm text-muted-foreground">
-              Location: <span className="font-mono">{collection.path}</span> (a collection's
-              position in the tree can't be changed after creation)
-            </p>
+            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+              <p>
+                Location: <span className="font-mono">{collection.path}</span>
+              </p>
+              <InfoPopover label="About Location">A collection can't be moved in the tree after creation.</InfoPopover>
+            </div>
           )}
 
           <div className="grid gap-6 sm:grid-cols-2">
@@ -305,8 +307,7 @@ export function CollectionDialog({
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="collection-artist"
-                    info="New downloads added to this collection, or any sub-collection nested under it
-                    that doesn't set its own, default their own Artist to this value."
+                    info="Default Artist for new downloads here and in sub-collections that don't set their own."
                   >
                     Artist
                   </FieldLabel>
@@ -315,8 +316,7 @@ export function CollectionDialog({
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="collection-year"
-                    info="New downloads added directly to this collection default their own Year to
-                    this value."
+                    info="Default Year for new downloads added directly to this collection. Sub-collections don't inherit it."
                   >
                     Year
                   </FieldLabel>
@@ -331,8 +331,7 @@ export function CollectionDialog({
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="collection-season"
-                    info="New downloads added to this collection default their own Season # to this
-                    value."
+                    info="Default Season # for new downloads added directly to this collection. Sub-collections don't inherit it."
                   >
                     Season #
                   </FieldLabel>
@@ -348,10 +347,7 @@ export function CollectionDialog({
                 <div className="space-y-2">
                   <FieldLabel
                     htmlFor="collection-sequence-min"
-                    info="Sets the expected range of items in this collection — leave the first box blank
-                    to assume it starts at 1. Once the range is set, Sequence # fields for items here
-                    become a picker instead of a free number, and the Edit Sequence dialog shows the
-                    full range including slots you haven't reached yet."
+                    info="The expected range of items (blank start = 1). Once set, Sequence # becomes a picker and Edit Sequence shows the whole range."
                   >
                     Sequence range
                   </FieldLabel>
@@ -380,13 +376,7 @@ export function CollectionDialog({
               <div className="space-y-2">
                 <FieldLabel
                   htmlFor="collection-filename-template"
-                  info={
-                    <>
-                      New downloads added to this collection default their own Filename Template to this
-                      value. Available tokens:{" "}
-                      {"{title} {uploader} {date} {artist} {year} {season} {sequence} {collection}"}
-                    </>
-                  }
+                  info="New downloads here default to this template."
                 >
                   Filename Template
                 </FieldLabel>
@@ -403,38 +393,31 @@ export function CollectionDialog({
               </div>
 
               {settings?.privacyEnabled && (
-                <div className="flex items-start gap-2">
+                <div className="flex items-center gap-2">
                   <Checkbox
                     id="collection-private"
                     checked={isPrivate}
                     onCheckedChange={(v) => setIsPrivate(v === true)}
                   />
-                  <div className="space-y-1">
-                    <Label htmlFor="collection-private" className="font-normal">
-                      Private
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      Blurs thumbnails for everything in this collection, including sub-collections.
-                    </p>
-                  </div>
+                  <Label htmlFor="collection-private" className="font-normal">
+                    Private
+                  </Label>
+                  <InfoPopover label="About Private">Blurs everything in this collection and its sub-collections.</InfoPopover>
                 </div>
               )}
 
-              <div className="flex items-start gap-2">
+              <div className="flex items-center gap-2">
                 <Checkbox
                   id="collection-browse-as-show"
                   checked={browseAsShow}
                   onCheckedChange={(v) => setBrowseAsShow(v === true)}
                 />
-                <div className="space-y-1">
-                  <Label htmlFor="collection-browse-as-show" className="font-normal">
-                    Show as single item in Browse
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Groups everything in this collection (and its sub-collections) behind one
-                    cover tile on the Browse page, instead of listing each item separately.
-                  </p>
-                </div>
+                <Label htmlFor="collection-browse-as-show" className="font-normal">
+                  Show as single item in Browse
+                </Label>
+                <InfoPopover label="About Show as single item in Browse">
+                  Groups this collection and its sub-collections behind one cover tile in Browse.
+                </InfoPopover>
               </div>
 
               {settings?.jellyfinEnabled && (

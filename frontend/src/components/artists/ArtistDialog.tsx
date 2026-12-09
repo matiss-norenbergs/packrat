@@ -18,11 +18,11 @@ import { Calendar } from "@/components/ui/calendar"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -130,14 +130,9 @@ export function ArtistDialog({ open, onOpenChange, artist }: ArtistDialogProps) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("flex max-h-[94vh] flex-col overflow-hidden", isEdit ? "sm:max-w-xl" : "sm:max-w-sm")}>
+      <DialogContent className={cn("flex max-h-[94vh] flex-col overflow-hidden", isEdit ? "sm:max-w-xl" : "sm:max-w-sm")} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Artist" : "New Artist"}</DialogTitle>
-          <DialogDescription>
-            {isEdit
-              ? "Changes here update this artist everywhere it's used."
-              : "Create an artist to make it available in the Artist picker on library items and downloads."}
-          </DialogDescription>
         </DialogHeader>
 
         {/* Only this area scrolls as a last resort — the header and footer
@@ -217,16 +212,14 @@ export function ArtistDialog({ open, onOpenChange, artist }: ArtistDialogProps) 
               {birthday && <p className="text-sm text-muted-foreground">Age: {calculateAge(birthday)}</p>}
             </div>
             {settings?.privacyEnabled && (
-              <div className="flex items-start gap-2">
+              <div className="flex items-center gap-2">
                 <Checkbox id="artist-private" checked={isPrivate} onCheckedChange={(v) => setIsPrivate(v === true)} />
-                <div className="space-y-1">
-                  <Label htmlFor="artist-private" className="font-normal">
-                    Private
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Blurs this artist's images in the Artists page's image panel.
-                  </p>
-                </div>
+                <Label htmlFor="artist-private" className="font-normal">
+                  Private
+                </Label>
+                <InfoPopover label="About Private">
+                  Blurs this artist's images and every item by this artist, and hides the name.
+                </InfoPopover>
               </div>
             )}
           </div>
