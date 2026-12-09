@@ -450,7 +450,7 @@ The list is the shared table (see [Table layouts](#table-layouts) below) with th
 an action to the whole selection at once — Edit fields, Assign tags, Set artist, Set year, Generate
 NFO, Edit sequence, add to the [compare list](#compare-list), Download file(s) (re-queues each
 selected item's own source URL — items with none are silently skipped), a Thumbnail submenu
-(Download thumbnail(s), [frame-matching](#frame-matching), sharpening — see AI Enhancement),
+(Download thumbnail(s), [frame-matching](#frame-matching), upscaling and sharpening — see AI Enhancement),
 Delete file (removes just the media file for every selected item, keeping the entries as
 placeholders — see Ghost items below), or Delete selected (remove the items entirely, optionally
 deleting their files).
@@ -1526,30 +1526,37 @@ back manually.
 
 ## AI Enhancement
 
-Upscales and sharpens low-resolution library thumbnails by calling a self-hosted Stable Diffusion
-WebUI (AUTOMATIC1111-compatible) instance's Extras (upscaler) API — nothing is generated and nothing
-leaves your own network. Off by
-default; configured entirely in Settings → AI Enhancement (instance URL/credentials, upscaler
-model, scaling mode, minimum-dimension threshold below which a thumbnail is considered eligible).
-The page title has an info icon ("Upscales and sharpens thumbnails with your Stable Diffusion WebUI. Set it up in Settings →
+"AI Enhancement" is the group name (page, feature switch, sidebar entry, history) for two operations that
+call a self-hosted Stable Diffusion WebUI (AUTOMATIC1111-compatible) instance's Extras (upscaler) API —
+nothing is generated and nothing leaves your own network:
+
+- **Upscale** — scales a thumbnail up, by the configured factor or to a target size, with the **Upscale model**.
+- **Sharpen** — a denoise/detail pass at the same size, with the **Sharpen model** (which follows the Upscale
+  model until you pick another one).
+
+Off by default; configured entirely in Settings → AI Enhancement (see below). The page title has an info icon ("Upscales and sharpens thumbnails with your Stable Diffusion WebUI. Set it up in Settings →
 AI Enhancement."), followed by the instance status badge, with the item being enhanced right now on the line below.
 
-- **Manual runs** — "Enhance Now" processes up to 5 eligible items per click; "Preview Eligible
-  Items" lists everything currently under the minimum-dimension threshold (uncapped) with a
-  per-row Enhance button to upscale just that one item. Which thumbnails are looked at is decided
+- **Manual runs** — "Upscale Now" upscales up to 5 eligible items per click (the "Max per batch run" setting);
+  "Preview Eligible Items" lists everything currently under the minimum-dimension threshold (uncapped) in the
+  "Items eligible for upscaling" dialog, where "Upscale Selected" upscales the ticked rows. Which thumbnails are looked at is decided
   from the dimensions stored on each library row, so only items stored under the threshold (or
   never measured) have their file opened; a thumbnail file replaced outside Packrat is not noticed
   until Packrat writes that thumbnail again.
 - **Scheduled sweeps** — when "Run automatically every hour" is on, the same eligibility check
   runs alongside the other hourly background sweeps, independent of the manual trigger.
-- **Auto-run on new downloads** — when enabled, a freshly-downloaded item's thumbnail is enhanced
-  immediately after the download completes (if eligible), without waiting for the next sweep.
-  Fresh downloads only, not redownloads.
+- **Auto-run on new downloads** — when "Upscale new downloads automatically" is on, a freshly-downloaded
+  item's thumbnail is upscaled immediately after the download completes (if eligible), without waiting for the
+  next sweep. Fresh downloads only, not redownloads.
+- **Which triggers are gated** — the hourly sweep, "Upscale Now", "Upscale Selected" and upscaling new downloads
+  only touch thumbnails whose longest side is below the minimum dimension (and the automatic ones skip an item
+  that failed within the last hour). The Library's manual **Upscale** and **Sharpen** are not gated by size or
+  by the failure cooldown: they are deliberate actions.
 - **History** — every attempted item (success or failure) is logged with before/after dimensions
-  and file size, the failure reason if any, and which of the three triggers above caused it. "Clear
+  and file size, the failure reason if any, which of the three triggers above caused it (scheduled, manual or automatic), and its type: **Upscale** or **Sharpen** (a column and a filter). "Clear
   All History" (Settings → AI Enhancement) wipes the whole log at once. With privacy on, the item
   titles of private items (private or inherited-private collection, or a private tag; judged by the
-  item's current state) are hashed in the history table and in the live "Enhancing: …" line (which
+  item's current state) are hashed in the history table and in the live "Enhancing: …" line (shown for either operation) (which
   stays hashed until the item's privacy is known) and are revealed **only** by the
   [reveal-all floating button](#reveal-all-floating-button) — there is no click-to-reveal here, and a
   hashed title is plain text rather than a link. Rows whose item was deleted are never hashed. The
@@ -1572,26 +1579,60 @@ AI Enhancement."), followed by the instance status badge, with the item being en
   (unless "Auto-approve enhanced thumbnails" is on, which skips the backup entirely — no
   Compare/Revert for that item afterward; the setting says so under its checkbox: "Originals aren't
   kept, so an enhanced thumbnail can't be compared or reverted."). The Compare dialog's title ⓘ says "The original is kept until you choose Keep Original or Keep Enhanced.", and the
-  "Items eligible for enhancement" dialog's says "Items whose thumbnail is below the minimum dimension set in Settings → AI Enhancement."
+  "Items eligible for upscaling" dialog's says "Items whose thumbnail is below the minimum dimension set in Settings → AI Enhancement."
   From the history table's Compare action: "Keep Original"
   reverts to the backup and discards the enhanced version; "Keep Enhanced" keeps the upscaled
   result and frees the backup. Clicking either image opens a fullscreen before/after slider —
   drag the divider to wipe between the two at full resolution.
+- **Upscale from the Library** — per item ("Upscale Thumbnail…" in the Thumbnail submenu of the actions menu)
+  or in bulk ("Upscale thumbnail(s)…" in the Library toolbar's Thumbnail submenu), next to Sharpen and under the
+  same visibility rules (not for a ghost or image item, only with AI Enhancement on, per-item entry disabled
+  without a thumbnail, bulk entry hidden when only image items are selected). It scales **exactly as the sweep
+  does** (the configured factor, or the target size) but skips the minimum-dimension gate, so it also works on a
+  thumbnail that is already big, and it ignores the failure cooldown. The history row is an Upscale / manual row;
+  Compare and Keep Original work like for any other run.
+  - *Multiply by a factor* compounds: every run multiplies the current size again. The confirmation says so
+    ("Scales the thumbnail by 4× with your Stable Diffusion WebUI, run in the background — progress on the AI
+    Enhancement page. Repeating it multiplies the size again. Revert with Keep Original in Compare (AI
+    Enhancement page), unless Auto-approve enhanced thumbnails is on.").
+  - *Scale to a target size* lands every thumbnail's longest side on the target; one already at or above it
+    is **skipped**, never run, and reported as "already at or above the target size" (the confirmation says
+    "Scales the thumbnail up to 1920 px on its longest side; thumbnails already that large are skipped. Runs with
+    your Stable Diffusion WebUI in the background — progress on the AI Enhancement page. Revert with Keep Original
+    in Compare (AI Enhancement page), unless Auto-approve enhanced thumbnails is on.").
+  - Titles: "Upscale this item's thumbnail?" / "Upscale N items' thumbnails?"; the bulk one adds "Items without a
+    thumbnail and image items are left out."
 - **Sharpen** — a separate denoise/detail pass (no resize), distinct from upscaling. Trigger it
-  per-item ("Sharpen Thumbnail" in the actions menu) or in bulk ("Sharpen Thumbnail(s)…" from the
+  per-item ("Sharpen Thumbnail…" in the actions menu) or in bulk ("Sharpen thumbnail(s)…" from the
   Library toolbar) — shares the same history log and Compare/Revert/Keep-Enhanced/Keep-Original
-  mechanics as upscale enhancements. Both confirmations read "A denoise/detail pass (no upscaling) via your
+  mechanics as upscale enhancements. It uses the **Sharpen model**, or the Upscale model while that is unset.
+  Both confirmations read "A denoise/detail pass (no upscaling) via your
   Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. Revert with Keep Original
   in Compare (AI Enhancement page), unless Auto-approve enhanced thumbnails is on." (the bulk one adds "Items without a
   thumbnail and image items are left out.").
 - **Image items are never enhanced** — an image item's thumbnail *is* the image file itself, so enhancing
-  it would overwrite the user's image. They are left out of everything here: the scheduled sweep, "Enhance
-  Now" and its count, the Eligible Items list, auto-run on new downloads, per-item and bulk Sharpen. The
-  Sharpen entries are hidden for an image item (and the bulk entry when only image items are selected;
+  it would overwrite the user's image. They are left out of everything here: the scheduled sweep, "Upscale
+  Now" and its count, the Eligible Items list, auto-run on new downloads, per-item and bulk Upscale and
+  Sharpen. The Upscale and Sharpen entries are hidden for an image item (and the bulk entry when only image items are selected;
   the bulk dialog leaves image items out), a bulk request skips them and reports how many, and a request
   for one image item is refused (`400`). A legacy row with no media type counts as an image item when its
   file extension says so. An earlier version could upscale a small image item in place; **Revert, Keep
   Enhanced and Compare still work** for any item that already has such a backup or history row.
+- **Settings → AI Enhancement** — the master switch ("Enable AI thumbnail enhancement", its ⓘ: "Upscales and sharpens
+  thumbnails with your own Stable Diffusion WebUI (AUTOMATIC1111-compatible); nothing leaves your network. It must
+  run with `--api`; if it uses `--api-auth`, enter the username and password below.") on top, then these cards,
+  all saved by the tab's one Save button:
+  - **Stable Diffusion connection** — URL, username, password and **Load models**, which fills both model
+    selects from the instance (the button then reads "Refresh models").
+  - **Upscaling** — Upscale model, Scaling (multiply by a factor / scale to a target size), Minimum dimension,
+    "Run automatically every hour", "Upscale new downloads automatically", Max per batch run.
+  - **Sharpening** — Sharpen model; its first option, "Same as Upscale model", is the default and follows the
+    Upscale model.
+  - **Originals** — "Auto-approve enhanced thumbnails" (applies to both operations; with it on no original is kept,
+    so there is no Compare or Revert).
+  - **History** — "Keep history for" (its ⓘ: "Entries older than this are deleted from the AI Enhancement history.
+    Your library thumbnails aren't affected, but an item's last entry takes its stored original with it.": the
+    retention cleanup frees the original exactly like deleting that last entry by hand) and "Clear All History".
 - **Starting Stable Diffusion from Packrat** — with the bundled
   [`tools/sd-launcher`](../tools/sd-launcher/README.md) running on the SD machine, the sidebar's
   **Actions** menu can start and stop the instance (see Host actions below); the sidebar status dot

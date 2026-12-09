@@ -22,7 +22,7 @@ import (
 
 // defaultMaxEnhancementsPerSweep is the fallback for
 // SettingThumbnailEnhancementMaxPerSweep when it's never been set — bounds
-// how many items one sweep (scheduled or a manual "Enhance now" click)
+// how many items one sweep (scheduled or a manual "Upscale Now" click)
 // processes, so a large backlog can't run unboundedly long against a local,
 // often slow, upscaler. User-configurable in Settings → AI Enhancement.
 const defaultMaxEnhancementsPerSweep = 5
@@ -78,7 +78,7 @@ func thumbnailIsMedia(deps Deps, item models.LibraryItem, thumbAbs string) bool 
 }
 
 // enhanceMu serializes every call to enhanceOne, regardless of which
-// trigger (scheduled sweep, manual "Enhance now"/per-item click, or
+// trigger (scheduled sweep, manual "Upscale Now"/per-item click, or
 // auto-on-download) initiated it. Without this, two triggers racing on the
 // same item could each pass eligibility, then both upscale it — compounding
 // the effect instead of one being a harmless no-op. See enhanceOne's
@@ -224,7 +224,7 @@ func RunDueEnhancements(ctx context.Context, deps Deps) {
 }
 
 // RunOnce processes up to cfg.maxPerSweep eligible items and returns how
-// many were attempted — also the manual "Enhance now" button's
+// many were attempted — also the manual "Upscale Now" button's
 // handler. Unlike RunDueEnhancements, this ignores scheduleEnabled — a
 // manual click should always work as long as the feature itself is
 // configured, regardless of whether the automatic sweep is turned off.
@@ -238,7 +238,7 @@ func RunOnce(ctx context.Context, deps Deps) (int, error) {
 
 // WouldRunCount reports how many items a RunOnce call would process right
 // now (findEligible's count, capped at cfg.maxPerSweep, recent failures
-// excluded) — used by the "Enhance Now" handler to answer synchronously
+// excluded) — used by the "Upscale Now" handler to answer synchronously
 // with a queued count before spawning the actual run in the background.
 func WouldRunCount(ctx context.Context, deps Deps) (int, error) {
 	cfg := loadConfig(ctx, deps.SettingsRepo)
@@ -411,7 +411,7 @@ type EligibleItem struct {
 // ListEligible reports every item findEligible would currently pick up —
 // unlike RunOnce/RunDueEnhancements, not capped at cfg.maxPerSweep, so the
 // dialog can show the full backlog even though only the first batch would
-// actually be processed on the next "Enhance now" click. Includes recently-
+// actually be processed on the next "Upscale Now" click. Includes recently-
 // failed items (unfiltered) so a user can deliberately retry one by hand.
 // Returns an empty list (not an error) when the feature is disabled or
 // unconfigured, same as a sweep would silently no-op.
@@ -440,7 +440,7 @@ func ListEligible(ctx context.Context, deps Deps) ([]EligibleItem, error) {
 }
 
 // EnhanceItems enhances a specific set of library items — the eligible-
-// items dialog's "Enhance Selected" bulk action. Unlike RunOnce/
+// items dialog's "Upscale Selected" bulk action. Unlike RunOnce/
 // RunDueEnhancements this bypasses cfg.maxPerSweep entirely: a user
 // explicitly picking items shouldn't be capped by a limit that exists to
 // bound bulk/background runs. Re-derives eligibility rather than trusting

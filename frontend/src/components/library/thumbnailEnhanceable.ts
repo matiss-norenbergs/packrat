@@ -34,10 +34,10 @@ export type UpscaleScaling = {
  */
 export function upscaleConfirmText(settings: UpscaleScaling | undefined): string {
   const revert = "Revert with Keep Original in Compare (AI Enhancement page), unless Auto-approve enhanced thumbnails is on."
-  const where = "run in the background — progress on the AI Enhancement page."
+  const progress = "progress on the AI Enhancement page."
   if (settings?.thumbnailEnhancementTargetMode === "resolution") {
-    return `Scales the thumbnail up to ${settings.thumbnailEnhancementTargetDim} px on its longest side; thumbnails already that large are skipped. Runs with your Stable Diffusion WebUI, ${where} ${revert}`
+    return `Scales the thumbnail up to ${settings.thumbnailEnhancementTargetDim} px on its longest side; thumbnails already that large are skipped. Runs with your Stable Diffusion WebUI in the background — ${progress} ${revert}`
   }
   const factor = settings?.thumbnailEnhancementFactor ?? 4
-  return `Scales the thumbnail by ${factor}× with your Stable Diffusion WebUI, ${where} Repeating it multiplies the size again. ${revert}`
+  return `Scales the thumbnail by ${factor}× with your Stable Diffusion WebUI, run in the background — ${progress} Repeating it multiplies the size again. ${revert}`
 }

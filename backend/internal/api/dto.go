@@ -1985,7 +1985,7 @@ type RunThumbnailEnhancementResponse struct {
 	SkippedAtTarget int `json:"skippedAtTarget,omitempty"`
 }
 
-// EnhanceItemsRequest backs the bulk "Enhance Selected" endpoint.
+// EnhanceItemsRequest backs the bulk "Upscale Selected" endpoint.
 type EnhanceItemsRequest struct {
 	ItemIds []int64 `json:"itemIds" binding:"required,min=1"`
 }
@@ -2007,7 +2007,7 @@ type BulkThumbnailOriginalsResponse struct {
 }
 
 // ThumbnailEnhancementEligibleItemResponse backs the "preview eligible
-// items" dialog — a live snapshot of what the next "Enhance now" (or
+// items" dialog — a live snapshot of what the next "Upscale Now" (or
 // scheduled sweep) would consider, not a completed-attempt audit row like
 // ThumbnailEnhancementHistoryResponse.
 type ThumbnailEnhancementEligibleItemResponse struct {

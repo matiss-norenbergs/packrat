@@ -24,7 +24,7 @@ vi.mock("./LibraryItemPreviewRow", () => ({ LibraryItemPreviewRow: ({ item }: { 
 
 const REVERT = "Revert with Keep Original in Compare (AI Enhancement page), unless Auto-approve enhanced thumbnails is on."
 const FACTOR_TEXT = `Scales the thumbnail by 3× with your Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. Repeating it multiplies the size again. ${REVERT}`
-const TARGET_TEXT = `Scales the thumbnail up to 1920 px on its longest side; thumbnails already that large are skipped. Runs with your Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. ${REVERT}`
+const TARGET_TEXT = `Scales the thumbnail up to 1920 px on its longest side; thumbnails already that large are skipped. Runs with your Stable Diffusion WebUI in the background — progress on the AI Enhancement page. ${REVERT}`
 
 type Resp = { queued: number; skipped?: number; skippedAtTarget?: number }
 function serve(settings: Partial<Settings>, upscaleResponse: Resp = { queued: 1 }) {

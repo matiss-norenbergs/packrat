@@ -696,7 +696,7 @@ func ThumbnailEnhancementTargetDim(ctx context.Context, repo *repository.Setting
 // pre-existing behavior — the hourly sweep ran whenever the feature itself
 // was enabled) if it's never been set or is corrupt. Independent of
 // ThumbnailEnhancementEnabled: turning this off keeps the feature usable
-// purely on-demand via the manual "Enhance now" trigger without the
+// purely on-demand via the manual "Upscale Now" trigger without the
 // background sweep ever running. Shared by GetSettings.
 func ThumbnailEnhancementScheduleEnabled(ctx context.Context, repo *repository.SettingsRepo) (bool, error) {
 	raw, err := repo.Get(ctx, models.SettingThumbnailEnhancementScheduleEnabled)
@@ -739,7 +739,7 @@ func ThumbnailEnhancementRetentionDays(ctx context.Context, repo *repository.Set
 // thumbnail_enhancement_max_per_sweep setting, defaulting to
 // defaultThumbnailEnhancementMaxPerSweep if it's never been set (or is
 // corrupt/non-positive). Bounds how many items one batch run (a scheduled
-// sweep or "Enhance now") processes — a direct per-item Enhance click
+// sweep or "Upscale Now") processes — a direct Upscale Selected click
 // always ignores this and processes just the one item picked. Shared by
 // GetSettings.
 func ThumbnailEnhancementMaxPerSweep(ctx context.Context, repo *repository.SettingsRepo) (int, error) {

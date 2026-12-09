@@ -89,7 +89,7 @@ const (
 	SettingThumbnailEnhancementTargetMode = "thumbnail_enhancement_target_mode" // "factor" | "resolution"; default "factor"
 	SettingThumbnailEnhancementTargetDim  = "thumbnail_enhancement_target_dim"  // int as string; default "1920" (1080p on a 16:9 thumbnail)
 	// SettingThumbnailEnhancementScheduleEnabled controls only the hourly
-	// automatic sweep (RunDueEnhancements) — the manual "Enhance now"
+	// automatic sweep (RunDueEnhancements) — the manual "Upscale Now"
 	// trigger (RunOnce) ignores it and only checks the master Enabled flag
 	// above, so turning this off lets the feature stay usable purely
 	// on-demand without the background sweep ever running.
@@ -111,7 +111,7 @@ const (
 	// for the next scheduled sweep. Fresh downloads only, not redownloads.
 	SettingThumbnailEnhancementAutoOnDownload = "thumbnail_enhancement_auto_on_download" // bool, default false
 	// SettingThumbnailEnhancementMaxPerSweep bounds how many items one batch
-	// run (a scheduled sweep or a manual "Enhance now" click) processes, so
+	// run (a scheduled sweep or a manual "Upscale Now" click) processes, so
 	// a large backlog can't run unboundedly long against a local, often
 	// slow, upscaler. Doesn't apply to a direct per-item Enhance click,
 	// which always processes exactly the one item picked.

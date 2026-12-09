@@ -202,7 +202,7 @@ func ClearThumbnailEnhancementHistory(deps thumbnailenhance.Deps) gin.HandlerFun
 	}
 }
 
-// RunThumbnailEnhancementNow backs the "Enhance now" button — fire-and-
+// RunThumbnailEnhancementNow backs the "Upscale Now" button — fire-and-
 // forget: computes how many items would run (synchronously, cheap), spawns
 // the actual sweep detached from this request's context (so closing the tab
 // mid-run no longer cancels it), and responds immediately. Progress streams
@@ -371,7 +371,7 @@ func queueEnhanceBatch(c *gin.Context, deps thumbnailenhance.Deps, bg bgtasks.Ru
 }
 
 // EnhanceThumbnailItemsNow backs the eligible-items dialog's toolbar
-// "Enhance Selected" button — fire-and-forget, same pattern as
+// "Upscale Selected" button — fire-and-forget, same pattern as
 // RunThumbnailEnhancementNow: spawns the batch detached from this request
 // and responds immediately, with progress streaming live over
 // enhance_progress. Bypasses the sweep cap entirely and ignores the failure

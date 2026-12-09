@@ -1425,7 +1425,8 @@ list.
   "featureSystemEventsEnabled": true, "systemEventsRetentionCount": 0,
   "thumbnailEnhancementEnabled": false, "thumbnailEnhancementUrl": "",
   "thumbnailEnhancementUsername": "", "thumbnailEnhancementPassword": "",
-  "thumbnailEnhancementUpscaler": "R-ESRGAN 4x+", "thumbnailEnhancementMinDim": 720,
+  "thumbnailEnhancementUpscaler": "R-ESRGAN 4x+", "thumbnailEnhancementSharpenUpscaler": "",
+  "thumbnailEnhancementMinDim": 720,
   "thumbnailEnhancementFactor": 4, "thumbnailEnhancementTargetMode": "factor",
   "thumbnailEnhancementTargetDim": 1920, "thumbnailEnhancementScheduleEnabled": true,
   "thumbnailEnhancementRetentionDays": 0, "thumbnailEnhancementAutoApprove": false,
@@ -1479,7 +1480,10 @@ Other fields, each configured on its own Settings tab (see `docs/FEATURES.md` �
   Backup.
 - `thumbnailEnhancement*` configure AI Enhancement (see that section); `thumbnailEnhancementPassword`
   is returned in plaintext like `jellyfinApiKey`. `thumbnailEnhancementTargetMode` is
-  `"factor"|"resolution"`.
+  `"factor"|"resolution"`. `thumbnailEnhancementUpscaler` is the **Upscale** model;
+  `thumbnailEnhancementSharpenUpscaler` is the **Sharpen** model and is returned exactly as stored: `""`
+  (the default, nothing stored) means "follow the Upscale model". Like the Upscale model it is a free string
+  (no validation); PATCH `""` to go back to following it.
 
 ### `PATCH /api/settings` — every field optional, only provided ones are persisted
 
@@ -2347,11 +2351,12 @@ See [FEATURES.md](FEATURES.md#ai-enhancement) for what this does and how the thr
 | DELETE | `/api/thumbnail-enhancement/history/:id` | Delete one history entry |
 | POST | `/api/thumbnail-enhancement/history/bulk-delete` | Delete many history entries |
 | POST | `/api/thumbnail-enhancement/history/clear` | Delete every history entry |
-| POST | `/api/thumbnail-enhancement/run` | Run a sweep now ("Enhance Now") |
+| POST | `/api/thumbnail-enhancement/run` | Run a sweep now ("Upscale Now") |
 | POST | `/api/thumbnail-enhancement/upscalers` | List upscaler models from a (possibly unsaved) instance URL |
 | GET | `/api/thumbnail-enhancement/status` | Configured/reachable status |
 | GET | `/api/thumbnail-enhancement/eligible` | Every currently-eligible item (uncapped) |
-| POST | `/api/thumbnail-enhancement/items/bulk-run` | Enhance a specific set of items now |
+| POST | `/api/thumbnail-enhancement/items/bulk-run` | Upscale a specific set of eligible items now (the eligible-items dialog) |
+| POST | `/api/thumbnail-enhancement/items/bulk-upscale` | Upscale a specific set per the configured scaling, without the minimum-dimension gate (the Library's manual Upscale) |
 | POST | `/api/thumbnail-enhancement/items/bulk-sharpen` | Sharpen (denoise/detail, no resize) a specific set |
 | POST | `/api/thumbnail-enhancement/items/:id/revert` | Revert one item to its pre-enhancement backup |
 | DELETE | `/api/thumbnail-enhancement/items/:id/original` | Discard one item's backup, keep the enhanced result |
@@ -2436,14 +2441,28 @@ Every item the next sweep would pick up, uncapped (a real run stops at the sweep
 `recentlyFailedAt` is set when the item's last attempt failed within the past hour — automatic
 runs skip it during that cooldown, but it still shows here so it stays manually retryable.
 
-### `POST /api/thumbnail-enhancement/items/bulk-run` / `.../items/bulk-sharpen`
+### `POST /api/thumbnail-enhancement/items/bulk-run` / `.../items/bulk-upscale` / `.../items/bulk-sharpen`
 
 ```json
 { "itemIds": [1, 2, 3] }
 ```
 
 `itemIds` required, at least one. `202 {"queued": 3}`. Fire-and-forget; bypasses the sweep cap and
-ignores the failure cooldown (explicit selection).
+ignores the failure cooldown (explicit selection). Image items are left out (`"skipped": n` when any; a
+single image item is `400`), as are unknown ids and items without a thumbnail (silently).
+
+- `bulk-run` is gated like the sweep: only items whose thumbnail is below the minimum dimension run
+  (history: Upscale, manual).
+- `bulk-upscale` is the Library's manual Upscale: it uses the configured scaling (factor, or target size ÷
+  the thumbnail's longest side) with the **Upscale** model, **no** minimum-dimension gate and no re-probe guard
+  (history: Upscale, manual). In `targetMode: "resolution"`, items whose thumbnail's longest side is already at
+  or above `thumbnailEnhancementTargetDim` are not run (and get no history row); the response counts them in
+  `"skippedAtTarget": n` (omitted when 0, and never present on the other two endpoints), e.g.
+  `202 {"queued": 1, "skippedAtTarget": 3}`. The handler probes the thumbnails before answering so the count is
+  exact; `queued` is what was handed to the background run. In factor mode nothing is skipped and repeating the
+  request multiplies the size again.
+- `bulk-sharpen` runs at factor 1.0 with the **Sharpen** model (`thumbnailEnhancementSharpenUpscaler`, or the
+  Upscale model when that is `""`); no size gate.
 
 ### `POST /api/thumbnail-enhancement/items/:id/revert` / `DELETE .../items/:id/original`
 
