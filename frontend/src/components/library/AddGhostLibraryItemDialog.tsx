@@ -230,7 +230,7 @@ export function AddGhostLibraryItemDialog({ open, onOpenChange }: AddGhostLibrar
                   <SelectItem value="audio">Audio</SelectItem>
                 </SelectContent>
               </Select>
-              <InfoPopover label="About Type">
+              <InfoPopover label="About the placeholder type">
                 No file exists yet, so this can't be detected automatically — it just picks the
                 placeholder icon shown until the item is downloaded.
               </InfoPopover>

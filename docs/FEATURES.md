@@ -1039,7 +1039,7 @@ A scratch list for lining files up to play back side by side. Add files from the
 (select one or more items, or whole collections) via "Add to compare list" — the list persists
 server-side across sessions until you remove items or clear it. From the Compare list page, check
 up to 6 files and hit **Play selected** to open a side-by-side playback grid (1×1, 2×1, 2×2 or 3×2 for 1–6 files).
-An info icon next to the page title ("Play up to 6 files side by side.") replaces the old subtitle.
+An info icon next to the page title says: "Play up to 6 files side by side."
 
 A blurred, unrevealed item's tile in the Compare list hashes its title **and its artist name** like every other
 tile; revealing the item shows both.
@@ -1526,8 +1526,9 @@ back manually.
 
 ## AI Enhancement
 
-Upscales low-resolution library thumbnails by calling a self-hosted Stable Diffusion WebUI
-(AUTOMATIC1111-compatible) instance's upscale-only API — nothing leaves your own network. Off by
+Upscales and sharpens low-resolution library thumbnails by calling a self-hosted Stable Diffusion
+WebUI (AUTOMATIC1111-compatible) instance's Extras (upscaler) API — nothing is generated and nothing
+leaves your own network. Off by
 default; configured entirely in Settings → AI Enhancement (instance URL/credentials, upscaler
 model, scaling mode, minimum-dimension threshold below which a thumbnail is considered eligible).
 The page title has an info icon ("Upscales and sharpens thumbnails with your Stable Diffusion WebUI. Set it up in Settings →
@@ -1775,7 +1776,7 @@ destructive actions and the 2FA setup steps stay visible.
   (blurring, lock icons, the reveal-all floating button, the Private checkboxes on collections and tags) is
   hidden app-wide, yet each collection's/tag's own Private flag is kept, so turning it back on
   restores the blurring exactly (the same goes for artists' Private checkbox). Below it: **Blur strength**
-  (weak / default / strong; formerly "Private Collection Blur Strength"), how strongly every blurred
+  (weak / default / strong), how strongly every blurred
   thumbnail and image in the app is blurred until clicked to reveal, whether it's private through a
   collection, a tag or an artist; and **Show private items unblurred in Browse** (Browse only; Library and
   Collections keep blurring).
@@ -1831,8 +1832,10 @@ destructive actions and the 2FA setup steps stay visible.
   download completes: nothing, rescan the entire library, or rescan only the specific Jellyfin
   library linked to the download's collection (set per-collection in Collections → Edit). A burst
   of downloads within a short window is coalesced into a single rescan rather than one per file.
-  "Rescan Library Now" triggers one manually at any time. It uses the *saved* URL and API key (the line
-  next to it says "Uses the saved URL and API key — save changes first.").
+  "Rescan Library Now" triggers one manually at any time. It uses the *saved* URL and API key, so it is
+  disabled while the Enable switch, the URL or the API key has unsaved changes (or the saved settings
+  are disabled or lack a URL or key); the line next to it says "Uses the saved URL and API key — save
+  changes first." Save, and it becomes available.
 - **Notifications** — one toggle for desktop/OS notifications, covering: a download
   completing/failing/being cancelled, a thumbnail finishing AI Enhancement, a Frame Match being
   found, a scheduled subscription check finding new items, or a scheduled backup failing. Fires

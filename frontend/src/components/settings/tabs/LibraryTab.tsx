@@ -100,7 +100,7 @@ function LibraryTabBody({ settings }: { settings: Settings }) {
             <Label htmlFor="library-autoplay" className="font-normal">
               Autoplay
             </Label>
-            <InfoPopover label="About Autoplay">
+            <InfoPopover label="About autoplay on open">
               Starts playback when you open a library item (a private one once you reveal it).
             </InfoPopover>
           </div>
