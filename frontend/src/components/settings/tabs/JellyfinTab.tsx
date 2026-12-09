@@ -44,6 +44,11 @@ function JellyfinTabBody({ settings }: { settings: Settings }) {
   if (apiKey !== settings.jellyfinApiKey) payload.jellyfinApiKey = apiKey
   if (refreshMode !== settings.jellyfinRefreshMode) payload.jellyfinRefreshMode = refreshMode
   const dirty = Object.keys(payload).length > 0
+  // The rescan request takes no arguments and reads the SAVED connection, so the button only works when the
+  // connection on screen is the saved one (and the saved one is complete).
+  const connectionUnsaved =
+    enabled !== settings.jellyfinEnabled || url !== settings.jellyfinUrl || apiKey !== settings.jellyfinApiKey
+  const savedConnectionComplete = settings.jellyfinEnabled && !!settings.jellyfinUrl && !!settings.jellyfinApiKey
 
   return (
     <div className="flex min-h-full flex-col">
@@ -112,7 +117,7 @@ function JellyfinTabBody({ settings }: { settings: Settings }) {
               <Button
                 variant="outline"
                 onClick={() => rescan.mutate()}
-                disabled={!enabled || !url || !apiKey || rescan.isPending}
+                disabled={connectionUnsaved || !savedConnectionComplete || rescan.isPending}
               >
                 {rescan.isPending ? "Rescanning…" : "Rescan Library Now"}
               </Button>

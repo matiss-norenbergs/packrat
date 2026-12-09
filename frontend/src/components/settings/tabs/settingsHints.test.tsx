@@ -5,7 +5,7 @@ import { FeaturesTab } from "@/components/settings/tabs/FeaturesTab"
 import { JellyfinTab } from "@/components/settings/tabs/JellyfinTab"
 import { PrivacyTab } from "@/components/settings/tabs/PrivacyTab"
 import { ThumbnailEnhancementTab } from "@/components/settings/tabs/ThumbnailEnhancementTab"
-import { mockFetch, renderWithProviders } from "@/test/mockApi"
+import { bodyOf, callsTo, mockFetch, renderWithProviders } from "@/test/mockApi"
 import type { Settings } from "@/types/api"
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
@@ -43,6 +43,102 @@ async function openInfo(name: string) {
   await userEvent.keyboard("{Enter}")
   return screen.findByRole("dialog", { name })
 }
+
+describe("Jellyfin rescan button", () => {
+  const RESCAN = "Rescan Library Now"
+  const NOTE = "Uses the saved URL and API key — save changes first."
+
+  // Serves GET/PATCH /settings from a mutable copy so Save is reflected on the next read.
+  function serve(initial: Partial<Settings>) {
+    let current = { ...SETTINGS, ...initial } as Settings
+    return mockFetch((url, init) => {
+      if (url.endsWith("/settings")) {
+        if (init.method === "PATCH") {
+          const b = JSON.parse(init.body as string)
+          current = {
+            ...current,
+            ...(b.jellyfinEnabled !== undefined && { jellyfinEnabled: b.jellyfinEnabled }),
+            ...(b.jellyfinUrl !== undefined && { jellyfinUrl: b.jellyfinUrl }),
+            ...(b.jellyfinApiKey !== undefined && { jellyfinApiKey: b.jellyfinApiKey }),
+          }
+        }
+        return { status: 200, body: current }
+      }
+      if (url.endsWith("/jellyfin/rescan")) return { status: 204 }
+      return { status: 404 }
+    })
+  }
+
+  it("is enabled when the saved connection is on screen, and a click sends the rescan", async () => {
+    const fetchMock = serve({})
+    renderWithProviders(<JellyfinTab />)
+    const button = await screen.findByRole("button", { name: RESCAN })
+    expect(button).toBeEnabled()
+    expect(screen.getByText(NOTE)).toBeInTheDocument()
+    await userEvent.click(button)
+    await waitFor(() => expect(callsTo(fetchMock, "/jellyfin/rescan")).toHaveLength(1))
+  })
+
+  it("is disabled while the URL is edited and enabled again once the edit is reverted", async () => {
+    serve({})
+    renderWithProviders(<JellyfinTab />)
+    const url = await screen.findByLabelText("URL")
+    await userEvent.type(url, "x")
+    expect(url).toHaveValue("http://jellyfin:8096x")
+    expect(screen.getByRole("button", { name: RESCAN })).toBeDisabled()
+    expect(screen.getByText(NOTE)).toBeInTheDocument()
+    await userEvent.type(url, "{Backspace}")
+    expect(url).toHaveValue("http://jellyfin:8096")
+    expect(screen.getByRole("button", { name: RESCAN })).toBeEnabled()
+  })
+
+  it("is disabled while the API key is edited", async () => {
+    serve({})
+    renderWithProviders(<JellyfinTab />)
+    const key = await screen.findByLabelText("API Key")
+    await userEvent.type(key, "2")
+    expect(key).toHaveValue("key2")
+    expect(screen.getByRole("button", { name: RESCAN })).toBeDisabled()
+  })
+
+  it("is disabled when Enable is unticked but saved as enabled", async () => {
+    serve({})
+    renderWithProviders(<JellyfinTab />)
+    const box = await screen.findByRole("checkbox", { name: "Enable Jellyfin" })
+    await userEvent.click(box)
+    expect(box).not.toBeChecked()
+    expect(screen.getByRole("button", { name: RESCAN })).toBeDisabled()
+  })
+
+  it("is disabled when saved as disabled but the draft is ticked with a URL and key", async () => {
+    serve({ jellyfinEnabled: false })
+    renderWithProviders(<JellyfinTab />)
+    const box = await screen.findByRole("checkbox", { name: "Enable Jellyfin" })
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(box).toBeChecked()
+    expect(screen.getByLabelText("URL")).toHaveValue("http://jellyfin:8096")
+    expect(screen.getByRole("button", { name: RESCAN })).toBeDisabled()
+  })
+
+  it("is disabled when the saved settings have no API key", async () => {
+    serve({ jellyfinApiKey: "" })
+    renderWithProviders(<JellyfinTab />)
+    expect(await screen.findByLabelText("API Key")).toHaveValue("")
+    expect(screen.getByRole("button", { name: RESCAN })).toBeDisabled()
+  })
+
+  it("becomes enabled after Save makes the draft the saved connection", async () => {
+    const fetchMock = serve({ jellyfinEnabled: false })
+    renderWithProviders(<JellyfinTab />)
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Enable Jellyfin" }))
+    expect(screen.getByRole("button", { name: RESCAN })).toBeDisabled()
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.getByRole("button", { name: RESCAN })).toBeEnabled())
+    const patch = fetchMock.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === "PATCH")
+    expect(patch && bodyOf(patch)).toEqual({ jellyfinEnabled: true })
+  })
+})
 
 describe("Settings hints", () => {
   it("Features: the card keeps one visible line and points to the other switches from its info icon", async () => {
