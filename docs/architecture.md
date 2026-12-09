@@ -2239,7 +2239,8 @@ it when nothing is stored; a stored choice wins everywhere.
   warning, but the explicit prop keeps the intent visible and stays correct if a version that warns comes back. Library
   dialogs follow this (see docs/FEATURES.md → Library → Dialog hints), and so do the Downloads, Subscriptions, Collections,
   Artists, Tags, Backup, AI Enhancement and sidebar ones. Where no field is the natural first focus (the filename template
-  builder, Known items, Items eligible for enhancement), `onOpenAutoFocus={focusPastHeader}` (`lib/dialogFocus.ts`) focuses
+  builder, Known items, Items eligible for enhancement) or `autoFocus` loses to Radix inside a nested dialog (Link to a library item),
+  `onOpenAutoFocus={focusPastHeader}` (`lib/dialogFocus.ts`) focuses
   the first tabbable element outside the dialog header, i.e. what Radix chose before the title icon existed. A checkbox's
   explanation is an `InfoPopover` sibling of its `Label` (the label stays plain text, so the checkbox keeps its name); a
   section heading (New Download → Advanced) puts the icon beside the heading or toggle button, never inside a button.

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { InfoPopover } from "@/components/ui/info-popover"
+import { focusPastHeader } from "@/lib/dialogFocus"
 import { Input } from "@/components/ui/input"
 import { QueryErrorNotice } from "@/components/QueryErrorNotice"
 import { LibraryItemPreviewRow } from "@/components/library/LibraryItemPreviewRow"
@@ -63,7 +64,7 @@ export function LinkLibraryItemDialog({ subscriptionId, entry, onOpenChange }: L
 
   return (
     <Dialog open={entry != null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg min-w-0" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-lg min-w-0" aria-describedby={undefined} onOpenAutoFocus={focusPastHeader}>
         <DialogHeader className="min-w-0">
           <div className="flex min-w-0 items-center gap-1">
             <DialogTitle className="truncate">Link "{entry?.title || "entry"}" to a library item</DialogTitle>
