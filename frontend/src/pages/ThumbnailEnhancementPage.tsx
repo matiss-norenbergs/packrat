@@ -48,8 +48,7 @@ import { useHoverPopover } from "@/lib/useHoverPopover"
 import { TOUCH_HIT_AREA } from "@/lib/touchTarget"
 import { PageHeader } from "@/components/ui/page-header"
 
-// The page-header info text. Interim wording: whether the feature is called "Upscale" or "Enhance" is still
-// undecided, so it lives in this one place.
+// The page-header info text.
 const AI_ENHANCEMENT_INFO =
   "Upscales and sharpens thumbnails with your Stable Diffusion WebUI. Set it up in Settings → AI Enhancement."
 
@@ -406,7 +405,7 @@ export function ThumbnailEnhancementPage() {
               ) : (
                 <Wand2 className="h-4 w-4" />
               )}
-              {runNow.isPending ? "Enhancing…" : "Enhance Now"}
+              {runNow.isPending ? "Upscaling…" : "Upscale Now"}
             </Button>
             <Button variant="outline" size="sm" onClick={() => setEligibleOpen(true)} disabled={!enabled}>
               <ListChecks className="h-4 w-4" />

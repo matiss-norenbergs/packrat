@@ -122,6 +122,27 @@ async function pickFilter(index: number, option: string) {
   await user.click(await screen.findByRole("option", { name: option }))
 }
 
+describe("ThumbnailEnhancementPage Upscale Now button", () => {
+  it('is named "Upscale Now" and reads "Upscaling…" while the run is being queued', async () => {
+    const base = serve([entry(1, "Alpha")])
+    let started = false
+    vi.stubGlobal("fetch", (url: string, init: never) => {
+      if (url.endsWith("/thumbnail-enhancement/run")) {
+        started = true
+        return new Promise(() => {}) // never answers: the button stays pending
+      }
+      return base(url, init)
+    })
+    renderPage()
+    await screen.findByText("Alpha")
+    expect(screen.queryByRole("button", { name: "Enhance Now" })).toBeNull()
+    await userEvent.setup().click(toolbarButton("Upscale Now"))
+    await waitFor(() => expect(toolbarButton("Upscaling…")).toBeDisabled())
+    expect(started).toBe(true)
+    expect(screen.queryByRole("button", { name: "Enhancing…" })).toBeNull()
+  })
+})
+
 describe("ThumbnailEnhancementPage table", () => {
   it("renders every column: item link vs plain/hashed title, status badges, trigger, type, dimensions, size, date, Compare", async () => {
     serve(

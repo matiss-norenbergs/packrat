@@ -1364,6 +1364,16 @@ export function enhanceThumbnailItems(itemIds: number[]): Promise<RunThumbnailEn
   })
 }
 
+// upscaleThumbnailItems upscales per the configured scaling (factor or target size), with no minimum-dimension
+// gate — the Library's single-item "Upscale Thumbnail…" entry and the bulk toolbar action both call this.
+// The response's skippedAtTarget counts items already at or above the target size (target-size scaling only).
+export function upscaleThumbnailItems(itemIds: number[]): Promise<RunThumbnailEnhancementResult> {
+  return request<RunThumbnailEnhancementResult>("/thumbnail-enhancement/items/bulk-upscale", {
+    method: "POST",
+    body: JSON.stringify({ itemIds }),
+  })
+}
+
 // sharpenThumbnailItems runs a denoise/detail-only pass (no resize) — the
 // Library toolbar's "Sharpen Thumbnail(s)…" bulk action and an item's
 // single-item "Sharpen Thumbnail" menu entry both call this.

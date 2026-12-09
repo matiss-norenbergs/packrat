@@ -276,10 +276,10 @@ describe("AI Enhancement dialogs (AI-01, AI-02)", () => {
 
   it("Eligible items: the definition sits behind a title icon, the table keeps the initial focus", async () => {
     providers(<EligibleItemsDialog open onOpenChange={() => {}} />)
-    const dialog = await named("Items eligible for enhancement")
+    const dialog = await named("Items eligible for upscaling")
     expect(dialog).not.toHaveAttribute("aria-describedby")
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Select all" })).toHaveFocus())
-    expect(await openInfo("About Items eligible for enhancement")).toBe("Items whose thumbnail is below the minimum dimension set in Settings → AI Enhancement.")
+    expect(await openInfo("About Items eligible for upscaling")).toBe("Items whose thumbnail is below the minimum dimension set in Settings → AI Enhancement.")
     expect(screen.queryByText(/enhance the whole backlog/)).toBeNull()
   })
 })

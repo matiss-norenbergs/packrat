@@ -21,6 +21,7 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  Maximize2,
   Sparkles,
   Tags,
   Trash2,
@@ -67,7 +68,7 @@ import { BulkRedownloadLibraryItemsDialog } from "./BulkRedownloadLibraryItemsDi
 import { BulkSetArtistDialog } from "./BulkSetArtistDialog"
 import { BulkSetGenerateNfoDialog } from "./BulkSetGenerateNfoDialog"
 import { BulkSetYearDialog } from "./BulkSetYearDialog"
-import { BulkSharpenThumbnailsDialog } from "./BulkSharpenThumbnailsDialog"
+import { BulkEnhanceThumbnailsDialog } from "./BulkEnhanceThumbnailsDialog"
 import { EditSequenceDialog } from "./EditSequenceDialog"
 import { NONE, PAGINATION_DISABLED, type LibraryToolbarState, useLibraryToolbar } from "./useLibraryToolbar"
 
@@ -116,7 +117,9 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
     setBulkFrameMatchMode,
     bulkSharpenOpen,
     setBulkSharpenOpen,
-    sharpenAvailable,
+    bulkUpscaleOpen,
+    setBulkUpscaleOpen,
+    enhanceAvailable,
     editSequenceOpen,
     setEditSequenceOpen,
     addToCompareOpen,
@@ -186,10 +189,15 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
                     </DropdownMenuItem>
                   </>
                 )}
-                {settings?.thumbnailEnhancementEnabled && sharpenAvailable && (
-                  <DropdownMenuItem onSelect={() => setBulkSharpenOpen(true)}>
-                    <Sparkles /> Sharpen thumbnail(s)…
-                  </DropdownMenuItem>
+                {settings?.thumbnailEnhancementEnabled && enhanceAvailable && (
+                  <>
+                    <DropdownMenuItem onSelect={() => setBulkUpscaleOpen(true)}>
+                      <Maximize2 /> Upscale thumbnail(s)…
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setBulkSharpenOpen(true)}>
+                      <Sparkles /> Sharpen thumbnail(s)…
+                    </DropdownMenuItem>
+                  </>
                 )}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
@@ -216,7 +224,8 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
             onOpenChange={(open) => !open && setBulkFrameMatchMode(null)}
           />
         )}
-        <BulkSharpenThumbnailsDialog open={bulkSharpenOpen} onOpenChange={setBulkSharpenOpen} />
+        <BulkEnhanceThumbnailsDialog mode="upscale" open={bulkUpscaleOpen} onOpenChange={setBulkUpscaleOpen} />
+        <BulkEnhanceThumbnailsDialog mode="sharpen" open={bulkSharpenOpen} onOpenChange={setBulkSharpenOpen} />
         <BulkDeleteLibraryItemFilesDialog open={bulkDeleteFileOpen} onOpenChange={setBulkDeleteFileOpen} />
         <BulkDeleteLibraryItemsDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen} />
         <EditSequenceDialog open={editSequenceOpen} onOpenChange={setEditSequenceOpen} />

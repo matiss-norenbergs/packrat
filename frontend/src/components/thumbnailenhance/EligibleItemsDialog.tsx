@@ -62,7 +62,7 @@ const columns: ColumnDef<ThumbnailEnhancementEligibleItem>[] = [
       item.isProcessing ? (
         <Badge variant="secondary" className="gap-1">
           <Loader2 className="h-3 w-3 animate-spin" />
-          Enhancing…
+          Upscaling…
         </Badge>
       ) : item.recentlyFailedAt ? (
         <Tooltip>
@@ -107,8 +107,8 @@ export function EligibleItemsDialog({ open, onOpenChange }: EligibleItemsDialogP
       <DialogContent className="sm:max-w-4xl min-w-0" aria-describedby={undefined} onOpenAutoFocus={focusPastHeader}>
         <DialogHeader>
           <div className="flex items-center gap-1">
-            <DialogTitle>Items eligible for enhancement</DialogTitle>
-            <InfoPopover label="About Items eligible for enhancement">
+            <DialogTitle>Items eligible for upscaling</DialogTitle>
+            <InfoPopover label="About Items eligible for upscaling">
               Items whose thumbnail is below the minimum dimension set in Settings → AI Enhancement.
             </InfoPopover>
           </div>
@@ -131,7 +131,7 @@ export function EligibleItemsDialog({ open, onOpenChange }: EligibleItemsDialogP
           toolbar={
             <Button size="sm" disabled={selection.size === 0 || enhanceItems.isPending} onClick={handleEnhanceSelected}>
               <Sparkles className="h-4 w-4" />
-              Enhance Selected
+              Upscale Selected
             </Button>
           }
         />

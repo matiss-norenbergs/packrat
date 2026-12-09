@@ -16,6 +16,7 @@ import {
   revertThumbnailOriginal,
   runThumbnailEnhancementNow,
   sharpenThumbnailItems,
+  upscaleThumbnailItems,
   type ThumbnailEnhancementHistoryParams,
 } from "@/lib/api"
 import { libraryQueryKey } from "./useLibrary"
@@ -53,10 +54,10 @@ export function useRunThumbnailEnhancementNow() {
   return useMutation({
     mutationFn: runThumbnailEnhancementNow,
     onSuccess: (result) => {
-      toast.success(result.queued > 0 ? `Queued ${result.queued} item(s) for enhancement` : "Nothing to enhance right now")
+      toast.success(result.queued > 0 ? `Queued ${result.queued} item(s) for upscaling` : "Nothing to upscale right now")
       queryClient.invalidateQueries({ queryKey: thumbnailEnhancementEligibleQueryKey })
     },
-    onError: (err: Error) => toast.error(`Enhancement run failed: ${err.message}`),
+    onError: (err: Error) => toast.error(`Upscale run failed: ${err.message}`),
   })
 }
 
@@ -104,7 +105,7 @@ export function useThumbnailEnhancementEligible(enabled: boolean) {
 }
 
 // useEnhanceThumbnailItems backs the eligible-items dialog's toolbar
-// "Enhance Selected" button — fire-and-forget, like the "Enhance Now"
+// "Upscale Selected" button — fire-and-forget, like the "Upscale Now"
 // button; live status streams over the enhance_progress WebSocket event
 // (see useDownloadsSocket) rather than this mutation's own completion.
 export function useEnhanceThumbnailItems() {
@@ -112,11 +113,39 @@ export function useEnhanceThumbnailItems() {
   return useMutation({
     mutationFn: enhanceThumbnailItems,
     onSuccess: (result) => {
-      toast.success(`Queued ${result.queued} item(s) for enhancement`)
+      toast.success(`Queued ${result.queued} item(s) for upscaling`)
     },
-    onError: (err: Error) => toast.error(`Enhancement failed: ${err.message}`),
+    onError: (err: Error) => toast.error(`Upscale failed: ${err.message}`),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: thumbnailEnhancementEligibleQueryKey })
+      queryClient.invalidateQueries({ queryKey: libraryQueryKey })
+    },
+  })
+}
+
+// useUpscaleThumbnailItems backs the Library toolbar's "Upscale Thumbnail(s)…"
+// bulk action and an item's single-item "Upscale Thumbnail…" menu entry —
+// fire-and-forget like useSharpenThumbnailItems. In target-size scaling the
+// server leaves out items already at or above the target; the toast says how
+// many (never a silent skip).
+export function useUpscaleThumbnailItems() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: upscaleThumbnailItems,
+    onSuccess: (result) => {
+      const left = [
+        result.skipped ? `${result.skipped} image item(s) skipped` : "",
+        result.skippedAtTarget ? `${result.skippedAtTarget} already at or above the target size` : "",
+      ].filter(Boolean)
+      const suffix = left.length > 0 ? ` (${left.join(", ")})` : ""
+      if (result.queued === 0 && result.skippedAtTarget) {
+        toast.info(`Nothing to upscale: ${result.skippedAtTarget} item(s) already at or above the target size${result.skipped ? ` (${result.skipped} image item(s) skipped)` : ""}`)
+        return
+      }
+      toast.success(`Queued ${result.queued} item(s) for upscaling${suffix}`)
+    },
+    onError: (err: Error) => toast.error(`Upscale failed: ${err.message}`),
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: libraryQueryKey })
     },
   })
