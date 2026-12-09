@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
+import { focusPastHeader } from "@/lib/dialogFocus"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -129,13 +130,12 @@ export function FilenameTemplateBuilderDialog({ value, onApply, previewVars }: F
       >
         <Wand2 className="h-3.5 w-3.5" />
       </TooltipIconButton>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl" aria-describedby={undefined} onOpenAutoFocus={focusPastHeader}>
         <DialogHeader>
-          <DialogTitle>Filename Template Builder</DialogTitle>
-          <DialogDescription>
-            Add fields and choose how each is formatted — how words within a field are joined, and
-            how numbers are zero-padded. Add a "/" separator to create a subfolder.
-          </DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>Filename Template Builder</DialogTitle>
+            <InfoPopover label="About Filename Template Builder">Add a "/" separator to create a subfolder.</InfoPopover>
+          </div>
         </DialogHeader>
 
         <div className="space-y-3">

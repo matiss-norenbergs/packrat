@@ -7,7 +7,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -268,12 +267,9 @@ export function BulkDownloadDialog() {
         </TooltipTrigger>
         <TooltipContent>Bulk Download</TooltipContent>
       </Tooltip>
-      <DialogContent className="sm:max-w-[90vw]">
+      <DialogContent className="sm:max-w-[90vw]" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Bulk Download</DialogTitle>
-          <DialogDescription>
-            Queue multiple URLs at once. Each row can have its own collection, type, quality, and metadata.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

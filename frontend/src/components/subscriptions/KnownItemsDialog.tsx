@@ -12,7 +12,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
+import { focusPastHeader } from "@/lib/dialogFocus"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DataTable } from "@/components/data-table"
 import type { ColumnDef } from "@/components/data-table"
@@ -167,13 +169,12 @@ export function KnownItemsDialog({ subscription, open, onOpenChange }: KnownItem
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[80vw] min-w-0">
+      <DialogContent className="sm:max-w-[80vw] min-w-0" aria-describedby={undefined} onOpenAutoFocus={focusPastHeader}>
         <DialogHeader className="min-w-0">
-          <DialogTitle className="truncate">Known items — {subscription.title}</DialogTitle>
-          <DialogDescription>
-            Every video Packrat has ever seen from this subscription. Select rows and add them
-            manually as ghost items or queued downloads.
-          </DialogDescription>
+          <div className="flex min-w-0 items-center gap-1">
+            <DialogTitle className="truncate">Known items — {subscription.title}</DialogTitle>
+            <InfoPopover label="About Known items">Every video Packrat has seen from this subscription.</InfoPopover>
+          </div>
         </DialogHeader>
 
         <DataTable

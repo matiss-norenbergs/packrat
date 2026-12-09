@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Input } from "@/components/ui/input"
 import { QueryErrorNotice } from "@/components/QueryErrorNotice"
 import { LibraryItemPreviewRow } from "@/components/library/LibraryItemPreviewRow"
@@ -62,13 +63,14 @@ export function LinkLibraryItemDialog({ subscriptionId, entry, onOpenChange }: L
 
   return (
     <Dialog open={entry != null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg min-w-0">
+      <DialogContent className="sm:max-w-lg min-w-0" aria-describedby={undefined}>
         <DialogHeader className="min-w-0">
-          <DialogTitle className="truncate">Link "{entry?.title || "entry"}" to a library item</DialogTitle>
-          <DialogDescription>
-            For when this video was actually downloaded through a different source than this
-            subscription tracks, so it wasn't found automatically.
-          </DialogDescription>
+          <div className="flex min-w-0 items-center gap-1">
+            <DialogTitle className="truncate">Link "{entry?.title || "entry"}" to a library item</DialogTitle>
+            <InfoPopover label="About Link to a library item">
+              Use this when the video was downloaded from another source, so it wasn't matched automatically.
+            </InfoPopover>
+          </div>
         </DialogHeader>
 
         <Input

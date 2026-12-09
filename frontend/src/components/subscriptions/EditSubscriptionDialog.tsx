@@ -149,6 +149,9 @@ export function EditSubscriptionDialog({ subscription, open, onOpenChange }: Edi
             <Label htmlFor="edit-subscription-auto-download" className="font-normal">
               Auto-download new items
             </Label>
+            <InfoPopover label="About Auto-download new items">
+              Off: new uploads appear as placeholders in the Library to review. On: they're downloaded automatically.
+            </InfoPopover>
           </div>
 
           <div className="flex items-center gap-1.5">
