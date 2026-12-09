@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -27,10 +26,9 @@ export function BackupContentPreviewDialog({ open, onOpenChange, backupId }: Bac
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="sm:max-w-2xl" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Backup contents</DialogTitle>
-          <DialogDescription>What's inside this backup file.</DialogDescription>
         </DialogHeader>
 
         {isLoading || !preview ? (

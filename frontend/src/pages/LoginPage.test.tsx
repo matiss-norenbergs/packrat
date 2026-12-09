@@ -229,3 +229,19 @@ describe("LoginPage update entry", () => {
     expect(screen.queryByRole("button", { name: "Check for updates" })).not.toBeInTheDocument()
   })
 })
+
+describe("LoginPage descriptions (hint audit PG-15, PG-16)", () => {
+  it("log in has no 'Enter your username and password' line", async () => {
+    mockFetch((url) => (url.endsWith("/auth/status") ? { status: 200, body: LOGGED_OUT } : { status: 204 }))
+    page()
+    expect(await screen.findByLabelText("Username")).toBeInTheDocument()
+    expect(screen.getByText("Log in", { selector: "[data-slot=card-title]" })).toBeInTheDocument()
+    expect(screen.queryByText(/Enter your username and password/)).not.toBeInTheDocument()
+  })
+
+  it("first-run setup keeps the one-time-setup notice", async () => {
+    mockFetch((url) => (url.endsWith("/auth/status") ? { status: 200, body: { setupRequired: true, authenticated: false } } : { status: 204 }))
+    page()
+    expect(await screen.findByText("This is a one-time setup — this account is the only login for this instance.")).toBeInTheDocument()
+  })
+})

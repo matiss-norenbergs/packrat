@@ -44,7 +44,6 @@ function BrowseSettingsBody() {
       <PrefRow
         id="browse-pref-autoplay"
         label="Autoplay"
-        description="Start playing a video as soon as it opens."
         checked={prefs.autoplay}
         overridden={prefs.autoplayOverridden}
         onCheckedChange={prefs.setAutoplay}
@@ -53,7 +52,6 @@ function BrowseSettingsBody() {
       <PrefRow
         id="browse-pref-blur"
         label="Blur private items"
-        description="Blur thumbnails and covers of private items until you tap to reveal them."
         checked={prefs.blurPrivate}
         overridden={prefs.blurPrivateOverridden}
         onCheckedChange={prefs.setBlurPrivate}
@@ -67,7 +65,6 @@ function BrowseSettingsBody() {
 function PrefRow({
   id,
   label,
-  description,
   checked,
   overridden,
   onCheckedChange,
@@ -75,7 +72,6 @@ function PrefRow({
 }: {
   id: string
   label: string
-  description: string
   checked: boolean
   overridden: boolean
   onCheckedChange: (value: boolean) => void
@@ -87,7 +83,6 @@ function PrefRow({
       <div className="flex items-center gap-4">
         <Label htmlFor={id} className="min-w-0 flex-1 flex-col items-start gap-1 py-1 leading-snug">
           <span className="text-base font-medium">{label}</span>
-          <span className="text-sm font-normal text-muted-foreground">{description}</span>
         </Label>
         <div className="flex size-11 shrink-0 items-center justify-center">
           <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} aria-describedby={hintId} />

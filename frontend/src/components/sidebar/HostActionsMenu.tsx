@@ -63,7 +63,7 @@ export function HostActionsMenu() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{pendingConfirm?.label}?</AlertDialogTitle>
-            <AlertDialogDescription>This runs the configured host action.</AlertDialogDescription>
+            <AlertDialogDescription className="sr-only">This runs the configured host action.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

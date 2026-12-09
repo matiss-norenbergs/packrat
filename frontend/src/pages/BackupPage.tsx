@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { InfoPopover } from "@/components/ui/info-popover"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { BackupHistoryTable } from "@/components/backup/BackupHistoryTable"
@@ -57,6 +58,11 @@ export function BackupPage() {
     </div>
   )
 }
+
+// The mode-dependent sentence of both library import confirmations (Library Data and Full Backup).
+// Redownloaded items get their tags back (the queued download carries them), so no retag warning.
+const importModeNote = (mode: LibraryImportMode) =>
+  mode === "ghostOnly" ? "All other items come back as ghosts too." : "Items with a URL are re-downloaded."
 
 function EncryptFields({
   encrypt,
@@ -300,9 +306,8 @@ function LibraryBackupCard() {
                 className="text-xs text-muted-foreground"
                 {...exportInfo.hoverProps}
               >
-                Tags, collections, artists, and every library item — not the media files
-                themselves. Importing this elsewhere re-queues downloads for items with a saved
-                source URL; items without one are restored as ghost placeholders.
+                Collections, tags, artists and every library item — not the media files. An import
+                can re-download items with a saved URL; the rest come back as ghosts.
               </PopoverContent>
             </Popover>
           </div>
@@ -379,13 +384,8 @@ function LibraryBackupCard() {
               <AlertDialogDescription asChild>
                 <div className="space-y-3">
                   <p>
-                    This creates any missing collections, tags, and artists. Items with no saved
-                    URL are always recreated as ghost placeholders, since there's nothing to
-                    download them from.{" "}
-                    {importMode === "ghostOnly"
-                      ? "Every other item is also recreated as a ghost placeholder — nothing is downloaded."
-                      : "Every other item with a saved URL gets a redownload queued, including ghost items that have one. Tags on redownloaded items aren't reapplied automatically — you'll need to retag them once they finish."}{" "}
-                    Nothing existing is ever deleted.
+                    Creates missing collections, tags and artists; nothing existing is deleted. Items without a saved URL
+                    come back as ghosts. {importModeNote(importMode)}
                   </p>
                   <div className="space-y-2">
                     <Label htmlFor="library-import-mode">Items with a saved URL</Label>
@@ -464,15 +464,13 @@ function FullBackupCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Full Backup</CardTitle>
+        <CardTitle className="flex items-center gap-1.5">
+          Full Backup
+          <InfoPopover label="About Full Backup">Settings and library data in one file. Get one from Backup History → Download.</InfoPopover>
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground">
-            Import a full backup file — settings and library data together, both applied in one
-            action. Get one by selecting a backup in Backup History and using Download (on this
-            install or another).
-          </p>
           <Input ref={fileInputRef} type="file" accept="application/json" aria-label="Full backup file" onChange={handleFileChange} />
           {needsPassword && (
             <div className="space-y-2">
@@ -527,14 +525,8 @@ function FullBackupCard() {
               <AlertDialogDescription asChild>
                 <div className="space-y-3">
                   <p>
-                    Settings are overwritten with the backed-up values. Any missing collections,
-                    tags, artists, and library items are created — items with no saved URL are
-                    always recreated as ghost placeholders, since there's nothing to download
-                    them from.{" "}
-                    {importMode === "ghostOnly"
-                      ? "Every other item is also recreated as a ghost placeholder — nothing is downloaded."
-                      : "Every other item with a saved URL gets a redownload queued, including ghost items that have one."}{" "}
-                    Nothing existing is ever deleted.
+                    Overwrites your settings. Creates missing collections, tags and artists; nothing existing is deleted.
+                    Items without a saved URL come back as ghosts. {importModeNote(importMode)}
                   </p>
                   <div className="space-y-2">
                     <Label htmlFor="full-import-mode">Library items with a saved URL</Label>

@@ -120,3 +120,13 @@ describe("DashboardPage settings loading", () => {
     expect(screen.getByRole("button", { name: "Dashboard settings" })).toBeEnabled()
   })
 })
+
+describe("DashboardPage cards (hint audit PG-10, PG-11)", () => {
+  it("has no 'See the … page' notes under the Downloads and Library stats", async () => {
+    renderDashboard()
+    expect(await screen.findByText("Completed Today")).toBeInTheDocument() // the Downloads card's stats are rendered
+    expect(screen.queryByText(/See the/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Downloads" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Library" })).not.toBeInTheDocument()
+  })
+})

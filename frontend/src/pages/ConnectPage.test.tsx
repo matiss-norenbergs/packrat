@@ -96,3 +96,12 @@ describe("ConnectPage", () => {
     expect(reloadApp).toHaveBeenCalledOnce()
   })
 })
+
+describe("ConnectPage description (hint audit PG-20)", () => {
+  it("has no 'Enter the address of your Packrat server' line; the field is still labelled", () => {
+    render(<ConnectPage />)
+    expect(screen.getByLabelText("Server address")).toBeInTheDocument()
+    expect(screen.getByText("Connect to a server")).toBeInTheDocument()
+    expect(screen.queryByText(/Enter the address of your Packrat server/)).not.toBeInTheDocument()
+  })
+})

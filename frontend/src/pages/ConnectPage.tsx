@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { PackratLogo } from "@/components/PackratLogo"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { AppUpdateEntry } from "@/components/desktop/AppUpdateEntry"
@@ -66,7 +66,6 @@ export function ConnectPage() {
             <span className="text-base font-semibold">Packrat</span>
           </div>
           <CardTitle>{adding ? "Add a server" : "Connect to a server"}</CardTitle>
-          <CardDescription>Enter the address of your Packrat server to continue.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
