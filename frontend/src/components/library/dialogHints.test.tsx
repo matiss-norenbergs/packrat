@@ -5,6 +5,7 @@ import type { ReactElement } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { AddToCompareListDialog } from "@/components/library/AddToCompareListDialog"
+import { BulkSharpenThumbnailsDialog } from "@/components/library/BulkSharpenThumbnailsDialog"
 import { BulkSetGenerateNfoDialog } from "@/components/library/BulkSetGenerateNfoDialog"
 import { EditLibraryItemDialog } from "@/components/library/EditLibraryItemDialog"
 import { EditSequenceDialog } from "@/components/library/EditSequenceDialog"
@@ -180,5 +181,16 @@ describe("Frame match (LB-25)", () => {
     const opts = frameMatch.start.mock.calls.at(-1)?.[1] as { onSuccess?: (res: { jobId: string }) => void }
     act(() => opts.onSuccess?.({ jobId: "job1" }))
     expect(screen.getByRole("dialog", { name: "Match found" })).toHaveAccessibleDescription("Found at 1:23.")
+  })
+})
+
+describe("Sharpen confirmation (LB-12 follow-up)", () => {
+  it("names the real button and where it is", async () => {
+    selection.items = [item()]
+    renderUi(<BulkSharpenThumbnailsDialog open onOpenChange={() => {}} />)
+    const dialog = await screen.findByRole("alertdialog")
+    expect(dialog).toHaveAccessibleDescription(
+      "A denoise/detail pass (no upscaling) via your Stable Diffusion WebUI, run in the background — progress on the AI Enhancement page. Revert with Keep Original in Compare (AI Enhancement page), unless Auto-approve enhanced thumbnails is on. Items without a thumbnail and image items are left out.",
+    )
   })
 })

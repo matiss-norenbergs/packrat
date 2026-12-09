@@ -2,7 +2,9 @@ import { useMemo } from "react"
 import { Loader2, Sparkles } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InfoPopover } from "@/components/ui/info-popover"
+import { focusPastHeader } from "@/lib/dialogFocus"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Link } from "react-router-dom"
@@ -102,13 +104,14 @@ export function EligibleItemsDialog({ open, onOpenChange }: EligibleItemsDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl min-w-0">
+      <DialogContent className="sm:max-w-4xl min-w-0" aria-describedby={undefined} onOpenAutoFocus={focusPastHeader}>
         <DialogHeader>
-          <DialogTitle>Items eligible for enhancement</DialogTitle>
-          <DialogDescription>
-            Every item whose thumbnail is currently below the configured minimum dimension. Select items and enhance
-            them together, or enhance the whole backlog from the AI Enhancement page.
-          </DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>Items eligible for enhancement</DialogTitle>
+            <InfoPopover label="About Items eligible for enhancement">
+              Items whose thumbnail is below the minimum dimension set in Settings → AI Enhancement.
+            </InfoPopover>
+          </div>
         </DialogHeader>
 
         <DataTable

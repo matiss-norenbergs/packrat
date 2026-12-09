@@ -83,7 +83,7 @@ describe("Settings hints", () => {
   it("AI Enhancement: auto-approve says visibly that originals aren't kept; the popover adds when it applies", async () => {
     serveSettings()
     renderWithProviders(<ThumbnailEnhancementTab />)
-    expect(await screen.findByText("Originals aren't kept: no Compare or Revert.")).toBeInTheDocument()
+    expect(await screen.findByText("Originals aren't kept, so an enhanced thumbnail can't be compared or reverted.")).toBeInTheDocument()
     expect(await openInfo("About Auto-approve enhanced thumbnails")).toHaveTextContent(
       "Applies to every enhancement, however it's started (scheduled, manual or on new downloads).",
     )
