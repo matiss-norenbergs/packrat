@@ -1,4 +1,4 @@
-import { AudioWaveform, FileImage, FileText, Images, Scan } from "lucide-react"
+import { AudioWaveform, FileImage, FileText, Images, Scan, Sparkles } from "lucide-react"
 import { InfoChip } from "@/components/ui/info-chip"
 import { useSettings } from "@/hooks/useSettings"
 import { getResolutionTier, getThumbnailResolutionTier, resolutionLabel } from "@/lib/resolution"
@@ -18,6 +18,8 @@ export function LibraryCardChips({ item, className }: { item: LibraryItem; class
   const label = resolutionLabel(resolution)
   const thumbnailLabel = isImage ? null : resolutionLabel(thumbnail)
   const gallery = item.galleryCount
+  // Recorded for image items too, but they have no thumbnail chip for it to go with.
+  const enhanced = isImage ? null : item.thumbnailEnhancedMode
   return (
     <div className={cn("flex flex-wrap gap-1 pt-1.5 pointer-coarse:gap-x-3 pointer-coarse:gap-y-6", className)}>
       {label && (
@@ -35,6 +37,9 @@ export function LibraryCardChips({ item, className }: { item: LibraryItem; class
           tier={getThumbnailResolutionTier(thumbnail, settings)}
           tooltip={`Thumbnail resolution ${thumbnail}`}
         />
+      )}
+      {enhanced && (
+        <InfoChip icon={Sparkles} tooltip={`Thumbnail enhanced (${enhanced === "sharpen" ? "sharpened" : "upscaled"})`} />
       )}
       <InfoChip
         icon={Images}

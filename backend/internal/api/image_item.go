@@ -71,7 +71,7 @@ func setImageItemThumbnailTiers(c *gin.Context, libraryRepo *repository.LibraryR
 		writeServerError(c, err)
 		return
 	}
-	if err := libraryRepo.UpdateThumbnailTiers(ctx, item.ID, &tiers[0], &tiers[1], item.ThumbnailWidth, item.ThumbnailHeight); err != nil {
+	if err := libraryRepo.ReplaceThumbnailTiers(ctx, item.ID, &tiers[0], &tiers[1], item.ThumbnailWidth, item.ThumbnailHeight); err != nil {
 		removeThumbnailTiers(imagesRoot, &tiers[0], &tiers[1])
 		writeServerError(c, err)
 		return

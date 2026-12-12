@@ -64,7 +64,7 @@ func Generate(ctx context.Context, libraryRepo *repository.LibraryRepo, imagesRo
 	} else {
 		width, height = &w, &h
 	}
-	if err := libraryRepo.UpdateThumbnailTiers(ctx, id, &tiers[0], &tiers[1], width, height); err != nil {
+	if err := libraryRepo.ReplaceThumbnailTiers(ctx, id, &tiers[0], &tiers[1], width, height); err != nil {
 		log.Printf("ghost item %d: saving thumbnail derivatives failed: %v", id, err)
 		return false
 	}

@@ -44,6 +44,7 @@ function makeItem(overrides: Partial<LibraryItem> = {}): LibraryItem {
     activeDownloadId: null,
     thumbnailWidth: null,
     thumbnailHeight: null,
+    thumbnailEnhancedMode: null,
     ...overrides,
   }
 }

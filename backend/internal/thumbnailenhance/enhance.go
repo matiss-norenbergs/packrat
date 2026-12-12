@@ -654,7 +654,8 @@ func RevertOriginal(ctx context.Context, deps Deps, libraryItemID int64) error {
 	}
 
 	thumbAbs := filepath.Join(deps.MediaRoot, filepath.FromSlash(*item.Thumbnail))
-	if _, _, _, err := writeThumbnailFile(ctx, deps, libraryItemID, thumbAbs, data); err != nil {
+	// No mode: the restored original is not enhanced, so the marker is cleared.
+	if _, _, _, err := writeThumbnailFile(ctx, deps, libraryItemID, thumbAbs, data, ""); err != nil {
 		return fmt.Errorf("restoring original: %w", err)
 	}
 
@@ -868,7 +869,7 @@ func enhanceItem(ctx context.Context, deps Deps, client *Client, cfg config, ite
 		backupCreated = created
 	}
 
-	newW, newH, newSize, err := writeThumbnailFile(ctx, deps, item.ID, thumbAbs, upscaled)
+	newW, newH, newSize, err := writeThumbnailFile(ctx, deps, item.ID, thumbAbs, upscaled, mode)
 	if err != nil {
 		// writeThumbnailFile leaves the thumbnail untouched on error, so a backup made for this
 		// run would offer a "Revert" to an identical image — take it back out.
@@ -956,16 +957,17 @@ func removeBackup(ctx context.Context, deps Deps, id int64) {
 // the library row are untouched on error. Gin-context-free so it's callable from
 // a background sweep; shared between enhancement (writes the upscaled result)
 // and revert (writes the backed-up original back). The row keeps its existing
-// thumbnail path.
-func writeThumbnailFile(ctx context.Context, deps Deps, id int64, thumbAbs string, data []byte) (width, height int, size int64, err error) {
+// thumbnail path. enhancedMode is the mode that produced data, "" for a revert.
+func writeThumbnailFile(ctx context.Context, deps Deps, id int64, thumbAbs string, data []byte, enhancedMode string) (width, height int, size int64, err error) {
 	res, err := thumbwrite.Replace(ctx, thumbwrite.Params{
-		Repo:       deps.LibraryRepo,
-		FFmpegPath: deps.FFmpegPath,
-		ImagesRoot: deps.ImagesRoot,
-		MediaRoot:  deps.MediaRoot,
-		ID:         id,
-		ThumbAbs:   thumbAbs,
-		Data:       data,
+		Repo:         deps.LibraryRepo,
+		FFmpegPath:   deps.FFmpegPath,
+		ImagesRoot:   deps.ImagesRoot,
+		MediaRoot:    deps.MediaRoot,
+		ID:           id,
+		ThumbAbs:     thumbAbs,
+		Data:         data,
+		EnhancedMode: enhancedMode,
 	})
 	if err != nil {
 		return 0, 0, 0, err

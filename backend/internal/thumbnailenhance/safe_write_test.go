@@ -270,6 +270,7 @@ type state struct {
 	w, h        *int
 	mediaFiles  []string
 	imagesFiles []string
+	mode        *string // thumbnail_enhanced_mode
 }
 
 func (f *fixture) snapshot() state {
@@ -279,7 +280,7 @@ func (f *fixture) snapshot() state {
 		f.t.Fatal(err)
 	}
 	return state{b, it.ThumbnailSmallPath, it.ThumbnailMediumPath, it.ThumbnailWidth, it.ThumbnailHeight,
-		files(f.t, f.deps.MediaRoot), files(f.t, f.deps.ImagesRoot)}
+		files(f.t, f.deps.MediaRoot), files(f.t, f.deps.ImagesRoot), it.ThumbnailEnhancedMode}
 }
 
 func (f *fixture) assertUnchanged(before state) {
@@ -289,7 +290,7 @@ func (f *fixture) assertUnchanged(before state) {
 		f.t.Error("sidecar bytes changed")
 	}
 	if !reflect.DeepEqual(before.small, after.small) || !reflect.DeepEqual(before.med, after.med) ||
-		!reflect.DeepEqual(before.w, after.w) || !reflect.DeepEqual(before.h, after.h) {
+		!reflect.DeepEqual(before.w, after.w) || !reflect.DeepEqual(before.h, after.h) || !reflect.DeepEqual(before.mode, after.mode) {
 		f.t.Errorf("library row changed: %v/%v/%v/%v -> %v/%v/%v/%v", before.small, before.med, before.w, before.h, after.small, after.med, after.w, after.h)
 	}
 	// Same file set: old derivatives still there, no temp file, no orphaned new tier, no backup.
@@ -371,7 +372,7 @@ func TestEnhanceOneFailuresLeaveEverythingUntouched(t *testing.T) {
 		{name: "tier generation fails", failFFmpeg: true, upscaled: good},
 		{name: "UpdateThumbnailTiers fails", upscaled: good, hook: func(t *testing.T) {
 			old := thumbwrite.UpdateRow
-			thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int) error {
+			thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int, *string) error {
 				return errors.New("db is down")
 			}
 			t.Cleanup(func() { thumbwrite.UpdateRow = old })
@@ -426,6 +427,52 @@ func TestEnhanceOneFailureKeepsAnEarlierBackup(t *testing.T) {
 	if got, err := f.deps.OriginalsRepo.Get(context.Background(), f.itemID); err != nil || got != backupBefore {
 		t.Fatalf("earlier backup = %q, %v; want %q kept", got, err, backupBefore)
 	}
+}
+
+// ---- the enhanced marker ----
+
+func TestEnhancedModeFollowsEnhanceKeepAndRevert(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, false)
+	mode := func() string {
+		t.Helper()
+		if m := f.item().ThumbnailEnhancedMode; m != nil {
+			return *m
+		}
+		return ""
+	}
+	want := func(step, m string) {
+		t.Helper()
+		if got := mode(); got != m {
+			t.Errorf("%s: enhanced mode = %q, want %q", step, got, m)
+		}
+	}
+	upscaled := pngBytes(t, 8, color.RGBA{G: 200, A: 255})
+	want("new item", "")
+
+	if err := f.run(f.upscaler(upscaled), false); err != nil {
+		t.Fatal(err)
+	}
+	want("upscale", "upscale")
+
+	cfg := config{minDim: 720, factor: 4, targetMode: "factor", upscaler: "u"}
+	if err := enhanceOne(ctx, f.deps, f.upscaler(upscaled), cfg, *f.item(), f.thumbAbs, 8, 8, int64(len(upscaled)), "manual", modeSharpen); err != nil {
+		t.Fatal(err)
+	}
+	want("sharpen after upscale", "sharpen")
+
+	if err := DeleteOriginal(ctx, f.deps, f.itemID); err != nil {
+		t.Fatal(err)
+	}
+	want("Keep Enhanced", "sharpen")
+
+	if err := f.run(f.upscaler(upscaled), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := RevertOriginal(ctx, f.deps, f.itemID); err != nil {
+		t.Fatal(err)
+	}
+	want("Revert", "")
 }
 
 // ---- revert ----
