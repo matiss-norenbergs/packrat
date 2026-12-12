@@ -7,14 +7,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
 import { BlurredThumbnail } from "@/components/BlurredThumbnail"
 import { MediaTypePlaceholder } from "@/components/MediaTypePlaceholder"
-import { ResolutionValue } from "@/components/ResolutionValue"
-import { ThumbnailDimensionsValue } from "@/components/ThumbnailDimensionsValue"
 import { libraryMediumThumbnailUrl } from "@/lib/api"
 import { REVEAL_TEXT_FOCUS_CLASS, revealToggleProps } from "@/lib/revealToggle"
 import { useNavigateFromHere } from "@/hooks/useNavigateFromHere"
 import { cn, formatBytes, formatDuration, hashText } from "@/lib/utils"
 import { touchRevealedHitArea } from "@/lib/touchTarget"
 import { DownloadProgressBar } from "./DownloadProgressBar"
+import { LibraryCardChips } from "./LibraryCardChips"
 import { LibraryItemActionsMenu } from "./LibraryItemActionsMenu"
 import { COLUMN_PRESETS } from "@/components/responsive-grid"
 import type { GridElementProps } from "@/components/responsive-grid"
@@ -189,26 +188,6 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
               <span className="truncate text-foreground">{item.collectionName ?? "Uncategorized"}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span>Resolution</span>
-              <ResolutionValue resolution={item.resolution} className="truncate text-foreground" />
-            </div>
-            <div className="flex justify-between gap-2">
-              <span>Thumbnail resolution</span>
-              <ThumbnailDimensionsValue
-                width={item.thumbnailWidth}
-                height={item.thumbnailHeight}
-                className="truncate text-foreground"
-              />
-            </div>
-            <div className="flex justify-between gap-2">
-              <span>Gallery</span>
-              <span className="text-foreground">
-                {item.galleryCount > 0
-                  ? `${item.galleryCount} image${item.galleryCount === 1 ? "" : "s"}`
-                  : "-"}
-              </span>
-            </div>
-            <div className="flex justify-between gap-2">
               <span>Artist</span>
               <span className="truncate text-foreground">{item.artistName ? maskArtist(item.artistId, item.artistName, revealed || !item.blurred) : "-"}</span>
             </div>
@@ -238,6 +217,7 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
                 {item.originalUrl ? "Saved" : "Not saved"}
               </span>
             </div>
+            <LibraryCardChips item={item} />
           </div>
         )}
       </CardContent>

@@ -142,6 +142,15 @@ describe("color contrast (globals.css tokens)", () => {
       }
     })
 
+    // InfoChip on a Library card: the neutral pill (secondary) and the three quality tiers (status text on its tint,
+    // /10 light and /20 dark), per accent. The focus ring around a chip is covered by the focus ring test above.
+    it.each(ACCENTS)("%s: info chip text >= 4.5:1 on its fill on a card", (accent) => {
+      const t = tokens(mode, accent)
+      expect(ratio(color(t, "secondary-foreground"), color(t, "secondary")), "neutral").toBeGreaterThanOrEqual(4.5)
+      for (const s of ["success", "warning", "destructive"])
+        expect(ratio(color(t, `${s}-text`), over(color(t, s), color(t, "card"), mode === "light" ? 0.1 : 0.2)), s).toBeGreaterThanOrEqual(4.5)
+    })
+
     // text-muted-foreground sits on the page, cards, popovers, the sidebar, and on the muted/secondary/accent fills
     // (hover rows, chips, selected rows, menu focus) and on their translucent forms (bg-muted/30 to /60).
     it.each(ACCENTS)("%s: muted-foreground text >= 4.5:1 on every surface it is used on", (accent) => {

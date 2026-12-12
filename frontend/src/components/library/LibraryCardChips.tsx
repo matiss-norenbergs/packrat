@@ -1,0 +1,44 @@
+import { AudioWaveform, FileImage, FileText, Images, Scan } from "lucide-react"
+import { InfoChip } from "@/components/ui/info-chip"
+import { useSettings } from "@/hooks/useSettings"
+import { getResolutionTier, getThumbnailResolutionTier, resolutionLabel } from "@/lib/resolution"
+import type { LibraryItem } from "@/types/api"
+
+/** The row of chips that ends a details-mode Library card. An item without a given thing gets no chip for it. */
+export function LibraryCardChips({ item }: { item: LibraryItem }) {
+  const { data: settings } = useSettings()
+  const isImage = item.mediaType === "image"
+  const thumbnail = item.thumbnailWidth != null && item.thumbnailHeight != null ? `${item.thumbnailWidth}x${item.thumbnailHeight}` : null
+  // An image item's thumbnail is its own file: it stands in for a missing resolution, and never gets a second chip.
+  const resolution = item.mediaType === "audio" ? null : item.resolution || (isImage ? thumbnail : null)
+  const label = resolutionLabel(resolution)
+  const thumbnailLabel = isImage ? null : resolutionLabel(thumbnail)
+  const gallery = item.galleryCount
+  return (
+    <div className="flex flex-wrap gap-1 pt-1.5 pointer-coarse:gap-x-3 pointer-coarse:gap-y-6">
+      {label && (
+        <InfoChip
+          icon={Scan}
+          label={label}
+          tier={getResolutionTier(resolution, settings)}
+          tooltip={`${isImage ? "Image" : "Video"} resolution ${resolution}`}
+        />
+      )}
+      {thumbnailLabel && (
+        <InfoChip
+          icon={FileImage}
+          label={thumbnailLabel}
+          tier={getThumbnailResolutionTier(thumbnail, settings)}
+          tooltip={`Thumbnail resolution ${thumbnail}`}
+        />
+      )}
+      <InfoChip
+        icon={Images}
+        label={String(gallery)}
+        tooltip={gallery === 0 ? "No gallery images" : `${gallery} gallery image${gallery === 1 ? "" : "s"}`}
+      />
+      {item.nfoExists && <InfoChip icon={FileText} label="NFO" tooltip="NFO file present" />}
+      {item.hasWaveform && <InfoChip icon={AudioWaveform} tooltip="Waveform present" />}
+    </div>
+  )
+}
