@@ -23,6 +23,7 @@ import (
 	"packrat/backend/internal/subscriptions"
 	"packrat/backend/internal/sysevents"
 	"packrat/backend/internal/thumbnailenhance"
+	"packrat/backend/internal/waveform"
 	"packrat/backend/internal/ws"
 )
 
@@ -50,6 +51,7 @@ type Deps struct {
 	YtDlp                             *downloader.YtDlpService
 	JellyfinClient                    *jellyfin.Client
 	ImageBackfillManager              *imagebackfill.Manager
+	WaveformManager                   *waveform.Manager
 	FrameMatchJobs                    *framematch.JobStore
 	FrameMatchQueueRepo               *repository.FrameMatchQueueRepo
 	MediaRoot                         string
@@ -236,7 +238,7 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.GET("/library/:id", GetLibraryItem(deps.LibraryRepo, itemResponder))
 		api.POST("/library/ghost", CreateGhostLibraryItem(deps.LibraryRepo, deps.ImagesRoot, deps.YtDlp, deps.TagsRepo, itemResponder))
 		api.DELETE("/library/:id/file", notDownloading, DeleteLibraryItemFile(deps.LibraryRepo, deps.ThumbnailEnhancementOriginalsRepo, deps.Manager.ItemLocks(), deps.MediaRoot, deps.ImagesRoot))
-		api.POST("/library/scan-missing", ScanMissingLibraryFiles(deps.MediaRoot, deps.LibraryRepo))
+		api.POST("/library/scan-missing", ScanMissingLibraryFiles(deps.MediaRoot, deps.ImagesRoot, deps.LibraryRepo))
 		api.GET("/maintenance/stray-files", ScanStrayFiles(deps.DB, deps.Manager, deps.MediaRoot, deps.ImagesRoot))
 		api.POST("/maintenance/stray-files/delete", DeleteStrayFiles(deps.DB, deps.Manager, deps.MediaRoot, deps.ImagesRoot))
 		api.DELETE("/library/:id", DeleteLibraryItem(deps.LibraryRepo, deps.DownloadsRepo, deps.Manager, deps.MediaRoot, deps.ImagesRoot))
@@ -245,6 +247,12 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.POST("/library/bulk-tags", BulkAssignTags(deps.LibraryRepo, deps.TagsRepo, deps.DownloadsRepo, deps.MediaRoot))
 		api.POST("/library/bulk-delete", BulkDeleteLibraryItems(deps.DB, deps.LibraryRepo, deps.DownloadsRepo, deps.Manager, deps.MediaRoot, deps.ImagesRoot))
 		api.POST("/library/bulk-delete-file", BulkDeleteLibraryItemFiles(deps.DB, deps.LibraryRepo, deps.DownloadsRepo, deps.ThumbnailEnhancementOriginalsRepo, deps.Manager.ItemLocks(), deps.MediaRoot, deps.ImagesRoot))
+		// Waveforms (internal/waveform): generated on request only.
+		api.GET("/library/:id/waveform", GetLibraryWaveform(deps.LibraryRepo, deps.ImagesRoot))
+		api.POST("/library/:id/waveform", notDownloading, GenerateLibraryWaveform(deps.LibraryRepo, deps.WaveformManager, deps.MediaRoot, deps.FFProbePath))
+		api.DELETE("/library/:id/waveform", notDownloading, DeleteLibraryWaveform(deps.LibraryRepo, deps.WaveformManager, deps.Manager.ItemLocks(), deps.ImagesRoot))
+		api.POST("/library/bulk-waveform", BulkGenerateLibraryWaveforms(deps.LibraryRepo, deps.DownloadsRepo, deps.WaveformManager))
+		api.POST("/library/bulk-delete-waveform", BulkDeleteLibraryWaveforms(deps.LibraryRepo, deps.WaveformManager, deps.Manager.ItemLocks(), deps.ImagesRoot))
 		api.POST("/library/bulk-redownload", BulkRedownloadLibraryItems(deps.LibraryRepo, deps.DownloadsRepo, deps.Manager, deps.CollectionsRepo, deps.SettingsRepo))
 		api.POST("/library/bulk-fetch-thumbnails", BulkFetchLibraryThumbnails(deps.LibraryRepo, deps.DownloadsRepo, deps.ImagesRoot, deps.YtDlp))
 		api.POST("/library/:id/move", notDownloading, MoveLibraryItem(deps.LibraryRepo, deps.Manager, deps.MediaRoot))
@@ -252,7 +260,7 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.GET("/library/:id/metadata-preview", CompareLibraryItemMetadata(deps.LibraryRepo, deps.YtDlp))
 		api.GET("/library/:id/probe-metadata", ProbeLibraryItemMetadata(deps.LibraryRepo, deps.MediaRoot, deps.FFProbePath, deps.YtDlp))
 		api.POST("/library/:id/trim/preview", PreviewLibraryItemTrim(deps.LibraryRepo, deps.MediaRoot, deps.YtDlp, deps.FFProbePath))
-		api.POST("/library/:id/trim/accept", notDownloading, AcceptLibraryItemTrim(deps.LibraryRepo, deps.MediaRoot, deps.FFProbePath, deps.YtDlp, itemResponder, deps.Manager.ItemLocks()))
+		api.POST("/library/:id/trim/accept", notDownloading, AcceptLibraryItemTrim(deps.LibraryRepo, deps.MediaRoot, deps.ImagesRoot, deps.FFProbePath, deps.YtDlp, itemResponder, deps.Manager.ItemLocks()))
 		api.POST("/library/:id/trim/discard", DiscardLibraryItemTrim(deps.MediaRoot, deps.YtDlp))
 		api.GET("/library/:id/trim/frames", GetLibraryItemTrimFrames(deps.LibraryRepo, deps.MediaRoot, deps.YtDlp, deps.FFProbePath))
 		api.POST("/library/:id/redownload", RedownloadLibraryItem(deps.LibraryRepo, deps.DownloadsRepo, deps.Manager, deps.CollectionsRepo, deps.SettingsRepo))

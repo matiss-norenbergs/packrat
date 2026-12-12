@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fakeMedia } from "@/components/player/fakeMedia"
+import { mockFetch } from "@/test/mockApi"
 import { PLAYER_CLICK_DELAY_MS } from "@/components/player/playerTheme"
 import type { LibraryItem } from "@/types/api"
 import { ComparePlayerCell } from "./ComparePlayerCell"
@@ -12,11 +14,13 @@ const item = (extra: Partial<LibraryItem> = {}) =>
 
 function setup(extra: Partial<LibraryItem> = {}) {
   render(
+    <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter>
       <RevealAllProvider>
         <ComparePlayerCell item={item(extra)} registerMedia={() => {}} preload={false} onReadyChange={() => {}} />
       </RevealAllProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -115,5 +119,28 @@ describe("ComparePlayerCell fullscreen", () => {
     setup({ filename: "song.mp3", path: "song.mp3" })
     expect(screen.getByRole("group", { name: "Audio player" })).toBeTruthy()
     expect(fsButton()).toBeNull()
+  })
+})
+
+describe("ComparePlayerCell waveform", () => {
+  const has = { hasWaveform: true, waveformPath: "library/7/waveform/a.json" }
+  const serve = () => mockFetch(() => ({ status: 200, body: { peaks: [10, 200] } }))
+  const bars = () => document.querySelectorAll("[data-slot=player-wave]")
+
+  it.each([
+    ["video", "clip.webm"],
+    ["audio", "song.mp3"],
+  ])("draws the item's peaks in a compact %s cell", async (_kind, filename) => {
+    const fetch = serve()
+    setup({ ...has, filename, path: filename })
+    await waitFor(() => expect(bars()).toHaveLength(2))
+    expect(fetch.mock.calls[0]![0]).toContain("/library/7/waveform")
+  })
+
+  it("fetches nothing while locked", () => {
+    const fetch = serve()
+    setup({ ...has, blurred: true })
+    expect(screen.getByText("This item is private")).toBeTruthy() // sentinel: rendered, locked
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

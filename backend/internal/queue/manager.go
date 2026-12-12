@@ -33,6 +33,7 @@ import (
 	"packrat/backend/internal/pathsafe"
 	"packrat/backend/internal/repository"
 	"packrat/backend/internal/thumbnailenhance"
+	"packrat/backend/internal/waveform"
 	"packrat/backend/internal/ws"
 )
 
@@ -1178,7 +1179,12 @@ func (m *DownloadManager) completeRedownload(parentCtx, runCtx context.Context, 
 	if err := applyErr; err != nil {
 		log.Printf("queue: applying redownload for library item %d failed: %v", targetID, err)
 		if samePath {
-			// The old content was already replaced in place; nothing to restore.
+			// The old content was already replaced in place; nothing to restore. Its waveform
+			// describes the old content, so drop it.
+			waveform.Remove(m.imagesRoot, target.WaveformPath)
+			if err := m.libraryRepo.ClearWaveformPath(parentCtx, targetID); err != nil {
+				log.Printf("queue: %v", err)
+			}
 			fail("updating library item after replacing the file: " + err.Error())
 		} else {
 			// The old file is still intact and the row still points at it:
@@ -1188,6 +1194,9 @@ func (m *DownloadManager) completeRedownload(parentCtx, runCtx context.Context, 
 		}
 		return
 	}
+
+	// ApplyRedownload cleared the column; the old media's peaks go with it.
+	waveform.Remove(m.imagesRoot, target.WaveformPath)
 
 	// Extension or name changed (source now merges to a different container,
 	// or a clash got a numbered suffix) — the old file is orphaned at its old

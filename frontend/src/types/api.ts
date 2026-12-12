@@ -257,6 +257,20 @@ export interface LibraryFacets {
   years: number[]
 }
 
+/** GET /api/library/:id/waveform: one value of 0-255 per bucket, spread over the item's duration. */
+export interface Waveform {
+  peaks: number[]
+}
+
+/** POST /api/library/:id/waveform and /library/bulk-waveform. */
+export interface GenerateWaveformsResult {
+  queued: number
+  skippedExisting: number
+  skippedIneligible: number
+  /** Only for a single item that was skipped. */
+  reason?: string
+}
+
 export interface LibraryItem {
   id: number
   downloadId: number | null
@@ -274,6 +288,10 @@ export interface LibraryItem {
   thumbnail: string | null
   thumbnailSmallPath: string | null
   thumbnailMediumPath: string | null
+  /** Whether a waveform was generated for the player's seek bar (manual only). */
+  hasWaveform: boolean
+  /** The stored waveform's path: a new one on every generation, so it keys the peaks cache. */
+  waveformPath: string | null
   thumbnailWidth: number | null
   thumbnailHeight: number | null
   description: string | null

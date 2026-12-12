@@ -51,7 +51,7 @@ function makeItem(overrides: Partial<LibraryItem> & { id: number }): LibraryItem
     mediaType: null,
     thumbnail: null,
     thumbnailSmallPath: null,
-    thumbnailMediumPath: null,
+    thumbnailMediumPath: null, hasWaveform: false, waveformPath: null,
     description: null,
     artistId: null,
     artistName: null,

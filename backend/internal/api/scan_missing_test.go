@@ -26,7 +26,7 @@ func (e *cleanupEnv) scan(t *testing.T, mediaRoot, body string) scanResult {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.POST("/scan", ScanMissingLibraryFiles(mediaRoot, e.library))
+	r.POST("/scan", ScanMissingLibraryFiles(mediaRoot, e.imagesRoot, e.library))
 	var req *http.Request
 	if body == "<none>" {
 		req = httptest.NewRequest(http.MethodPost, "/scan", nil)

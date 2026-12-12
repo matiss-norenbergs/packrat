@@ -24,6 +24,10 @@ type LibraryItem struct {
 	Thumbnail           *string
 	ThumbnailSmallPath  *string // WebP derivative, relative to ImagesRoot
 	ThumbnailMediumPath *string // WebP derivative, relative to ImagesRoot
+	// WaveformPath is the generated peaks file (internal/waveform), relative
+	// to ImagesRoot; nil when the item has none. Derived data: cleared
+	// whenever the media file changes or goes away, and never exported.
+	WaveformPath *string
 	// ThumbnailWidth/Height are the ORIGINAL sidecar thumbnail's pixel
 	// dimensions (not the small/medium derivative's) — probed once,
 	// header-only, whenever the original is (re)written, so the frontend

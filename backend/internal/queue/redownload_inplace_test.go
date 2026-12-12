@@ -9,6 +9,7 @@ import (
 
 	"packrat/backend/internal/models"
 	"packrat/backend/internal/repository"
+	"packrat/backend/internal/waveform"
 )
 
 // A collection folder rename moves nothing on disk, so a redownload must
@@ -189,5 +190,30 @@ func TestRedownloadRefusesStoredPathOutsideMediaRoot(t *testing.T) {
 	it, _ := e.library.Get(context.Background(), item)
 	if it.Path != "../escape/Evil.mp4" {
 		t.Fatalf("row changed: %+v", it)
+	}
+}
+
+// The peaks describe the old media: a redownload drops them, column and file.
+func TestRedownloadClearsTheWaveform(t *testing.T) {
+	e := newGhostEnv(t)
+	col := e.renamedCollection("Old Name", "New Name")
+	item := e.addItemIn(col, "Same", "Old Name/Same.mp4")
+	writeFile(t, e.abs("Old Name/Same.mp4"), "old")
+	rel, err := waveform.Write(e.imagesRoot, item, []byte{1, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := e.library.SetWaveformPath(context.Background(), item, "Old Name/Same.mp4", rel); err != nil || !ok {
+		t.Fatalf("SetWaveformPath = %v, %v", ok, err)
+	}
+	id := e.newDownload(models.Download{TargetLibraryItemID: &item, CollectionID: &col})
+	e.mgr.runOne(context.Background(), id)
+
+	it, _ := e.library.Get(context.Background(), item)
+	if e.download(id).Status != models.StatusCompleted || it.WaveformPath != nil {
+		t.Fatalf("status %s, waveform %v", e.download(id).Status, it.WaveformPath)
+	}
+	if exists(filepath.Join(e.imagesRoot, filepath.FromSlash(rel))) {
+		t.Fatal("the old waveform file must be removed")
 	}
 }

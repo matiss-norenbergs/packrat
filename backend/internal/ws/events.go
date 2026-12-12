@@ -12,7 +12,30 @@ const (
 	EventSubscriptionNewItems EventType = "subscription_new_items"
 	EventBackupCompleted      EventType = "backup_completed"
 	EventLibraryChanged       EventType = "library_changed"
+	EventWaveformProgress     EventType = "waveform_progress"
 )
+
+// The states of one item in a WaveformProgressPayload.
+const (
+	WaveformProcessing = "processing"
+	WaveformSuccess    = "success"
+	WaveformSkipped    = "skipped"
+	WaveformFailed     = "failed"
+)
+
+// WaveformProgressPayload reports one item of a waveform generation run (see
+// waveform.Manager) plus the run's counters. It carries no item title: the
+// client only shows counts, so a private item's name never reaches a toast.
+type WaveformProgressPayload struct {
+	LibraryItemID int64  `json:"libraryItemId"`
+	Status        string `json:"status"` // "processing" | "success" | "skipped" | "failed"
+	Reason        string `json:"reason,omitempty"`
+	Done          int    `json:"done"`
+	Total         int    `json:"total"`
+	Generated     int    `json:"generated"`
+	Skipped       int    `json:"skipped"`
+	Failed        int    `json:"failed"`
+}
 
 type Event struct {
 	Type    EventType `json:"type"`

@@ -366,3 +366,16 @@ func TestMediaScanIgnoresThumbnailTempFiles(t *testing.T) {
 	notWant(t, got, "media:Music/.packrat-thumb-77.jpg")
 	want(t, got, "media:Music/gone.nfo", ReasonOrphanNFO)
 }
+
+func TestImagesWaveformFiles(t *testing.T) {
+	e := newEnv(t)
+	id := e.libraryItem(t, "a.mp4", nil, nil)
+	e.exec(t, `UPDATE library SET waveform_path = 'library/1/waveform/current.json' WHERE id = ?`, id)
+	e.put(t, RootImages, "library/1/waveform/current.json", false)
+	e.put(t, RootImages, "library/1/waveform/old.json", false)
+	e.put(t, RootImages, "library/1/waveform/.waveform-1.tmp", true) // being written
+	got := e.scan(t)
+	notWant(t, got, "images:library/1/waveform/current.json")
+	notWant(t, got, "images:library/1/waveform/.waveform-1.tmp")
+	want(t, got, "images:library/1/waveform/old.json", ReasonUnreferenced)
+}

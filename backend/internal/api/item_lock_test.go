@@ -44,7 +44,9 @@ func TestFileOperationsRefusedWhileItemLocked(t *testing.T) {
 		{"move", http.MethodPost, fmt.Sprintf("/library/%d/move", s.id), "/library/:id/move", `{"folder":"sub"}`,
 			func() gin.HandlerFunc { return MoveLibraryItem(e.library, e.mgr, e.mediaRoot) }},
 		{"trim accept", http.MethodPost, fmt.Sprintf("/library/%d/trim/accept", s.id), "/library/:id/trim/accept", `{"previewPath":".packrat-tmp/x.mp4"}`,
-			func() gin.HandlerFunc { return AcceptLibraryItemTrim(e.library, e.mediaRoot, "", nil, nil, locks) }},
+			func() gin.HandlerFunc {
+				return AcceptLibraryItemTrim(e.library, e.mediaRoot, e.imagesRoot, "", nil, nil, locks)
+			}},
 		{"delete file", http.MethodDelete, fmt.Sprintf("/library/%d/file", s.id), "/library/:id/file", "",
 			func() gin.HandlerFunc {
 				return DeleteLibraryItemFile(e.library, e.originals, locks, e.mediaRoot, e.imagesRoot)

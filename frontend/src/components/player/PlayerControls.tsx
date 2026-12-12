@@ -28,6 +28,7 @@ export function PlayerControls({
   isFullscreen,
   onMenuOpenChange,
   menuContainer,
+  peaks,
 }: {
   variant: "full" | "compact"
   state: MediaState
@@ -38,9 +39,19 @@ export function PlayerControls({
   isFullscreen: boolean
   onMenuOpenChange: (open: boolean) => void
   menuContainer: HTMLElement | null
+  /** The item's waveform, drawn on the seek bar. */
+  peaks?: number[]
 }) {
   const seek = (
-    <SeekBar currentTime={state.currentTime} duration={state.duration} buffered={state.buffered} onSeek={actions.seek} className="flex-1" />
+    <SeekBar
+      currentTime={state.currentTime}
+      duration={state.duration}
+      buffered={state.buffered}
+      onSeek={actions.seek}
+      // One row: on touch the 44 px hit area overlaps the padding around it instead of making the row taller.
+      className={peaks && variant === "compact" ? "flex-1 pointer-coarse:-my-1.5" : "flex-1"}
+      peaks={peaks}
+    />
   )
   const play = <PlayButton paused={state.paused} onClick={actions.togglePlay} />
   const fullscreen = (extraClass = "", onClick: (e: ReactMouseEvent<HTMLButtonElement>) => void = actions.toggleFullscreen) => (

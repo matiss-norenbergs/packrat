@@ -32,7 +32,7 @@ func (e *cleanupEnv) seedTrimItem(t *testing.T, name string, duration int) int64
 
 func (e *cleanupEnv) acceptTrim(t *testing.T, id int64, ffprobePath, previewPath string) *httptest.ResponseRecorder {
 	t.Helper()
-	h := AcceptLibraryItemTrim(e.library, e.mediaRoot, ffprobePath, &downloader.YtDlpService{}, e.responder(), itemlock.New())
+	h := AcceptLibraryItemTrim(e.library, e.mediaRoot, e.imagesRoot, ffprobePath, &downloader.YtDlpService{}, e.responder(), itemlock.New())
 	return e.do(t, h, http.MethodPost, fmt.Sprintf("/library/%d/trim/accept", id), "/library/:id/trim/accept",
 		fmt.Sprintf(`{"previewPath":%q}`, previewPath))
 }

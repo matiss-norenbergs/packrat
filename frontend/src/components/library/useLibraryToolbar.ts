@@ -46,6 +46,7 @@ export function useLibraryToolbar() {
   const [bulkFrameMatchMode, setBulkFrameMatchMode] = useState<FrameMatchMode | null>(null)
   const [bulkSharpenOpen, setBulkSharpenOpen] = useState(false)
   const [bulkUpscaleOpen, setBulkUpscaleOpen] = useState(false)
+  const [bulkWaveformMode, setBulkWaveformMode] = useState<"generate" | "delete" | null>(null)
   const [editSequenceOpen, setEditSequenceOpen] = useState(false)
   const [addToCompareOpen, setAddToCompareOpen] = useState(false)
   const [addGhostOpen, setAddGhostOpen] = useState(false)
@@ -194,6 +195,8 @@ export function useLibraryToolbar() {
     setBulkSharpenOpen,
     bulkUpscaleOpen,
     setBulkUpscaleOpen,
+    bulkWaveformMode,
+    setBulkWaveformMode,
     enhanceAvailable,
     editSequenceOpen,
     setEditSequenceOpen,

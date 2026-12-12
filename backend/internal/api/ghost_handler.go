@@ -236,7 +236,7 @@ func DeleteLibraryItemFile(libraryRepo *repository.LibraryRepo, originalsRepo *r
 // of vanished files); and a scan that would clear 10+ items and at least half
 // of those scanned is refused with 409 requiresConfirm unless the optional
 // body says {"confirm": true}. The whole list is decided before any write.
-func ScanMissingLibraryFiles(mediaRoot string, libraryRepo *repository.LibraryRepo) gin.HandlerFunc {
+func ScanMissingLibraryFiles(mediaRoot, imagesRoot string, libraryRepo *repository.LibraryRepo) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
 
@@ -315,6 +315,8 @@ func ScanMissingLibraryFiles(mediaRoot string, libraryRepo *repository.LibraryRe
 			if !cleared {
 				continue // changed since it was checked: no longer the missing file
 			}
+			// The column is cleared with the file; drop the peaks too.
+			removeDirBestEffort(filepath.Join(imagesRoot, "library", strconv.FormatInt(ref.ID, 10), "waveform"))
 			missing = append(missing, MissingLibraryFileResponse{ID: ref.ID, Title: ref.Title})
 		}
 

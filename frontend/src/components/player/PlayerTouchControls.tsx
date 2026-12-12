@@ -32,6 +32,7 @@ export function PlayerTouchControls({
   onUnmute,
   onMenuOpenChange,
   menuContainer,
+  peaks,
   onFocus,
   onBlur,
 }: {
@@ -47,6 +48,8 @@ export function PlayerTouchControls({
   onUnmute: () => void
   onMenuOpenChange: (open: boolean) => void
   menuContainer: HTMLElement | null
+  /** The item's waveform, drawn on the seek bar. */
+  peaks?: number[]
   onFocus: () => void
   onBlur: (e: FocusEvent<HTMLDivElement>) => void
 }) {
@@ -97,7 +100,7 @@ export function PlayerTouchControls({
 
       <div className="absolute inset-x-0 bottom-0 px-3 pb-1">
         <div className={`flex ${live}`}>
-          <SeekBar currentTime={state.currentTime} duration={state.duration} buffered={state.buffered} onSeek={actions.seek} className="flex-1" alwaysShowHandle />
+          <SeekBar currentTime={state.currentTime} duration={state.duration} buffered={state.buffered} onSeek={actions.seek} className="flex-1" alwaysShowHandle peaks={peaks} />
         </div>
         <div className="-mt-1 flex items-center gap-1">
           <TimeDisplay currentTime={state.currentTime} duration={state.duration} className="text-sm" />

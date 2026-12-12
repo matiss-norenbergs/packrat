@@ -538,6 +538,11 @@ automatic retention sweep. `200 {"deleted": <n>}`.
 | POST | `/api/library/bulk-redownload` | Re-queue downloads for many items at once |
 | POST | `/api/library/bulk-fetch-thumbnails` | Re-fetch thumbnails for many items at once |
 | POST | `/api/library/bulk-delete-file` | Bulk version of `DELETE /:id/file` |
+| GET | `/api/library/:id/waveform` | Peaks of the item's waveform |
+| POST | `/api/library/:id/waveform` | Generate (or regenerate) a waveform in the background |
+| DELETE | `/api/library/:id/waveform` | Delete the waveform |
+| POST | `/api/library/bulk-waveform` | Generate waveforms for many items |
+| POST | `/api/library/bulk-delete-waveform` | Delete the waveforms of many items |
 | POST | `/api/library/:id/trim/preview` | Generate a trimmed preview (original untouched) |
 | POST | `/api/library/:id/trim/accept` | Overwrite the original with an already-generated preview |
 | POST | `/api/library/:id/trim/discard` | Delete a generated preview without touching the original |
@@ -601,9 +606,14 @@ Response is always a wrapper, even with no pagination:
   "fileSizeBytes": 84213099, "tags": ["music", "live"],
   "playbackPositionSeconds": 812, "lastWatchedAt": "2026-07-20T21:15:00Z",
   "galleryCount": 3,
+  "hasWaveform": false, "waveformPath": null,
   "activeDownloadId": null
 }
 ```
+
+`hasWaveform` says whether the item has a stored [waveform](#waveforms); `waveformPath` is its file under
+`ImagesRoot` (`library/<id>/waveform/<uid>.json`, `null` without one). The path changes on every regeneration,
+so clients use it as the cache key for the peaks.
 
 `blurred` is true if privacy is enabled (Settings → Privacy master switch) **and** the item's
 collection (or an ancestor) is private, **or** its own artist (`artistId`) is private, **or** any of its tags is marked private; it is always `false`
@@ -895,6 +905,30 @@ deleted (`DELETE /:id/file`) or found missing on disk (`scan-missing`).
   id already gone, or already a ghost, is silently skipped; an item with an active download is left
   untouched and counted. `200 {"deleted": 2, "skipped": 1, "skippedDownloading": 1}` (here `skipped`
   only counts the active-download items).
+
+### Waveforms
+
+Peaks for the player's seek bar, generated only on request (ffmpeg decodes the audio; nothing is automatic).
+
+- **`GET /api/library/:id/waveform`** — `200 {"peaks": [12, 80, 255, …]}`, about 1500 values of 0–255, evenly spread
+  over the duration and normalized to the loudest. `404` when the item has none (or does not exist). Access is the
+  same as for the item's media files: a signed-in session; private items are hidden by the client, not the server.
+  `Cache-Control: no-cache`.
+- **`POST /api/library/:id/waveform`** — no body. `202 {"queued": 1, "skippedExisting": 0, "skippedIneligible": 0}`;
+  replaces an existing waveform when the run finishes. A file without an audio stream answers
+  `200 {"queued": 0, …, "skippedIneligible": 1, "reason": "no audio stream"}`. `400` for a ghost or an image, `404`
+  unknown item, `409` while a download runs for it.
+- **`POST /api/library/bulk-waveform`** — `{ "itemIds": [1, 2, 3] }` (up to 1000). `202 {"queued": 1,
+  "skippedExisting": 1, "skippedIneligible": 1}`. Items that already have one are not regenerated; ghosts, images,
+  unknown ids and items being downloaded are ineligible. A file with no audio is only found out while generating:
+  it is reported as skipped by the `waveform_progress` event.
+- **`DELETE /api/library/:id/waveform`** — `204`, also when there was none. Cancels a queued generation. `409` while
+  the item is busy.
+- **`POST /api/library/bulk-delete-waveform`** — `{ "itemIds": [...] }`, `200 {"deleted": 2}`. All-or-nothing: one
+  busy item refuses the whole request.
+
+The waveform is cleared (file and field) by trim accept, redownload (either URL), both delete-file endpoints and
+the missing-file scan. Deleting the item removes its `library/<id>` directory. Backups do not export it.
 
 ### Trim
 
@@ -2622,6 +2656,13 @@ trigger (scheduled, "Enhance Now," bulk-selected, or auto-on-download) started i
 { "type": "enhance_progress", "payload": { "libraryItemId": 118, "itemTitle": "Some Video", "status": "processing", "error": null } }
 ```
 `status` is `"processing"`, `"success"`, or `"failed"` (then `error` is set).
+
+**`waveform_progress`** — when an item starts and when it ends in a waveform run (no titles):
+```json
+{ "type": "waveform_progress", "payload": { "libraryItemId": 118, "status": "success", "reason": "", "done": 1, "total": 3, "generated": 1, "skipped": 0, "failed": 0 } }
+```
+`status` is `"processing"`, `"success"`, `"skipped"` (then `reason` says why) or `"failed"`; the counts are those of
+the current run, which ends when `done` reaches `total`.
 
 **`frame_match_progress`** — one per frame-match queue row as it changes state, regardless of
 trigger (single ad-hoc job or bulk queue):

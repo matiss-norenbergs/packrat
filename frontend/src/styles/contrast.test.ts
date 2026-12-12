@@ -23,7 +23,16 @@ const blocks: Record<string, Record<string, string>> = {}
   }
 }
 
-const ACCENTS = ["default", "blue", "red", "green", "yellow", "mono"] as const
+/** The declarations of one rule, found by its exact selector. */
+function rule(selector: string): Record<string, string> {
+  const body = css.split(`\n${selector} {`)[1]?.split("}")[0]
+  if (!body) throw new Error(`rule ${selector} missing`)
+  return Object.fromEntries([...body.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]))
+}
+const playerSkin = rule(".player-skin")
+const playerSkinMonoLight = rule('[data-accent="mono"]:not(.dark) .player-skin')
+
+const ACCENTS =["default", "blue", "red", "green", "yellow", "mono"] as const
 type Mode = "light" | "dark"
 
 function tokens(mode: Mode, accent: string) {
@@ -76,6 +85,9 @@ function parse(t: Record<string, string>, v: string): RGBA {
     const side = (s: string): RGBA => (s === "black" ? [0, 0, 0, 1] : s === "white" ? [1, 1, 1, 1] : parse(t, s))
     return mixOklab(side(m[1]), side(m[3]), +m[4] / 100)
   }
+  // A translucent token (N% of a color, the rest transparent): the color at that alpha, composited by the caller.
+  m = v.match(/^color-mix\(in oklab,\s*(var\(--[\w-]+\))\s+(\d+)%,\s*transparent\)$/)
+  if (m) return [...parse(t, m[1]).slice(0, 3), +m[2] / 100] as RGBA
   m = v.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+)%)?\s*\)$/)
   if (m) return [...oklchToRgb(+m[1], +m[2], +m[3]), m[4] ? +m[4] / 100 : 1] as RGBA
   throw new Error(`unsupported color ${v}`)
@@ -135,6 +147,16 @@ describe("color contrast (globals.css tokens)", () => {
       for (const s of surfaces) expect(ratio(text, color(t, s)), s).toBeGreaterThanOrEqual(4.5)
       for (const base of ["background", "card"])
         for (const a of [0.3, 0.4, 0.5, 0.6]) expect(ratio(text, over(color(t, "muted"), color(t, base), a)), `muted/${a * 100} on ${base}`).toBeGreaterThanOrEqual(4.5)
+    })
+
+    // The waveform seek bar: both bar colors against the player's own dark scrim, opaque and at the 0.92 it has
+    // when the bar sits on a page (audio). Over a video the glass is translucent, so the picture decides.
+    it.each(ACCENTS)("%s: waveform bars >= 3:1 on the player scrim", (accent) => {
+      const monoLight = accent === "mono" && mode === "light"
+      const t = { ...tokens(mode, accent), ...playerSkin, ...(monoLight ? playerSkinMonoLight : {}) }
+      const scrim = color(t, "player-scrim")
+      for (const surface of [scrim, over(scrim, color(tokens(mode, accent), "background"), 0.92)])
+        for (const bar of ["player-wave-unplayed", "player-wave-played"]) expect(ratio(over(color(t, bar), surface), surface), bar).toBeGreaterThanOrEqual(3)
     })
 
     it("--border stays a soft decorative edge (not turned into a control border)", () => {

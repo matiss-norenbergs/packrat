@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
@@ -27,9 +28,11 @@ interface Cell {
 function setup(durations: number[], extra: Record<number, Record<string, unknown>> = {}) {
   h.items = durations.map((_, i) => item(i + 1, extra[i + 1]))
   render(
+    <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter initialEntries={[`/compare/play?items=${durations.map((_, i) => i + 1).join(",")}`]}>
       <ComparePlayPage />
-    </MemoryRouter>,
+    </MemoryRouter>
+    </QueryClientProvider>,
   )
   const videos = Array.from(document.querySelectorAll("video")) as HTMLVideoElement[]
   const cells: Cell[] = videos.map((el, i) => ({ el, s: fakeMedia(el, { duration: durations[i] }) }))

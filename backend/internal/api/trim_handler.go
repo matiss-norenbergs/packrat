@@ -14,6 +14,7 @@ import (
 	"packrat/backend/internal/itemlock"
 	"packrat/backend/internal/pathsafe"
 	"packrat/backend/internal/repository"
+	"packrat/backend/internal/waveform"
 )
 
 // GetLibraryItemTrimFrames decodes every frame in [start, end) and returns
@@ -150,7 +151,7 @@ func resolveTrimPreviewPath(mediaRoot, previewPath string, itemID int64) (string
 
 // AcceptLibraryItemTrim overwrites the item's media file with the
 // already-generated preview and updates the stored duration/size to match.
-func AcceptLibraryItemTrim(repo *repository.LibraryRepo, mediaRoot, ffprobePath string, ytdlp *downloader.YtDlpService, responder *ItemResponder, locks *itemlock.Locks) gin.HandlerFunc {
+func AcceptLibraryItemTrim(repo *repository.LibraryRepo, mediaRoot, imagesRoot, ffprobePath string, ytdlp *downloader.YtDlpService, responder *ItemResponder, locks *itemlock.Locks) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 		if err != nil {
@@ -205,6 +206,8 @@ func AcceptLibraryItemTrim(repo *repository.LibraryRepo, mediaRoot, ffprobePath 
 			writeServerError(c, err)
 			return
 		}
+		// The update cleared the column: the old peaks describe the untrimmed file.
+		waveform.Remove(imagesRoot, item.WaveformPath)
 
 		updated, err := repo.Get(c.Request.Context(), id)
 		if err != nil {

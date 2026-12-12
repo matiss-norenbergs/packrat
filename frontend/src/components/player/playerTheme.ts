@@ -31,6 +31,13 @@ export const PLAYER_SEEK_TRACK_PX = 4
 export const PLAYER_SEEK_TRACK_HOVER_PX = 7
 export const PLAYER_SEEK_HANDLE_PX = 14
 export const PLAYER_SEEK_HIT_PX = 20 // pointer hit area height around the track
+
+// The waveform strip that replaces the thin track when the item has stored peaks.
+export const PLAYER_WAVE_PX = 32
+export const PLAYER_WAVE_COMPACT_PX = 20 // the one-row compact bar: no taller than the plain seek bar's hit area
+export const PLAYER_WAVE_BAR_PX = 2
+export const PLAYER_WAVE_GAP_PX = 1
+export const PLAYER_WAVE_MIN_BAR = 6 // percent of the strip, so silence still draws a line
 export const PLAYER_BUFFERED_OPACITY = 0.3
 export const PLAYER_HAIRLINE_PX = 2 // idle progress line at the bottom edge while the bar is hidden
 
@@ -58,6 +65,7 @@ export function playerCssVars(): Record<string, string> {
     "--player-track-hover": `${PLAYER_SEEK_TRACK_HOVER_PX}px`,
     "--player-handle": `${PLAYER_SEEK_HANDLE_PX}px`,
     "--player-seek-hit": `${PLAYER_SEEK_HIT_PX}px`,
+    "--player-wave": `${PLAYER_WAVE_PX}px`,
     "--player-buffered-opacity": String(PLAYER_BUFFERED_OPACITY),
     "--player-hairline": `${PLAYER_HAIRLINE_PX}px`,
     "--player-volume-slider": `${PLAYER_VOLUME_SLIDER_PX}px`,
