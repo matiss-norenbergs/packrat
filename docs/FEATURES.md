@@ -401,6 +401,29 @@ layout, else date added descending. **Save as default** in the Filters & Sort di
 baseline) applies the dialog and stores just the sort; other saved parts of the layout are kept, and saving the built-in default clears it.
 The Browse item page uses the saved sort (or the default) and cannot change it.
 
+### Cards
+
+The display settings cog (**Mode**) picks what the grid and Folders cards show. **Manage** (the default): thumbnail, title,
+artist or uploader, duration and tags. **Details**: the same, then a list (Collection, Artist, Year, Season/Episode, File size,
+Added, Source URL) that ends in one row of small chips. An item without a given thing has no chip for it:
+
+| Chip | Shown for | Says | Tooltip |
+|---|---|---|---|
+| Resolution (frame corners) | video and image items with a resolution, never audio | the shorter side, e.g. "1080p" | "Video resolution 1920x1080" / "Image resolution …" |
+| Thumbnail resolution (image file) | video and audio items with a known thumbnail size, never image items (the file is its own thumbnail) | the shorter side | "Thumbnail resolution 1280x720" |
+| Gallery (images) | every item, 0 included | the number of saved gallery images | "3 gallery images", "1 gallery image", "No gallery images" |
+| NFO | items with a `.nfo` file on disk | "NFO" | "NFO file present" |
+| Waveform | items with a generated waveform | icon only | "Waveform present" |
+
+The two resolution chips are coloured by the quality tiers of Settings → Library (video thresholds for the first, thumbnail
+thresholds for the second); the other chips are neutral. The tier is judged by the height, as everywhere else, so a portrait
+item can be coloured as a higher tier than its "NNNp" label. An image item without a stored resolution uses its thumbnail size.
+The NFO chip follows what the Library list knows: it only looks on disk for items with **Generate NFO** on, so an item with
+the setting off and a leftover `.nfo` file has no chip.
+
+A chip shows its tooltip on mouse hover, keyboard focus or tap, and using a chip never selects the card. On touch each chip
+has a 44 px tap area, so the row is spaced wider there and wraps sooner.
+
 ### List view
 
 The list is the shared table (see [Table layouts](#table-layouts) below) with the Library's own data and selection:
@@ -1897,7 +1920,7 @@ destructive actions and the 2FA setup steps stay visible.
   private one, right after you reveal it — playback volume is remembered automatically between
   plays); **Backfill Images** — a one-click background job that generates missing thumbnail/artist
   image/collection-cover derivatives for anything that predates them, and backfills stored
-  thumbnail width/height for older items so the "Thumbnail resolution" field is accurate without a
+  thumbnail width/height for older items so the "Thumbnail resolution" field and card chip are accurate without a
   live image fetch (safe to re-run, a progress readout updates while it's running); **Scan for Missing Files** — checks every item's file against disk
   and converts anything gone into a [ghost placeholder](#ghost-items) (manual only, never
   scheduled); **Find Stray Files** — the inverse: lists files on disk that no database record

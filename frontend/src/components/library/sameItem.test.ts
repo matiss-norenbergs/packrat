@@ -26,3 +26,21 @@ describe("useStableItems", () => {
     expect(out[2].title).toBe("changed")
   })
 })
+
+// The Library card is memoized with `sameItem`, so every field its chips read has to count as a change.
+describe("sameItem and the card chips", () => {
+  const base = { hasWaveform: false, nfoExists: false, resolution: "1920x1080", thumbnailWidth: 1280, thumbnailHeight: 720, galleryCount: 0, mediaType: "video" } as const
+
+  it.each<[keyof typeof base, Partial<LibraryItem>]>([
+    ["hasWaveform", { hasWaveform: true }],
+    ["nfoExists", { nfoExists: true }],
+    ["resolution", { resolution: "1280x720" }],
+    ["thumbnailWidth", { thumbnailWidth: 640 }],
+    ["thumbnailHeight", { thumbnailHeight: 360 }],
+    ["galleryCount", { galleryCount: 1 }],
+    ["mediaType", { mediaType: "audio" }],
+  ])("sees a change of %s", (_field, change) => {
+    expect(sameItem(item(1, base), item(1, base))).toBe(true)
+    expect(sameItem(item(1, base), item(1, { ...base, ...change }))).toBe(false)
+  })
+})

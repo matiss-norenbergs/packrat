@@ -71,3 +71,15 @@ export function getThumbnailResolutionTier(
   if (height <= settings.thumbnailResolutionThresholdLow) return "low"
   return "medium"
 }
+
+/**
+ * The short form of a stored "WIDTHxHEIGHT" string: the SHORTER side plus "p" (1920x1080, 1080x1920 -> "1080p";
+ * 1280x534 -> "534p"). Null when the string is missing or not two positive numbers.
+ */
+export function resolutionLabel(resolution: string | null | undefined): string | null {
+  if (!resolution) return null
+  const [width, height, ...rest] = resolution.split("x").map(Number)
+  if (width === undefined || height === undefined || rest.length > 0) return null
+  if (!(width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height))) return null
+  return `${Math.min(width, height)}p`
+}

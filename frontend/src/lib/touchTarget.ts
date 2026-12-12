@@ -47,3 +47,12 @@ export const TOUCH_REVEAL = "pointer-coarse:opacity-100 pointer-coarse:disabled:
 export function touchRevealedHitArea(size: TouchHitSize): string {
   return `${TOUCH_REVEAL} ${touchHitArea(size)}`
 }
+
+/**
+ * For a pill of any width (`InfoChip`): an invisible 44x44 ::after centred on it, so the pill keeps its size. A pill
+ * wider than 44 px stays tappable over its whole width. Neighbours' centres must be 44 px apart for the areas not to
+ * overlap: give the row `pointer-coarse:gap-x-3 pointer-coarse:gap-y-6` and each 20 px pill `pointer-coarse:min-w-8`,
+ * and keep any `overflow-hidden` off the pill itself.
+ */
+export const TOUCH_HIT_CENTERED =
+  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']"
