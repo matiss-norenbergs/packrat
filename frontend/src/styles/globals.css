@@ -362,6 +362,10 @@
        against the dark scrim at this size of mark. */
     --player-wave-played: color-mix(in oklab, var(--player-accent), white 15%);
     --player-wave-unplayed: color-mix(in oklab, var(--player-fg) 45%, transparent);
+    /* The video players' smooth wave (the silhouette on the seek line): fainter than the line it stands on. It is
+       decorative (the slider carries the position), so it is allowed to sit under 3:1. */
+    --player-silhouette-played: color-mix(in oklab, var(--player-wave-played) 60%, transparent);
+    --player-silhouette-unplayed: color-mix(in oklab, var(--player-fg) 30%, transparent);
 }
 [data-accent="mono"]:not(.dark) .player-skin {
     --player-accent: var(--player-fg);
@@ -369,13 +373,11 @@
 /* The video players' "minimal" bar (no panel: PlayerSkin chooses it by media type). The seek line floats on the
    picture and each group of controls has its own dark pill, so these tokens are tuned for arbitrary video right
    behind them: a lighter focus ring and a fainter hover (both measured on a pill over a white picture), and a
-   stronger track and unplayed waveform, outlined with a shadow. Never a backdrop-filter here (playerTheme.ts). */
+   stronger track, outlined with a shadow (the wave gets a lighter one). Never a backdrop-filter here (playerTheme.ts). */
 .player-skin .player-minimal {
     --ring: oklch(0.87 0 0);
     --player-hover-bg: color-mix(in oklab, var(--player-fg) 10%, transparent);
-    --player-track-bg: color-mix(in oklab, var(--player-fg) 40%, transparent);
-    --player-wave-unplayed: color-mix(in oklab, var(--player-fg) 55%, transparent);
-}
+    --player-track-bg: color-mix(in oklab, var(--player-fg) 40%, transparent);}
 .player-skin .player-minimal .player-pill {
     background: color-mix(in oklab, var(--player-scrim) var(--player-pill-alpha), transparent);
     border-radius: 9999px;
@@ -393,7 +395,7 @@
     box-shadow: 0 1px 3px color-mix(in oklab, var(--player-scrim) 80%, transparent);
 }
 .player-skin .player-minimal [data-slot="player-wave-area"] {
-    filter: drop-shadow(0 0 2px color-mix(in oklab, var(--player-scrim) 75%, transparent));
+    filter: drop-shadow(0 0 2px color-mix(in oklab, var(--player-scrim) 40%, transparent));
 }
 /* The slider has no pill behind it, so its focus ring gets a dark edge of its own. */
 .player-skin .player-minimal [data-slot="player-seek"]:focus-visible {

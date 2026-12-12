@@ -35,6 +35,8 @@ const playerSkinMonoLight = rule('[data-accent="mono"]:not(.dark) .player-skin')
 const playerMinimal = rule(".player-skin .player-minimal")
 
 const ACCENTS =["default", "blue", "red", "green", "yellow", "mono"] as const
+// The video wave only. It is decorative, so it has to be visible but not the 3:1 a meaningful graphic needs.
+const WAVE_MIN = 1.5
 type Mode = "light" | "dark"
 
 function tokens(mode: Mode, accent: string) {
@@ -176,13 +178,15 @@ describe("color contrast (globals.css tokens)", () => {
       }
     })
 
-    // The floating seek line and wave have no panel either: each carries a dark shadow, so both waveform colors have
-    // to stand out from that scrim as well as from a dark picture.
-    it.each(ACCENTS)("%s: minimal-bar waveform colors >= 3:1 on the scrim outline", (accent) => {
+    // The video wave (silhouette) is deliberately weaker than the seek line it stands on. It is aria-hidden and the
+    // slider underneath carries the position, so its threshold is below 3:1; the line beside it still meets 3:1.
+    it.each(ACCENTS)("%s: video wave is visible, the seek line beside it >= 3:1", (accent) => {
       const monoLight = accent === "mono" && mode === "light"
       const t = { ...tokens(mode, accent), ...playerSkin, ...(monoLight ? playerSkinMonoLight : {}), ...playerMinimal }
       const scrim = color(t, "player-scrim")
-      for (const bar of ["player-wave-unplayed", "player-wave-played"]) expect(ratio(over(color(t, bar), scrim), scrim), bar).toBeGreaterThanOrEqual(3)
+      for (const wave of ["player-silhouette-unplayed", "player-silhouette-played"])
+        expect(ratio(over(color(t, wave), scrim), scrim), wave).toBeGreaterThanOrEqual(WAVE_MIN)
+      for (const line of ["player-track-bg", "player-accent"]) expect(ratio(over(color(t, line), scrim), scrim), line).toBeGreaterThanOrEqual(3)
     })
 
     it("the minimal bar never uses a backdrop-filter", () => {

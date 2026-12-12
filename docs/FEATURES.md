@@ -1030,8 +1030,9 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   them. In a narrow player the time and then the volume drop out.
 - **Waveform** — when the item has a [waveform](#waveforms), the seek bar draws it: muted ahead, your accent color
   (slightly lightened) behind the playhead. The style follows the media type, with no setting:
-  - **Video** (item page, touch mode, compare cells): a smooth filled **wave** standing on the normal seek line. The
-    line itself is unchanged (it still thickens on hover and shows the buffered ranges and the handle).
+  - **Video** (item page, touch mode, compare cells): a smooth filled **wave** standing on the normal seek line,
+    translucent so that it stays weaker than the line. The line itself is unchanged (it still thickens on hover and
+    shows the buffered ranges and the handle).
   - **Audio** (item page, compare cells): a strip of **bars** that replaces the line, with the buffered ranges as a
     thin line underneath.
 

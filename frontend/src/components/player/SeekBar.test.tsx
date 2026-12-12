@@ -66,6 +66,8 @@ describe("SeekBar wave style", () => {
     expect(slider.contains(area(container))).toBe(true) // part of the hit area: a press on it seeks
     expect(waves(container)).toHaveLength(2)
     expect(clip(container).style.width).toBe("25%")
+    // The unplayed fill starts at the playhead, so the two translucent fills never stack.
+    expect(container.querySelector<HTMLElement>("[data-slot=player-wave-rest]")!.style.clipPath).toBe("inset(0px 0px 0px 25%)")
     // The plain track: its own accent fill, and no wave inside it.
     expect(played(container).style.width).toBe("25%")
     expect(played(container).childElementCount).toBe(0)
