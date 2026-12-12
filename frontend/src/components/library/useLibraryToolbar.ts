@@ -39,6 +39,7 @@ export function useLibraryToolbar() {
   const [bulkArtistOpen, setBulkArtistOpen] = useState(false)
   const [bulkYearOpen, setBulkYearOpen] = useState(false)
   const [bulkNfoOpen, setBulkNfoOpen] = useState(false)
+  const [bulkDeleteNfoOpen, setBulkDeleteNfoOpen] = useState(false)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [bulkDeleteFileOpen, setBulkDeleteFileOpen] = useState(false)
   const [bulkRedownloadOpen, setBulkRedownloadOpen] = useState(false)
@@ -181,6 +182,8 @@ export function useLibraryToolbar() {
     setBulkYearOpen,
     bulkNfoOpen,
     setBulkNfoOpen,
+    bulkDeleteNfoOpen,
+    setBulkDeleteNfoOpen,
     bulkDeleteOpen,
     setBulkDeleteOpen,
     bulkDeleteFileOpen,

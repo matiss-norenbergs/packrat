@@ -35,7 +35,6 @@ var guardedItemRoutes = []struct{ method, path string }{
 	{"POST", "/library/:id/thumbnail/gallery/bulk-delete"},
 	{"POST", "/library/:id/thumbnail/match"},
 	{"POST", "/library/:id/nfo"},
-	{"DELETE", "/library/:id/nfo"},
 	{"POST", "/thumbnail-enhancement/items/:id/revert"},
 	{"DELETE", "/thumbnail-enhancement/items/:id/original"},
 }

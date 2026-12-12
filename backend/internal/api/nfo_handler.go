@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"packrat/backend/internal/itemlock"
 	"packrat/backend/internal/models"
 	"packrat/backend/internal/nfo"
 	"packrat/backend/internal/repository"
@@ -81,7 +83,7 @@ func GenerateLibraryItemNFO(mediaRoot string, libraryRepo *repository.LibraryRep
 // GetLibraryItemNFO returns the raw XML contents of an item's .nfo sidecar,
 // for the "View Contents" action — 404 if no file has been generated yet
 // (e.g. the toggle was just turned on but nothing's been written, or it was
-// deleted via the "Delete File" action).
+// deleted via BulkDeleteLibraryNFO).
 func GetLibraryItemNFO(mediaRoot string, libraryRepo *repository.LibraryRepo) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, err := strconv.ParseInt(c.Param("id"), 10, 64)
@@ -115,36 +117,91 @@ func GetLibraryItemNFO(mediaRoot string, libraryRepo *repository.LibraryRepo) gi
 	}
 }
 
-// DeleteLibraryItemNFO removes an item's .nfo sidecar from disk, for the
-// "Delete File" action. This is a one-off disk cleanup — it does not touch
-// the GenerateNFO toggle, so the file reappears on the next relevant edit if
-// the toggle is still on (same as any other auto-synced field); turning the
-// file off for good means unchecking "Generate NFO" in Edit instead.
-// Idempotent: a missing file is treated as already-deleted, not an error.
-func DeleteLibraryItemNFO(mediaRoot string, libraryRepo *repository.LibraryRepo) gin.HandlerFunc {
+// BulkDeleteLibraryNFO is POST /api/library/bulk-delete-nfo, the only way to
+// delete .nfo sidecars (one item is a list of one). Items without a media file
+// or with an active download are skipped. Every other item loses its sidecar,
+// whatever its GenerateNFO toggle says (turning the toggle off leaves the file
+// behind). With disableGenerateNfo the toggle is turned off too, by a one-column
+// update so no rename, remux or sidecar rewrite is triggered; otherwise the
+// file reappears on the next relevant edit if the toggle is on.
+// All-or-nothing on busy items.
+func BulkDeleteLibraryNFO(db *sql.DB, repo *repository.LibraryRepo, downloadsRepo *repository.DownloadsRepo, locks *itemlock.Locks, mediaRoot string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+		var req BulkDeleteNFORequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if !checkBulkCount(c, len(req.ItemIDs)) {
+			return
+		}
+		ctx := c.Request.Context()
+		ids, downloading, err := splitActiveItems(ctx, downloadsRepo, dedupeKeepOrder(req.ItemIDs))
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
-			return
-		}
-
-		item, err := libraryRepo.Get(c.Request.Context(), id)
-		if err != nil {
-			writeLibraryItemGetError(c, err)
-			return
-		}
-
-		if item.Path == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "item has no media file"})
-			return
-		}
-
-		mediaAbs := filepath.Join(mediaRoot, filepath.FromSlash(item.Path))
-		if err := os.Remove(nfo.SidecarPath(mediaAbs)); err != nil && !os.IsNotExist(err) {
 			writeServerError(c, err)
 			return
 		}
-		c.Status(http.StatusNoContent)
+		release, ok := locks.TryLockAll(ids)
+		if !ok {
+			writeItemBusy(c)
+			return
+		}
+		defer release()
+
+		tx, err := db.BeginTx(ctx, nil)
+		if err != nil {
+			writeServerError(c, err)
+			return
+		}
+		defer tx.Rollback()
+		txRepo := repo.WithTx(tx)
+
+		resp := BulkDeleteNFOResponse{Skipped: downloading}
+		var sidecars []string
+		for _, id := range ids {
+			item, err := txRepo.Get(ctx, id)
+			if errors.Is(err, repository.ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				writeServerError(c, err)
+				return
+			}
+			if item.Path == "" {
+				resp.Skipped++
+				continue
+			}
+			if req.DisableGenerateNFO && item.GenerateNFO {
+				if err := txRepo.UpdateGenerateNFO(ctx, id, false); err != nil {
+					writeServerError(c, err)
+					return
+				}
+				resp.FlagDisabled++
+			}
+			sidecars = append(sidecars, nfo.SidecarPath(filepath.Join(mediaRoot, filepath.FromSlash(item.Path))))
+		}
+		if err := tx.Commit(); err != nil {
+			writeServerError(c, err)
+			return
+		}
+
+		// Files only go once the commit has succeeded. One that cannot be removed
+		// does not stop the rest, but the request reports it.
+		var removeErr error
+		for _, path := range sidecars {
+			switch err := os.Remove(path); {
+			case err == nil:
+				resp.Deleted++
+			case os.IsNotExist(err):
+				resp.NoneFound++
+			default:
+				removeErr = errors.Join(removeErr, fmt.Errorf("deleting nfo file: %w", err))
+			}
+		}
+		if removeErr != nil {
+			writeServerError(c, removeErr)
+			return
+		}
+		c.JSON(http.StatusOK, resp)
 	}
 }

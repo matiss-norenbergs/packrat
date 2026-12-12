@@ -771,6 +771,22 @@ describe("LibraryListView: one toolbar", () => {
     expect(approx()).toBe("0")
   })
 
+  it("keeps Generate NFO and Delete NFO files in an NFO submenu, not in the top list", async () => {
+    const user = userEvent.setup()
+    serve(ITEMS)
+    renderList()
+    await ready()
+    await user.click(checkbox("Title 1"))
+    await user.click(screen.getByRole("button", { name: "Bulk operations" }))
+    const nfo = await screen.findByRole("menuitem", { name: "NFO" })
+    expect(screen.queryByRole("menuitem", { name: /Generate NFO/ })).toBeNull()
+    await user.click(nfo)
+    expect(await screen.findByRole("menuitem", { name: "Generate NFO…" })).toBeInTheDocument()
+    // fireEvent: userEvent's pointer path from the sub-trigger to the item closes the submenu in jsdom (no layout).
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete NFO files…" }))
+    expect((await screen.findByRole("alertdialog")).textContent).toContain("Delete the NFO files of 1 selected item?")
+  })
+
   it("Bulk operations opens the bulk dialogs for the selection", async () => {
     const user = userEvent.setup()
     serve(ITEMS)

@@ -27,6 +27,7 @@ func TestOldSingleItemRoutesAreGone(t *testing.T) {
 		{"PATCH", "/api/library/1"},
 		{"PATCH", "/api/library/1/thumbnail/gallery/2"},
 		{"DELETE", "/api/library/1/thumbnail/gallery/2"},
+		{"DELETE", "/api/library/1/nfo"},
 	} {
 		t.Run(rt.method+" "+rt.path, func(t *testing.T) {
 			w := e.send(rt.method, rt.path, `{}`, true)
@@ -72,6 +73,7 @@ func (b bulkEndpoint) body(n int) string {
 
 var allBulkEndpoints = []bulkEndpoint{
 	{"library update", "/library/bulk-update", "items", true, ""},
+	{"nfo delete", "/library/bulk-delete-nfo", "itemIds", false, ""},
 	{"downloads delete", "/downloads/bulk-delete", "ids", false, ""},
 	{"history delete", "/history/bulk-delete", "ids", false, ""},
 	{"history retry", "/history/bulk-retry", "ids", false, ""},

@@ -8,6 +8,7 @@ import {
   Download,
   FileImage,
   FilePlus2,
+  FileText,
   FileX,
   FolderTree,
   GitCompare,
@@ -63,6 +64,7 @@ import { AddToCompareListDialog } from "./AddToCompareListDialog"
 import { BulkAssignTagsDialog } from "./BulkAssignTagsDialog"
 import { BulkDeleteLibraryItemFilesDialog } from "./BulkDeleteLibraryItemFilesDialog"
 import { BulkDeleteLibraryItemsDialog } from "./BulkDeleteLibraryItemsDialog"
+import { BulkDeleteNfoDialog } from "./BulkDeleteNfoDialog"
 import { BulkEditLibraryItemsDialog } from "./BulkEditLibraryItemsDialog"
 import { BulkFetchLibraryThumbnailsDialog } from "./BulkFetchLibraryThumbnailsDialog"
 import { BulkFrameMatchDialog } from "./BulkFrameMatchDialog"
@@ -108,6 +110,8 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
     setBulkYearOpen,
     bulkNfoOpen,
     setBulkNfoOpen,
+    bulkDeleteNfoOpen,
+    setBulkDeleteNfoOpen,
     bulkDeleteOpen,
     setBulkDeleteOpen,
     bulkDeleteFileOpen,
@@ -161,9 +165,6 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
             <DropdownMenuItem onSelect={() => setBulkYearOpen(true)}>
               <Calendar /> Set year…
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setBulkNfoOpen(true)}>
-              <FilePlus2 /> Generate NFO…
-            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setEditSequenceOpen(true)}>
               <ListOrdered /> Edit sequence…
             </DropdownMenuItem>
@@ -176,6 +177,19 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
             <DropdownMenuItem onSelect={() => setBulkRedownloadOpen(true)}>
               <Download /> Download file(s)…
             </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <FileText /> NFO
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onSelect={() => setBulkNfoOpen(true)}>
+                  <FilePlus2 /> Generate NFO…
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={() => setBulkDeleteNfoOpen(true)}>
+                  <Trash2 /> Delete NFO files…
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <FileImage /> Thumbnail
@@ -233,6 +247,7 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
         <BulkSetArtistDialog open={bulkArtistOpen} onOpenChange={setBulkArtistOpen} />
         <BulkSetYearDialog open={bulkYearOpen} onOpenChange={setBulkYearOpen} />
         <BulkSetGenerateNfoDialog open={bulkNfoOpen} onOpenChange={setBulkNfoOpen} />
+        <BulkDeleteNfoDialog open={bulkDeleteNfoOpen} onOpenChange={setBulkDeleteNfoOpen} />
         <BulkRedownloadLibraryItemsDialog open={bulkRedownloadOpen} onOpenChange={setBulkRedownloadOpen} />
         <BulkFetchLibraryThumbnailsDialog open={bulkFetchThumbnailsOpen} onOpenChange={setBulkFetchThumbnailsOpen} />
         {frameMatchingEnabled && bulkFrameMatchMode && (

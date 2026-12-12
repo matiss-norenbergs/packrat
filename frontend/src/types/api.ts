@@ -444,6 +444,18 @@ export interface BulkDeleteLibraryItemsRequest {
   deleteFiles: boolean
 }
 
+export interface BulkDeleteNFORequest {
+  itemIds: number[]
+  disableGenerateNfo: boolean
+}
+
+export interface BulkDeleteNFOResponse {
+  deleted: number
+  noneFound: number
+  skipped: number
+  flagDisabled: number
+}
+
 export interface BulkDeleteLibraryItemFilesRequest {
   itemIds: number[]
   deleteThumbnail: boolean

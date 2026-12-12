@@ -20,6 +20,8 @@ import type {
   BulkDeleteLibraryItemFilesResponse,
   BulkDeleteLibraryItemFilesRequest,
   BulkDeleteLibraryItemsRequest,
+  BulkDeleteNFORequest,
+  BulkDeleteNFOResponse,
   BulkDeleteRequest,
   BulkDeleteResponse,
   BulkFetchLibraryThumbnailsRequest,
@@ -935,8 +937,8 @@ export function fetchLibraryItemNFO(id: number): Promise<{ content: string }> {
   return request<{ content: string }>(`/library/${id}/nfo`)
 }
 
-export function deleteLibraryItemNFO(id: number): Promise<void> {
-  return request<void>(`/library/${id}/nfo`, { method: "DELETE" })
+export function bulkDeleteLibraryNFO(payload: BulkDeleteNFORequest): Promise<BulkDeleteNFOResponse> {
+  return request<BulkDeleteNFOResponse>("/library/bulk-delete-nfo", { method: "POST", body: JSON.stringify(payload) })
 }
 
 export function fetchCollections(signal?: AbortSignal): Promise<Collection[]> {

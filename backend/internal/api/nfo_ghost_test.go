@@ -29,14 +29,11 @@ func TestNFOEndpointsRejectItemsWithoutFile(t *testing.T) {
 	path := fmt.Sprintf("/library/%d/nfo", id)
 
 	for name, tc := range map[string]struct{ method string }{
-		"get": {http.MethodGet}, "delete": {http.MethodDelete}, "generate": {http.MethodPost},
+		"get": {http.MethodGet}, "generate": {http.MethodPost},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := GetLibraryItemNFO(root, e.library)
-			switch tc.method {
-			case http.MethodDelete:
-				h = DeleteLibraryItemNFO(root, e.library)
-			case http.MethodPost:
+			if tc.method == http.MethodPost {
 				h = GenerateLibraryItemNFO(root, e.library, nil)
 			}
 			w := e.do(t, h, tc.method, path, "/library/:id/nfo", "")

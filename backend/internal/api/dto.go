@@ -629,6 +629,23 @@ type BulkWaveformRequest struct {
 	ItemIDs []int64 `json:"itemIds" binding:"required,min=1"`
 }
 
+// BulkDeleteNFORequest is the body of the bulk delete NFO endpoint.
+// DisableGenerateNFO also turns each eligible item's "Generate NFO" toggle off.
+type BulkDeleteNFORequest struct {
+	ItemIDs            []int64 `json:"itemIds" binding:"required,min=1"`
+	DisableGenerateNFO bool    `json:"disableGenerateNfo"`
+}
+
+// BulkDeleteNFOResponse counts what the bulk delete NFO endpoint did: sidecars
+// removed, eligible items that had none, items skipped (no media file or an
+// active download) and items whose toggle it turned off.
+type BulkDeleteNFOResponse struct {
+	Deleted      int `json:"deleted"`
+	NoneFound    int `json:"noneFound"`
+	Skipped      int `json:"skipped"`
+	FlagDisabled int `json:"flagDisabled"`
+}
+
 // GenerateWaveformsResponse answers a single or bulk generate request. Reason
 // is set only when a single item was skipped.
 type GenerateWaveformsResponse struct {
