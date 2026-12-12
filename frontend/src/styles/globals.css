@@ -377,7 +377,8 @@
 .player-skin .player-minimal {
     --ring: oklch(0.87 0 0);
     --player-hover-bg: color-mix(in oklab, var(--player-fg) 10%, transparent);
-    --player-track-bg: color-mix(in oklab, var(--player-fg) 40%, transparent);}
+    --player-track-bg: color-mix(in oklab, var(--player-fg) 40%, transparent);
+}
 .player-skin .player-minimal .player-pill {
     background: color-mix(in oklab, var(--player-scrim) var(--player-pill-alpha), transparent);
     border-radius: 9999px;
