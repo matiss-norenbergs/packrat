@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-12
+- **The item page shows the same chips** — the info card of a library or Browse item has the card chips (resolution, thumbnail resolution, gallery count, NFO file, waveform) under its date line. The NFO chip there checks the disk, so it also shows a leftover `.nfo` file of an item with Generate NFO off.
 - **Library cards show the facts as chips** — in details mode a card ends with one row of chips: resolution ("1080p"), thumbnail resolution, gallery image count, NFO file and waveform, coloured by your quality tiers where they apply, each with a tooltip on hover, focus or tap. They replace the Resolution, Thumbnail resolution and Gallery rows.
 - **Delete NFO files in bulk** — Bulk operations has an NFO submenu (Generate NFO moved into it) with "Delete NFO files…", which also clears leftover `.nfo` files of items that have Generate NFO off. It and the item menu's "Delete File" now ask whether to turn Generate NFO off too (ticked by default), so a deleted file does not come back. API: `POST /api/library/bulk-delete-nfo` replaces `DELETE /api/library/:id/nfo`, which is removed.
 - **Video players have a minimal control bar** — like common video sites: no panel over the picture, the seek line floating on the video above the controls, each control group in a small dark pill, and a faint fade at the bottom edge. It applies to every video player (item page, touch mode, Compare cells, mini player); audio keeps the panel, and so does the Compare page's global bar. No setting.

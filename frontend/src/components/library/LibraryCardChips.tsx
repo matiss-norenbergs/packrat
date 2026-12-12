@@ -2,10 +2,14 @@ import { AudioWaveform, FileImage, FileText, Images, Scan } from "lucide-react"
 import { InfoChip } from "@/components/ui/info-chip"
 import { useSettings } from "@/hooks/useSettings"
 import { getResolutionTier, getThumbnailResolutionTier, resolutionLabel } from "@/lib/resolution"
+import { cn } from "@/lib/utils"
 import type { LibraryItem } from "@/types/api"
 
-/** The row of chips that ends a details-mode Library card. An item without a given thing gets no chip for it. */
-export function LibraryCardChips({ item }: { item: LibraryItem }) {
+/**
+ * The row of info chips of one item: it ends a details-mode Library card and sits in the item page's info card (which
+ * passes its own spacing as `className`). An item without a given thing gets no chip for it.
+ */
+export function LibraryCardChips({ item, className }: { item: LibraryItem; className?: string }) {
   const { data: settings } = useSettings()
   const isImage = item.mediaType === "image"
   const thumbnail = item.thumbnailWidth != null && item.thumbnailHeight != null ? `${item.thumbnailWidth}x${item.thumbnailHeight}` : null
@@ -15,7 +19,7 @@ export function LibraryCardChips({ item }: { item: LibraryItem }) {
   const thumbnailLabel = isImage ? null : resolutionLabel(thumbnail)
   const gallery = item.galleryCount
   return (
-    <div className="flex flex-wrap gap-1 pt-1.5 pointer-coarse:gap-x-3 pointer-coarse:gap-y-6">
+    <div className={cn("flex flex-wrap gap-1 pt-1.5 pointer-coarse:gap-x-3 pointer-coarse:gap-y-6", className)}>
       {label && (
         <InfoChip
           icon={Scan}
