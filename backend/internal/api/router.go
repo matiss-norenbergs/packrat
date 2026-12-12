@@ -285,7 +285,7 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.DELETE("/frame-match/queue/:id", frameMatchingOnly, DiscardFrameMatchQueueItem(deps.ImagesRoot, deps.FrameMatchQueueRepo))
 		api.POST("/library/:id/nfo", notDownloading, GenerateLibraryItemNFO(deps.MediaRoot, deps.LibraryRepo, deps.TagsRepo))
 		api.GET("/library/:id/nfo", GetLibraryItemNFO(deps.MediaRoot, deps.LibraryRepo))
-		api.DELETE("/library/:id/nfo", notDownloading, DeleteLibraryItemNFO(deps.MediaRoot, deps.LibraryRepo))
+		api.POST("/library/bulk-delete-nfo", BulkDeleteLibraryNFO(deps.DB, deps.LibraryRepo, deps.DownloadsRepo, deps.Manager.ItemLocks(), deps.MediaRoot))
 
 		api.GET("/collections", ListCollections(deps.CollectionsRepo, deps.LibraryRepo))
 		api.POST("/collections", CreateCollection(deps.CollectionsRepo, deps.Manager))

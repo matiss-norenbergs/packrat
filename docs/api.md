@@ -566,7 +566,7 @@ automatic retention sweep. `200 {"deleted": <n>}`.
 | DELETE | `/api/frame-match/queue/:id` | Discard/dismiss a frame-match queue row |
 | POST | `/api/library/:id/nfo` | Write/overwrite the `.nfo` sidecar |
 | GET | `/api/library/:id/nfo` | Read the raw `.nfo` XML |
-| DELETE | `/api/library/:id/nfo` | Remove the `.nfo` sidecar file |
+| POST | `/api/library/bulk-delete-nfo` | Remove the `.nfo` sidecars of one or many items |
 
 ### `GET /api/library` — query params (all optional)
 
@@ -777,7 +777,7 @@ changes the item or its files answers **`409 {"error": "a download is already in
 item"}`**: `DELETE .../file`, `POST .../move`, `.../refresh-metadata`,
 `.../trim/accept`, `POST/DELETE .../thumbnail`, `.../thumbnail/redownload`, `.../thumbnail/quick-grab`,
 `POST .../thumbnail/gallery`, `.../thumbnail/gallery/:galleryId/apply`, `POST
-.../thumbnail/gallery/bulk-favorite` and `.../bulk-delete` (the whole request), `.../thumbnail/match`, `POST/DELETE .../nfo`, `POST .../redownload`,
+.../thumbnail/gallery/bulk-favorite` and `.../bulk-delete` (the whole request), `.../thumbnail/match`, `POST .../nfo`, `POST .../redownload`,
 `.../redownload/from-url`, plus `POST /thumbnail-enhancement/items/:id/revert` and `DELETE
 /thumbnail-enhancement/items/:id/original`. Reads, `POST .../progress` and `DELETE /library/:id` (which
 cancels the download) are unaffected. The multi-item endpoints skip such items instead of failing (see
@@ -791,7 +791,8 @@ item) runs, a request that would write, move or delete that file answers **`409 
 is being updated. Try again in a moment."}`** and changes nothing: `POST .../move`,
 `POST .../trim/accept`, `DELETE .../file`, an item of `POST /library/bulk-update` **whose `changes` contain `filename`** (that item alone fails; the others still run),
 `DELETE /library/:id?deleteFiles=true`, and the bulk `POST /library/bulk-delete` (with
-`deleteFiles: true`) and `POST /library/bulk-delete-file`. Those two bulk endpoints are all-or-nothing: one
+`deleteFiles: true`), `POST /library/bulk-delete-file`, `POST /library/bulk-delete-waveform` and
+`POST /library/bulk-delete-nfo`. Those bulk endpoints are all-or-nothing: one
 busy item refuses the whole request. Requests never wait for the remux. Several edits of one item
 while a remux runs are coalesced into one follow-up remux with the latest values. This is separate from
 the active-download `409` above.
@@ -1121,10 +1122,17 @@ candidates), **not** duplicate-video detection. Two independent flows: a single-
   if the `generateNfo` toggle is off, else writes/overwrites the sidecar. `204`.
 - **`GET /api/library/:id/nfo`** — `200 {"content": "<movie>...</movie>"}`. `404` if none generated
   yet.
-- All three NFO endpoints answer `400 {"error":"item has no media file"}` for an item without a
+- Both `:id` endpoints answer `400 {"error":"item has no media file"}` for an item without a
   file (a ghost).
-- **`DELETE /api/library/:id/nfo`** — removes the sidecar file only, does **not** touch the
-  `generateNfo` toggle (so it reappears on the next relevant edit if still on). Idempotent, `204`.
+- **`POST /api/library/bulk-delete-nfo`** — `{ "itemIds": [1, 2, 3], "disableGenerateNfo": true }`
+  (up to 1000; one item is a list of one, there is no single-item delete route). `200 {"deleted": 2,
+  "noneFound": 1, "skipped": 1, "flagDisabled": 2}`. Items without a media file or with a queued/running
+  download are `skipped`; unknown ids are ignored and repeated ids count once. Every other item's sidecar is
+  removed, **also when its `generateNfo` toggle is already off**; `noneFound` counts those that had none.
+  With `disableGenerateNfo` those items' toggle is turned off too (`flagDisabled` counts the ones that were
+  on), and nothing else is rewritten. Without it the toggle stays, so the file reappears on the next
+  relevant edit of an item that has it on. All-or-nothing: one busy item answers `409` and nothing changes.
+  A sidecar that cannot be removed answers `500` after the others have been removed.
 
 ## Collections
 

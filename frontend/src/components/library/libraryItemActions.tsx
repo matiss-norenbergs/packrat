@@ -43,7 +43,6 @@ import {
 import type { ContextMenuItemDef } from "@/components/data-table"
 import {
   useDeleteLibraryItemFile,
-  useDeleteLibraryItemNFO,
   useDeleteLibraryItemThumbnail,
   useGenerateLibraryItemNFO,
   useQuickGrabLibraryThumbnail,
@@ -63,6 +62,7 @@ import { isAudioFilename } from "@/lib/utils"
 import { EditLibraryItemDialog } from "./EditLibraryItemDialog"
 import { MoveLibraryItemDialog } from "./MoveLibraryItemDialog"
 import { DeleteLibraryItemDialog } from "./DeleteLibraryItemDialog"
+import { DeleteNfoDialog } from "./DeleteNfoDialog"
 import { NfoContentDialog } from "./NfoContentDialog"
 import { ThumbnailCustomRangeDialog, type ThumbnailPickOptions } from "./ThumbnailCustomRangeDialog"
 import { ThumbnailPickerDialog } from "./ThumbnailPickerDialog"
@@ -158,7 +158,6 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
   const redownloadThumbnail = useRedownloadLibraryThumbnail()
   const quickGrabThumbnail = useQuickGrabLibraryThumbnail()
   const generateNfo = useGenerateLibraryItemNFO()
-  const deleteNfo = useDeleteLibraryItemNFO()
   const deleteFile = useDeleteLibraryItemFile()
   const deleteThumbnail = useDeleteLibraryItemThumbnail()
   const sharpenThumbnail = useSharpenThumbnailItems()
@@ -288,7 +287,8 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
           // so a missing file disables the entry only when the flag is on; with it off the entry stays
           // enabled and the dialog says when there is no file.
           { key: "nfo-view", label: "View Contents", icon: <Eye />, disabled: !it.nfoExists && it.generateNfo, onSelect: () => open(it, "nfoContent") },
-          { key: "nfo-delete", label: "Delete File", icon: <Trash2 />, destructive: true, onSelect: () => open(it, "deleteNfoWarning") },
+          // A ghost has no media file, so no sidecar path: the server would only report it as skipped.
+          !isGhost && { key: "nfo-delete", label: "Delete File", icon: <Trash2 />, destructive: true, onSelect: () => open(it, "deleteNfoWarning") },
         ]),
       },
       {
@@ -534,22 +534,7 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog {...bind("deleteNfoWarning")}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete the .nfo file?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes the .nfo file from disk. If "Generate NFO" is still enabled for this
-              item, it reappears the next time you save a relevant edit — to stop that too, turn
-              off "Generate NFO" in Edit instead.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteNfo.mutate(item.id)}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteNfoDialog {...bind("deleteNfoWarning")} title={`Delete the NFO file of "${item.title}"?`} itemIds={[item.id]} />
 
       <AlertDialog
         open={dialog === "deleteFileWarning"}

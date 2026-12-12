@@ -1546,11 +1546,11 @@ broadcast so the Library refetches.
   `blockWhenDownloadActive` route middleware (`library_handler.go`, wired as `notDownloading` in
   `router.go`) answers `409` via `rejectIfDownloadActive` on every single-item route that changes an
   item or its files (PATCH, move, refresh-metadata, trim accept, every thumbnail write, gallery
-  save/apply/favorite/delete, frame match, NFO write/delete, delete-file, and the AI-enhancement
+  save/apply/favorite/delete, frame match, NFO write, delete-file, and the AI-enhancement
   revert / delete-original routes; the two redownload handlers keep their inline check). Reads,
   `POST .../progress` and `DELETE /library/:id` (which cancels the download) stay open.
   `TestRouterGuardsMutatingItemRoutes` scans `router.go` so a new mutating route can't be forgotten
-  from the list. The bulk endpoints (`bulk-tags`, `bulk-delete-file`, `bulk-fetch-thumbnails`,
+  from the list. The bulk endpoints (`bulk-tags`, `bulk-delete-file`, `bulk-delete-nfo`, `bulk-fetch-thumbnails`,
   `bulk-redownload`, frame-match bulk) don't fail: `splitActiveItems` / one batched lookup leaves the
   busy items out and the response reports `skippedDownloading`. The frontend hides (not disables) all
   but Copy URL / Metadata → Compare / Delete in `libraryItemActions.tsx` (`pruneSeparators` keeps no
@@ -1571,8 +1571,8 @@ broadcast so the Library refetches.
     (the rename is the file operation; edits of title/artist/etc. never need the lock, and a busy item
     fails on its own without aborting the rest of the batch), and `DELETE /library/:id` **only with
     `deleteFiles=true`** (dropping just the row needs no lock: a remux finishing later sees the row gone
-    and discards its output). The bulk endpoints (`bulk-delete` with `deleteFiles`, `bulk-delete-file`)
-    use `TryLockAll`, all-or-nothing: if any selected item is busy the whole request is refused with the
+    and discards its output). The bulk endpoints (`bulk-delete` with `deleteFiles`, `bulk-delete-file`,
+    `bulk-delete-waveform`, `bulk-delete-nfo`) use `TryLockAll`, all-or-nothing: if any selected item is busy the whole request is refused with the
     same `409` and nothing is touched. The lock is taken before the item row is read so the row is current.
   - **Workers use `Lock`** (blocking): `completeRedownload` holds the lock for the whole swap, so it
     waits for an in-flight remux of the old file, and keeps user operations out until the row points at

@@ -7,12 +7,12 @@ import {
   bulkAssignTags,
   bulkDeleteLibraryItemFiles,
   bulkDeleteLibraryItems,
+  bulkDeleteLibraryNFO,
   bulkFetchLibraryThumbnails,
   bulkRedownloadLibraryItems,
   createGhostLibraryItem,
   deleteLibraryItem,
   deleteLibraryItemFile,
-  deleteLibraryItemNFO,
   deleteLibraryItemThumbnail,
   discardLibraryItemTrim,
   fetchLibraryFacets,
@@ -42,6 +42,8 @@ import type {
   BulkAssignTagsRequest,
   BulkDeleteLibraryItemFilesRequest,
   BulkDeleteLibraryItemsRequest,
+  BulkDeleteNFORequest,
+  BulkDeleteNFOResponse,
   BulkFetchLibraryThumbnailsRequest,
   BulkRedownloadLibraryItemsRequest,
   CreateGhostLibraryItemRequest,
@@ -541,17 +543,25 @@ export function useLibraryItemNFO(id: number, enabled: boolean) {
   })
 }
 
-export function useDeleteLibraryItemNFO() {
+// The one "delete NFO" mutation, for a selection or a single item (a list of one).
+export function useBulkDeleteLibraryNFO() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => deleteLibraryItemNFO(id),
-    onSuccess: (_data, id) => {
-      toast.success("NFO file deleted")
-      queryClient.invalidateQueries({ queryKey: libraryQueryKey })
-      queryClient.invalidateQueries({ queryKey: ["library", id, "nfo"] })
-    },
-    onError: (err: Error) => toast.error(`Failed to delete NFO file: ${err.message}`),
+    mutationFn: (payload: BulkDeleteNFORequest) => bulkDeleteLibraryNFO(payload),
+    onSuccess: (result) => toast.success(deletedNfoMessage(result)),
+    onError: (err: Error) => toast.error(`Failed to delete NFO files: ${err.message}`),
+    // A failed request may still have changed something (a sidecar that could not be removed is reported after the
+    // others are gone). The ["library"] prefix also covers each item's cached NFO contents.
+    onSettled: () => invalidateLibraryContent(queryClient),
   })
+}
+
+function deletedNfoMessage({ deleted, noneFound, skipped, flagDisabled }: BulkDeleteNFOResponse): string {
+  const notes = [noneFound > 0 && `${noneFound} had none`, skipped > 0 && `${skipped} skipped`].filter(Boolean)
+  let message = `Deleted ${deleted} NFO ${deleted === 1 ? "file" : "files"}`
+  if (notes.length > 0) message += ` (${notes.join(", ")})`
+  if (flagDisabled > 0) message += `. Generate NFO turned off for ${flagDisabled}`
+  return message
 }
 
 export function useSetLibraryThumbnail() {

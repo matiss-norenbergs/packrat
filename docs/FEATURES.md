@@ -447,11 +447,12 @@ The list is the shared table (see [Table layouts](#table-layouts) below) with th
   rows nothing is different.
 
 **Multi-select** (Grid, Folder or List view): check items, then use the **Bulk operations** menu to apply
-an action to the whole selection at once — Edit fields, Assign tags, Set artist, Set year, Generate
-NFO, Edit sequence, add to the [compare list](#compare-list), Download file(s) (re-queues each
-selected item's own source URL — items with none are silently skipped), a Thumbnail submenu
+an action to the whole selection at once — Edit fields, Assign tags, Set artist, Set year,
+Edit sequence, add to the [compare list](#compare-list), Download file(s) (re-queues each
+selected item's own source URL — items with none are silently skipped), an NFO submenu (Generate NFO…
+and Delete NFO files…, see [Deleting NFO files](#deleting-nfo-files)), a Thumbnail submenu
 (Download thumbnail(s), [frame-matching](#frame-matching), upscaling and sharpening — see AI Enhancement),
-Delete file (removes just the media file for every selected item, keeping the entries as
+a Waveform submenu, Delete file (removes just the media file for every selected item, keeping the entries as
 placeholders — see Ghost items below), or Delete selected (remove the items entirely, optionally
 deleting their files).
 
@@ -585,9 +586,10 @@ result ("6 frames from 10%–50% of the video (0:10–0:50).", "Frames from 0:01
   - Quick Grab, both Choose from Video… entries, and both Match actions need an actual video stream to pull
     frames from, so they're hidden (not just disabled) on an audio item — its thumbnail is just
     album art. Everything else in this submenu still works on one.
-- **NFO** submenu (when Generate NFO is enabled on the item) — generate/regenerate, view the raw
-  XML, or delete just the sidecar file (leaves the toggle itself alone, so it's rewritten again on
-  the next relevant edit). **View Contents** is greyed out only for an item whose Generate NFO is on
+- **NFO** submenu — **Generate Now** (generate/regenerate; greyed out unless Generate NFO is on for
+  the item), **View Contents** (the raw XML) and **Delete File** (just the sidecar file, after a
+  confirmation — see [Deleting NFO files](#deleting-nfo-files); not offered for a ghost).
+  **View Contents** is greyed out only for an item whose Generate NFO is on
   and whose file is missing. The library list checks the disk only for items with Generate NFO on (so
   a big library doesn't cost one file check per item), so for an item with the flag off the entry
   stays enabled — even if a leftover `.nfo` exists — and the dialog says "No NFO file for this item"
@@ -609,12 +611,27 @@ result ("6 frames from 10%–50% of the video (0:10–0:50).", "Frames from 0:01
 An item is blurred (thumbnail obscured until clicked/hovered) if its collection — or any tag
 assigned to it — is marked private. See Collections and Tags below.
 
+### Deleting NFO files
+
+**Delete File** in an item's NFO submenu and **Delete NFO files…** in Bulk operations → NFO remove the
+`.nfo` sidecar and nothing else: no media file, metadata or rename is touched. Both confirm first (the
+single one names the item, the bulk one shows the count and the selected files; selected collections count
+their items) and both have **Also turn off Generate NFO for this item / these items**, ticked every time the
+dialog opens. Ticked, the file stays gone. Unticked, an item that still has Generate NFO on gets it back on
+the next relevant edit.
+
+The sidecar is removed whether or not Generate NFO is on, so this also clears **leftover** files: turning
+the setting off in Edit or with bulk Generate NFO does not delete an existing `.nfo`. Items with no file
+(ghosts) and items being downloaded are skipped. The result toast counts the files deleted, the items that
+had none, the skipped ones and the items whose setting was turned off. If any selected item is being
+updated, the whole request is refused and nothing changes.
+
 ### Ghost items
 
 A **ghost item** is a library entry with metadata saved but no file downloaded yet — shown with a
 type-appropriate placeholder icon and a "Ghost item" badge instead of a thumbnail. A ghost's
-actions menu hides file-dependent actions (Move, Trim, NFO, frame-grab thumbnails, Delete file)
-since there's nothing to act on yet. Frame-grab thumbnail actions are likewise hidden on an audio
+actions menu hides file-dependent actions (Move, Trim, NFO generate and delete, frame-grab thumbnails,
+Delete file) since there's nothing to act on yet. Frame-grab thumbnail actions are likewise hidden on an audio
 item, for the same file-doesn't-have-what's-needed reason — see the Thumbnail submenu above.
 A thumbnail URL that a downloaded page reports is only fetched from public addresses: one pointing at
 a private, loopback or link-local address (or redirecting to one) is skipped, the ghost simply has no
