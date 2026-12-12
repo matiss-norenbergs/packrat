@@ -1,4 +1,4 @@
-// Package thumbnailenhance upscales library item thumbnails via a
+// Package thumbnailenhance upscales and sharpens library item thumbnails via a
 // user-supplied local Stable Diffusion WebUI (AUTOMATIC1111-compatible)
 // instance's /sdapi/v1/extra-single-image endpoint — opt-in, off by
 // default. Mirrors internal/subscriptions' shape: package api will import
@@ -21,7 +21,8 @@ import (
 	"time"
 )
 
-// Client talks to one AUTOMATIC1111 WebUI instance's upscale-only API.
+// Client talks to one AUTOMATIC1111 WebUI instance's Extras API (upscale and
+// sharpen).
 // Username/Password are only meaningful if that instance was launched with
 // --api-auth; both empty means no auth header is sent.
 type Client struct {
