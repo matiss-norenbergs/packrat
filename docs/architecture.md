@@ -1732,8 +1732,13 @@ path that rewrites media must do the same.** The stray-files scan treats `librar
 the column as stray.
 
 In the player, `useWaveform` caches peaks by item id and path (outside the `["library"]` query prefix) and
-`SeekBar` draws two SVG rows, the accent one inside the width-clipped played layer. Without peaks the seek bar's
-DOM is unchanged.
+`SeekBar` draws them in one of two styles (`waveStyle`, chosen by the host from the media type, not a setting):
+`"bars"` (audio; `WaveformBars`) replaces the track with a row of bars, and `"wave"` (video; `WaveformArea`) keeps
+the plain track and stands a smooth SVG area on it, inside the slider so it is part of the hit area. Either way there
+are two copies, the accent one inside a width-clipped played layer, and both are decorative. The math
+(`waveformMath.ts`: resampling to the measured width, the area path) is pure; sizes are in `playerTheme.ts`. In
+wave mode the slider's height is fixed (silhouette, track and padding, at least the plain hit area), so nothing
+around it moves on hover, focus or drag. Without peaks the seek bar's DOM is unchanged.
 
 ## Frame matching
 

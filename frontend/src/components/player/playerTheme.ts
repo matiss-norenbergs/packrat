@@ -38,6 +38,13 @@ export const PLAYER_WAVE_COMPACT_PX = 20 // the one-row compact bar: no taller t
 export const PLAYER_WAVE_BAR_PX = 2
 export const PLAYER_WAVE_GAP_PX = 1
 export const PLAYER_WAVE_MIN_BAR = 6 // percent of the strip, so silence still draws a line
+
+// The smooth "wave" style (video): a silhouette standing on the normal track.
+export const PLAYER_SILHOUETTE_PX = 24
+export const PLAYER_SILHOUETTE_COMPACT_PX = 16 // compare cells: with the track and padding it stays within the 32 px row
+export const PLAYER_SILHOUETTE_PAD_PX = 4 // free space kept above the silhouette and below the track, in the hit area
+export const PLAYER_SILHOUETTE_STEP_PX = 4 // one point of the outline per this many px of width
+export const PLAYER_SILHOUETTE_MIN = 12 // percent of its height, so silence still shows a line over the track
 export const PLAYER_BUFFERED_OPACITY = 0.3
 export const PLAYER_HAIRLINE_PX = 2 // idle progress line at the bottom edge while the bar is hidden
 
@@ -66,6 +73,8 @@ export function playerCssVars(): Record<string, string> {
     "--player-handle": `${PLAYER_SEEK_HANDLE_PX}px`,
     "--player-seek-hit": `${PLAYER_SEEK_HIT_PX}px`,
     "--player-wave": `${PLAYER_WAVE_PX}px`,
+    "--player-silhouette": `${PLAYER_SILHOUETTE_PX}px`,
+    "--player-silhouette-pad": `${PLAYER_SILHOUETTE_PAD_PX}px`,
     "--player-buffered-opacity": String(PLAYER_BUFFERED_OPACITY),
     "--player-hairline": `${PLAYER_HAIRLINE_PX}px`,
     "--player-volume-slider": `${PLAYER_VOLUME_SLIDER_PX}px`,

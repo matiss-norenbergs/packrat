@@ -50,3 +50,63 @@ describe("waveformBars", () => {
     expect(waveformBars([], 4, 6)).toEqual([])
   })
 })
+
+describe("SeekBar wave style", () => {
+  const wavy = (props: Partial<Parameters<typeof SeekBar>[0]> = {}) => {
+    const onSeek = vi.fn()
+    const view = render(<SeekBar currentTime={25} duration={100} buffered={null} onSeek={onSeek} peaks={peaks} waveStyle="wave" {...props} />)
+    return { ...view, onSeek, slider: screen.getByRole("slider", { name: "Seek" }) }
+  }
+  const area = (root: HTMLElement) => root.querySelector("[data-slot=player-wave-area]") as HTMLElement
+  const clip = (root: HTMLElement) => root.querySelector("[data-slot=player-wave-clip]") as HTMLElement
+
+  it("keeps the track as it is and adds a hidden silhouette inside the slider, accent up to the playhead", () => {
+    const { container, slider } = wavy()
+    expect(area(container).getAttribute("aria-hidden")).toBe("true")
+    expect(slider.contains(area(container))).toBe(true) // part of the hit area: a press on it seeks
+    expect(waves(container)).toHaveLength(2)
+    expect(clip(container).style.width).toBe("25%")
+    // The plain track: its own accent fill, and no wave inside it.
+    expect(played(container).style.width).toBe("25%")
+    expect(played(container).childElementCount).toBe(0)
+    expect(played(container).className).toContain("bg-(--player-accent)")
+    expect(played(container).parentElement!.className).toContain("h-(--player-track)")
+    expect(played(container).parentElement!.querySelector("svg")).toBeNull()
+  })
+
+  it.each(["bars", "wave"] as const)("sizes the handle and centers it on the playhead (%s)", (waveStyle) => {
+    const { container } = wavy({ waveStyle })
+    const classes = [...container.querySelector("[data-slot=player-seek-handle]")!.classList]
+    expect(classes).toEqual(expect.arrayContaining(["size-(--player-handle)", "-translate-x-1/2", "-translate-y-1/2"]))
+  })
+
+  it("keeps the slider's ARIA values and keyboard behaviour", () => {
+    const plain = setup(false)
+    const plainAria = aria(plain.slider)
+    plain.unmount()
+    const { slider, onSeek } = wavy()
+    expect(aria(slider)).toEqual(plainAria)
+    for (const key of ["ArrowRight", "ArrowLeft", "PageUp", "Home", "End"]) fireEvent.keyDown(slider, { key })
+    expect(onSeek.mock.calls.map(([s]) => s)).toEqual([30, 20, 35, 0, 100])
+  })
+
+  it("renders exactly the plain slider without peaks", () => {
+    const plain = setup(false)
+    const html = plain.container.innerHTML
+    plain.unmount()
+    const { container } = wavy({ peaks: undefined })
+    expect(container.innerHTML).toBe(html)
+  })
+
+  it("changes no size or position class on hover or drag, apart from the track's own hover growth", () => {
+    const { container, slider, onSeek } = wavy()
+    const boxes = () => [slider, area(container), played(container).parentElement!.parentElement!].map((el) => el.getAttribute("class"))
+    const before = boxes()
+    fireEvent.pointerMove(slider, { clientX: 10 })
+    expect(container.querySelector("[data-slot=player-seek-bubble]")).toBeTruthy() // sentinel: hovering
+    expect(boxes()).toEqual(before)
+    fireEvent.pointerDown(slider, { clientX: 10, button: 0, pointerType: "mouse" })
+    expect(onSeek).toHaveBeenCalled() // sentinel: dragging
+    expect(boxes()).toEqual(before)
+  })
+})

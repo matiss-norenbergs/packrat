@@ -128,12 +128,13 @@ describe("ComparePlayerCell waveform", () => {
   const bars = () => document.querySelectorAll("[data-slot=player-wave]")
 
   it.each([
-    ["video", "clip.webm"],
-    ["audio", "song.mp3"],
-  ])("draws the item's peaks in a compact %s cell", async (_kind, filename) => {
+    ["video", "clip.webm", "wave"],
+    ["audio", "song.mp3", "bars"],
+  ])("draws the item's peaks in a compact %s cell as %s", async (_kind, filename, style) => {
     const fetch = serve()
     setup({ ...has, filename, path: filename })
     await waitFor(() => expect(bars()).toHaveLength(2))
+    expect(!!document.querySelector("[data-slot=player-wave-area]")).toBe(style === "wave")
     expect(fetch.mock.calls[0]![0]).toContain("/library/7/waveform")
   })
 

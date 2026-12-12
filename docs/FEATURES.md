@@ -683,8 +683,8 @@ ignored. Files (backups, gallery images) are removed only after the rows are gon
 
 ### Waveforms
 
-An item can have a **waveform**: a row of peak bars drawn on the player's seek bar. It is generated only when you
-ask for it. Nothing does it after a download, there is no Settings switch and no "generate the missing ones".
+An item can have a **waveform**: the peaks of its audio, drawn on the player's seek bar (as a smooth wave for video,
+as bars for audio; see [Media player](#media-player)). It is generated only when you ask for it. Nothing does it after a download, there is no Settings switch and no "generate the missing ones".
 
 - **One item** — the actions menu has a **Waveform** submenu after Thumbnail: **Generate waveform** (when the item
   has none) or **Delete waveform** (when it has one). Ghosts and images have no submenu, and neither does an item
@@ -1022,13 +1022,17 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
 - **Mini player** — a compact bar: cover (audio), play/pause, seek bar, time and volume; no settings
   cog or fullscreen (a click plays/pauses at once). The compare cells use the same compact bar plus a fullscreen
   button.
-- **Waveform** — when the item has a [waveform](#waveforms), the thin seek line is replaced by a strip of bars:
-  muted ahead, your accent color (slightly lightened) behind the playhead, with the buffered ranges as a thin line
-  underneath. It shows on the item page (video, audio and touch mode) and in the compare cells, where it is shorter
-  so the one-row bar keeps its height. Seeking, the time bubble and the keyboard work the same, and on a touch
-  screen the area you can drag is at least 44 px tall. A locked private item loads none. The Browse mini player and
-  the compare page's global bar keep the plain line. It appears or disappears as soon as the waveform is generated
-  or removed, without a reload.
+- **Waveform** — when the item has a [waveform](#waveforms), the seek bar draws it: muted ahead, your accent color
+  (slightly lightened) behind the playhead. The style follows the media type, with no setting:
+  - **Video** (item page, touch mode, compare cells): a smooth filled **wave** standing on the normal seek line. The
+    line itself is unchanged (it still thickens on hover and shows the buffered ranges and the handle).
+  - **Audio** (item page, compare cells): a strip of **bars** that replaces the line, with the buffered ranges as a
+    thin line underneath.
+
+  Both are shorter in the compare cells, so the one-row bar keeps its height. A press or drag on the waveform seeks
+  like one on the line, the time bubble and the keyboard work the same, and on a touch screen the area you can drag is
+  at least 44 px tall. A locked private item loads none. The Browse mini player and the compare page's global bar keep
+  the plain line. It appears or disappears as soon as the waveform is generated or removed, without a reload.
 - **Can't be played** — when the browser can't decode a file (unsupported codec/container, damaged
   or unreachable file) the player shows "This file can't be played in the browser" with the reason
   when known, instead of a black box.
@@ -1075,7 +1079,8 @@ tile; revealing the item shows both.
 volume) over the video, with the file's title in a top-left gradient that shows and hides with the bar; audio files
 get a cover, title and artist with the same bar. A cell's controls are independent (no settings cog; the speed is the
 global bar's). Clicking a cell focuses it and shows a thin highlight ring around it, which is the cell the keyboard
-shortcuts then act on.
+shortcuts then act on. A file with a waveform shows it on the cell's seek bar: the smooth wave for video, bars for
+audio.
 
 - **Fullscreen for one cell** — a video cell has its own fullscreen button at the right end of its bar; a
   **double-click** on the cell or **`F`** while the cell has focus does the same, and the cell keeps focus, so its

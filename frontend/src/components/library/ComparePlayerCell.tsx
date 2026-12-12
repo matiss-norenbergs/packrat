@@ -128,6 +128,7 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
           compactFullscreen
           shortcuts="focus"
           peaks={peaks}
+          waveStyle="wave"
           titleOverlay={item.title}
           className="h-full w-full"
         >
@@ -149,6 +150,7 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
           variant="compact"
           shortcuts="focus"
           peaks={peaks}
+          waveStyle="bars"
           title={item.title}
           artist={artist}
           coverUrl={item.thumbnail ? libraryMediumThumbnailUrl(item) : null}

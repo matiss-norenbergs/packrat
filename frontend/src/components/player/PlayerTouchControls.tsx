@@ -5,6 +5,7 @@ import { SettingsMenu, TimeDisplay } from "./PlayerParts"
 import { PLAYER_ICON_PX, PLAYER_TOUCH_SCRIM_EDGE_OPACITY, PLAYER_TOUCH_SCRIM_OPACITY } from "./playerTheme"
 import { SeekBar } from "./SeekBar"
 import type { MediaState } from "./useMediaState"
+import type { WaveStyle } from "./waveformMath"
 
 // Touch mode's controls (the item page's video on a phone or tablet), modeled on mobile video players: a dim scrim
 // over the picture, a big play/pause button in the middle, the title and the settings cog on top, and at the bottom
@@ -33,6 +34,7 @@ export function PlayerTouchControls({
   onMenuOpenChange,
   menuContainer,
   peaks,
+  waveStyle,
   onFocus,
   onBlur,
 }: {
@@ -50,6 +52,7 @@ export function PlayerTouchControls({
   menuContainer: HTMLElement | null
   /** The item's waveform, drawn on the seek bar. */
   peaks?: number[]
+  waveStyle?: WaveStyle
   onFocus: () => void
   onBlur: (e: FocusEvent<HTMLDivElement>) => void
 }) {
@@ -100,7 +103,7 @@ export function PlayerTouchControls({
 
       <div className="absolute inset-x-0 bottom-0 px-3 pb-1">
         <div className={`flex ${live}`}>
-          <SeekBar currentTime={state.currentTime} duration={state.duration} buffered={state.buffered} onSeek={actions.seek} className="flex-1" alwaysShowHandle peaks={peaks} />
+          <SeekBar currentTime={state.currentTime} duration={state.duration} buffered={state.buffered} onSeek={actions.seek} className="flex-1" alwaysShowHandle peaks={peaks} waveStyle={waveStyle} />
         </div>
         <div className="-mt-1 flex items-center gap-1">
           <TimeDisplay currentTime={state.currentTime} duration={state.duration} className="text-sm" />

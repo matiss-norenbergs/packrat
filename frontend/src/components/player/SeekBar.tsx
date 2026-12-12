@@ -1,7 +1,15 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { bufferedFractions, clamp, formatTime, pointerFraction, seekBy, seekValueText } from "./playerMath"
 import { PLAYER_SEEK_STEP_LARGE_S, PLAYER_SEEK_STEP_S } from "./playerTheme"
+import { WaveformArea } from "./WaveformArea"
 import { WaveformBars } from "./WaveformBars"
+import type { WaveStyle } from "./waveformMath"
+
+// The slider's height in wave mode: room for the silhouette and the track, never below the plain hit area.
+const SILHOUETTE_HEIGHT =
+  "h-[max(var(--player-seek-hit),calc(var(--player-silhouette)_+_var(--player-track)_+_var(--player-silhouette-pad)_*_2))] rounded-md pointer-coarse:min-h-11"
+// The track sits half a silhouette below the middle, so silhouette and track together are centered.
+const SILHOUETTE_TRACK_OFFSET = "relative top-[calc(var(--player-silhouette)_/_2)]"
 
 // Before the track has been measured (and in environments that cannot measure it).
 const FALLBACK_WAVE_WIDTH_PX = 300
@@ -17,6 +25,7 @@ export function SeekBar({
   formatValue,
   alwaysShowHandle = false,
   peaks,
+  waveStyle = "bars",
 }: {
   currentTime: number
   duration: number
@@ -27,12 +36,16 @@ export function SeekBar({
   formatValue?: (value: number) => string
   /** Touch mode: there is no hover, so the handle is always drawn. */
   alwaysShowHandle?: boolean
-  /** Stored peaks (0-255). With them the track is a taller, decorative strip of bars; without them it is unchanged. */
+  /** Stored peaks (0-255). With them the bar draws the waveform; without them it is unchanged. */
   peaks?: number[]
+  /** "bars": a taller strip of bars replaces the track. "wave": a smooth silhouette rises from the unchanged track. */
+  waveStyle?: WaveStyle
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const wave = !!peaks?.length
-  // The played bars sit in a width-clipped layer, so both layers need the track's width in pixels.
+  const bars = wave && waveStyle === "bars"
+  const silhouette = wave && waveStyle === "wave"
+  // The played waveform sits in a width-clipped layer, so both layers need the track's width in pixels.
   const [trackWidth, setTrackWidth] = useState(0)
   useLayoutEffect(() => {
     const el = trackRef.current
@@ -142,7 +155,7 @@ export function SeekBar({
       }
       aria-disabled={!known || undefined}
       data-slot="player-seek"
-      className={`group/seek relative flex ${wave ? "h-[max(var(--player-seek-hit),var(--player-wave))] pointer-coarse:min-h-11" : "h-(--player-seek-hit)"} min-w-0 touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ${known ? "cursor-pointer" : "cursor-default"} ${className}`}
+      className={`group/seek relative flex ${bars ? "h-[max(var(--player-seek-hit),var(--player-wave))] rounded-full pointer-coarse:min-h-11" : silhouette ? SILHOUETTE_HEIGHT : "h-(--player-seek-hit) rounded-full"} min-w-0 touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-ring ${known ? "cursor-pointer" : "cursor-default"} ${className}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -150,15 +163,30 @@ export function SeekBar({
       onPointerLeave={() => setHover(null)}
       onKeyDown={onKeyDown}
     >
+      {silhouette && (
+        // Stands on the resting track and never moves; the track's hover growth draws over its bottom pixel or two.
+        <div
+          aria-hidden
+          data-slot="player-wave-area"
+          className="absolute inset-x-0 top-[calc(50%_-_(var(--player-silhouette)_+_var(--player-track))_/_2)] h-(--player-silhouette)"
+        >
+          <div className="absolute inset-0">
+            <WaveformArea peaks={peaks} width={barsWidth} className="text-(--player-wave-unplayed)" />
+          </div>
+          <div data-slot="player-wave-clip" className="absolute inset-y-0 start-0 overflow-hidden" style={{ width: `${shownFraction * 100}%` }}>
+            <WaveformArea peaks={peaks} width={barsWidth} className="text-(--player-wave-played)" />
+          </div>
+        </div>
+      )}
       <div
         ref={trackRef}
         className={
-          wave
+          bars
             ? "relative h-(--player-wave) w-full overflow-hidden"
-            : `relative w-full overflow-hidden rounded-full bg-(--player-track-bg) transition-[height] duration-100 motion-reduce:transition-none ${drag != null ? "h-(--player-track-hover)" : "h-(--player-track) group-hover/seek:h-(--player-track-hover) group-focus-visible/seek:h-(--player-track-hover)"}`
+            : `${silhouette ? SILHOUETTE_TRACK_OFFSET : "relative"} w-full overflow-hidden rounded-full bg-(--player-track-bg) transition-[height] duration-100 motion-reduce:transition-none ${drag != null ? "h-(--player-track-hover)" : "h-(--player-track) group-hover/seek:h-(--player-track-hover) group-focus-visible/seek:h-(--player-track-hover)"}`
         }
       >
-        {wave && (
+        {bars && (
           <div aria-hidden className="absolute inset-0">
             <WaveformBars peaks={peaks} width={barsWidth} className="text-(--player-wave-unplayed)" />
           </div>
@@ -167,21 +195,22 @@ export function SeekBar({
           <div
             key={i}
             data-slot="player-buffered"
-            className={wave ? "absolute bottom-0 h-0.5 bg-(--player-fg)" : "absolute inset-y-0 bg-(--player-fg)"}
+            className={bars ? "absolute bottom-0 h-0.5 bg-(--player-fg)" : "absolute inset-y-0 bg-(--player-fg)"}
             style={{ insetInlineStart: `${a * 100}%`, width: `${(b - a) * 100}%`, opacity: "var(--player-buffered-opacity)" }}
           />
         ))}
         <div
           data-slot="player-played"
-          className={wave ? "absolute inset-y-0 start-0 overflow-hidden" : "absolute inset-y-0 start-0 bg-(--player-accent)"}
+          className={bars ? "absolute inset-y-0 start-0 overflow-hidden" : "absolute inset-y-0 start-0 bg-(--player-accent)"}
           style={{ width: `${shownFraction * 100}%` }}
         >
-          {wave && <WaveformBars peaks={peaks} width={barsWidth} className="text-(--player-wave-played)" />}
+          {bars && <WaveformBars peaks={peaks} width={barsWidth} className="text-(--player-wave-played)" />}
         </div>
       </div>
       <div
         aria-hidden
-        className={`pointer-events-none absolute top-1/2 size-(--player-handle) -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--player-fg) shadow-md ring-2 ring-(--player-accent) transition-transform duration-100 motion-reduce:transition-none ${drag != null || alwaysShowHandle ? "scale-100" : "scale-0 group-hover/seek:scale-100 group-focus-visible/seek:scale-100"}`}
+        data-slot="player-seek-handle"
+        className={`pointer-events-none absolute ${silhouette ? "top-[calc(50%_+_var(--player-silhouette)_/_2)]" : "top-1/2"} size-(--player-handle) -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--player-fg) shadow-md ring-2 ring-(--player-accent) transition-transform duration-100 motion-reduce:transition-none ${drag != null || alwaysShowHandle ? "scale-100" : "scale-0 group-hover/seek:scale-100 group-focus-visible/seek:scale-100"}`}
         style={{ insetInlineStart: `${shownFraction * 100}%` }}
       />
       {bubbleFraction != null && known && (
