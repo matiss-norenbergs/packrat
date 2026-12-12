@@ -411,6 +411,7 @@ Added, Source URL) that ends in one row of small chips. An item without a given 
 |---|---|---|---|
 | Resolution (frame corners) | video and image items with a resolution, never audio | the shorter side, e.g. "1080p" | "Video resolution 1920x1080" / "Image resolution …" |
 | Thumbnail resolution (image file) | video and audio items with a known thumbnail size, never image items (the file is its own thumbnail) | the shorter side | "Thumbnail resolution 1280x720" |
+| Thumbnail enhanced (sparkles) | video and audio items whose current thumbnail is an [AI enhancement](#ai-enhancement) result, never image items | icon only | "Thumbnail enhanced (upscaled)" / "Thumbnail enhanced (sharpened)" |
 | Gallery (images) | every item, 0 included | the number of saved gallery images | "3 gallery images", "1 gallery image", "No gallery images" |
 | NFO | items with a `.nfo` file on disk | "NFO" | "NFO file present" |
 | Waveform | items with a generated waveform | icon only | "Waveform present" |
@@ -420,6 +421,15 @@ thresholds for the second); the other chips are neutral. The tier is judged by t
 item can be coloured as a higher tier than its "NNNp" label. An image item without a stored resolution uses its thumbnail size.
 The NFO chip follows what the Library list knows: it only looks on disk for items with **Generate NFO** on, so an item with
 the setting off and a leftover `.nfo` file has no chip.
+
+**When an item counts as enhanced.** A successful **Upscale** or **Sharpen** (manual, bulk or automatic) marks the item;
+the latest run decides which of the two the tooltip says. **Keep Enhanced** keeps the mark. **Keep Original** (revert)
+removes it, and so does replacing or removing the thumbnail any other way: Set thumbnail, Quick Grab, a gallery frame,
+a frame match, Redownload from URL, a redownload that overwrites the thumbnail, filling a ghost item, or deleting the
+thumbnail. A failed run changes nothing, and renaming or moving the item, or deleting only its media file while keeping
+the thumbnail, keeps the mark. Items enhanced before this was recorded have no chip (nothing is backfilled); enhancing
+them again marks them. Revert goes back to what the thumbnail was before the enhancement that made the backup, so after
+Keep Enhanced, a second run and Keep Original, the thumbnail is the first run's result but is no longer marked.
 
 A chip shows its tooltip on mouse hover, keyboard focus or tap, and using a chip never selects the card. On touch each chip
 has a 44 px tap area, so the row is spaced wider there and wraps sooner.

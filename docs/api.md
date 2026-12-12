@@ -600,6 +600,7 @@ Response is always a wrapper, even with no pagination:
   "thumbnailSmallPath": "library/118/small/e1cdb9a8....webp",
   "thumbnailMediumPath": "library/118/medium/e1cdb9a8....webp",
   "thumbnailWidth": 1920, "thumbnailHeight": 1080,
+  "thumbnailEnhancedMode": null,
   "description": "...", "artistId": 3, "artistName": "Some Artist", "year": 2023,
   "sequenceNumber": null, "seasonNumber": 2, "generateNfo": true, "nfoExists": true,
   "downloadedAt": "2026-07-19T10:02:00Z", "status": "completed", "blurred": false,
@@ -642,6 +643,12 @@ persisted on the row — `null` until the item has a thumbnail and it's been pro
 predating this column are backfilled via `POST /api/settings/backfill-images`; see Settings below).
 These two fields are deliberately omitted from library backup exports — they're a disposable
 derived value, regenerated the next time the thumbnail changes.
+
+`thumbnailEnhancedMode` is `"upscale"` or `"sharpen"` while the current thumbnail is the result of an AI enhancement
+(the latest run's kind), and `null` otherwise. A successful enhancement sets it; Revert and every other change or
+removal of the thumbnail clear it; Keep Enhanced (`DELETE /api/thumbnail-enhancement/items/:id/original`) keeps it.
+It is read-only, present in list and single-item responses, `null` for items enhanced before it existed (no backfill),
+and not part of library backup exports.
 
 `playbackPositionSeconds`/`lastWatchedAt` back the Browse page's "Continue Watching" row — see
 `POST /api/library/:id/progress` below. `activeDownloadId` is the id of the item's queued/running download (a ghost being downloaded — its `downloads.ghost_library_item_id` — or a redownload target), `null` when none; it is batch-loaded, one query per response. `galleryCount` is the number of saved images in this item's
