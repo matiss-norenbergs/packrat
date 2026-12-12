@@ -36,7 +36,7 @@ shadcn frontend, shipped as one Docker image. Single admin user, session auth + 
     `npm run typecheck:lib`. Adoption elsewhere is incremental (`docs/TODO.md`).
   - **Dependencies:** build-only packages (`shadcn`, `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`,
     tests, tooling) are `devDependencies`; CI runs `npm audit --omit=dev --audit-level=high`.
-- Backend (from `backend/`): `gofmt -l .` (must print nothing; CI's gofmt step fails the job otherwise), `go build ./... && go vet ./...`; `go run ./cmd/server`. On Windows the working copy is CRLF (`core.autocrlf`), so plain `gofmt -l .` lists every file; check with CRs stripped instead: `for f in $(git ls-files '*.go'); do tr -d '' < $f | gofmt -l | grep -q . && echo $f; done` (Git Bash; prints nothing when clean). (`go vet` also fails on Windows in `internal/downloader` tests, `syscall.Kill`; use `GOOS=linux go vet ./...`.)
+- Backend (from `backend/`): `gofmt -l .` (must print nothing; CI's gofmt step fails the job otherwise), `go build ./... && go vet ./...`; `go run ./cmd/server`. On Windows the working copy is CRLF (`core.autocrlf`), so plain `gofmt -l .` lists every file; check with CRs stripped instead: `for f in $(git ls-files '*.go'); do tr -d '\r' < $f | gofmt -l | grep -q . && echo $f; done` (Git Bash; prints nothing when clean). (`go vet` also fails on Windows in `internal/downloader` tests, `syscall.Kill`; use `GOOS=linux go vet ./...`.)
   Migrations live in `database/migrations` (numbered, applied automatically at startup).
 - **Dev container** (preferred way to run the backend here):
   `cd docker && docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`
