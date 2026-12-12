@@ -145,3 +145,20 @@ describe("ComparePlayerCell waveform", () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 })
+
+describe("ComparePlayerCell bar style", () => {
+  const bar = () => document.querySelector("[data-slot=player-bar]") as HTMLElement
+
+  it("a video cell uses the minimal bar", () => {
+    setup()
+    expect(bar().getAttribute("data-bar-style")).toBe("minimal")
+    expect(bar().querySelector(".player-pill")).not.toBeNull()
+  })
+
+  it("an audio cell keeps the panel", () => {
+    setup({ filename: "song.mp3", path: "song.mp3" })
+    expect(screen.getByRole("group", { name: "Audio player" })).toBeTruthy() // sentinel: the audio skin rendered
+    expect(bar().getAttribute("data-bar-style")).toBeNull()
+    expect(bar().querySelector(".player-pill")).toBeNull()
+  })
+})

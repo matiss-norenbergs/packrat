@@ -170,11 +170,12 @@ export function SeekBar({
           data-slot="player-wave-area"
           className="absolute inset-x-0 top-[calc(50%_-_(var(--player-silhouette)_+_var(--player-track))_/_2)] h-(--player-silhouette)"
         >
-          <div className="absolute inset-0">
-            <WaveformArea peaks={peaks} width={barsWidth} className="text-(--player-wave-unplayed)" />
+          {/* Clipped to what is left to play: the two fills are translucent and must not add up. */}
+          <div data-slot="player-wave-rest" className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${shownFraction * 100}%)` }}>
+            <WaveformArea peaks={peaks} width={barsWidth} className="text-(--player-silhouette-unplayed)" />
           </div>
           <div data-slot="player-wave-clip" className="absolute inset-y-0 start-0 overflow-hidden" style={{ width: `${shownFraction * 100}%` }}>
-            <WaveformArea peaks={peaks} width={barsWidth} className="text-(--player-wave-played)" />
+            <WaveformArea peaks={peaks} width={barsWidth} className="text-(--player-silhouette-played)" />
           </div>
         </div>
       )}

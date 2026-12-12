@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { barPaint, parsePlayerFx, type PlayerFx } from "./playerFx"
-import { PLAYER_BAR_OPACITY, PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_BAR_OPACITY_GLASS, PLAYER_BAR_OPACITY_STATIC } from "./playerTheme"
+import { PLAYER_BAR_OPACITY_GLASS, PLAYER_BAR_OPACITY_STATIC } from "./playerTheme"
 
 const set = (...f: PlayerFx[]) => new Set<PlayerFx>(f)
 
@@ -20,21 +20,22 @@ describe("parsePlayerFx", () => {
 })
 
 describe("barPaint", () => {
-  const base = { overlay: true, visible: true }
+  const base = { barStyle: "minimal" as const, visible: true }
   const blurred = (s: ReturnType<typeof barPaint>) => "backdropFilter" in s.style
 
   // A backdrop-filter over a video made Chrome flicker the bar (fullscreen) and bounce the picture (hovering the
   // seek bar on a scrolled page): no default state may bring it back.
-  it.each([
-    ["over a video", true, false, PLAYER_BAR_OPACITY],
-    ["over a fullscreen video", true, true, PLAYER_BAR_OPACITY_FULLSCREEN],
-    ["under audio", false, false, PLAYER_BAR_OPACITY_STATIC],
-  ])("is a solid scrim without blur %s", (_where, overlay, fullscreen, alpha) => {
-    const p = barPaint({ overlay, fullscreen, visible: true, fx: set() })
+  it.each([false, true])("the minimal bar over a video paints nothing and never blurs (fullscreen: %s)", (fullscreen) => {
+    const p = barPaint({ ...base, fullscreen, fx: set() })
+    expect(p.style).toEqual({})
     expect(blurred(p)).toBe(false)
     expect(p.blur).toBe(false)
     expect(p.fade).toBe(true)
-    expect(p.style.background).toContain(`${alpha * 100}%`)
+  })
+  it("the audio panel is a solid scrim without blur", () => {
+    const p = barPaint({ barStyle: "panel", visible: true, fullscreen: false, fx: set() })
+    expect(blurred(p)).toBe(false)
+    expect(p.style.background).toContain(`${PLAYER_BAR_OPACITY_STATIC * 100}%`)
   })
   it("blur restores the glass, windowed and fullscreen", () => {
     for (const fullscreen of [false, true]) {

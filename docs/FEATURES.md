@@ -992,15 +992,18 @@ control skin instead of the browser's native bar (the [compare player](#compare-
 each of its cells; the Trim dialog still uses the browser's own controls). It sits on the page's own `<video>`/`<audio>` element, so resume
 position, **Continue Watching** progress, autoplay and the private-item lock work exactly as before.
 
-- **Video** — a floating bar with a dark, slightly see-through backing over the bottom of the picture: a seek bar (thickens on hover,
-  floating time bubble following the pointer, a lighter buffered track behind the played part in
-  your accent color), then play/pause, volume (the mute button; the slider slides out on
-  hover/focus), `1:23 / 45:10`, and on the right a settings cog (its menu holds the playback speeds,
-  0.5×–2×; the current speed shows beside the cog, e.g. `1.5×`, only when it isn't 1×) and fullscreen. The bar
-  fades in on pointer movement or focus and hides after about 2.5 s while playing; it stays while
-  paused, while the pointer is over it or anywhere along the bottom fifth of the video (an invisible hot zone), with a menu open or with keyboard focus inside it; in fullscreen a move anywhere wakes it. While hidden, a
-  thin progress line stays at the bottom edge. Click plays/pauses (with a brief pulse), double-click
-  toggles fullscreen (the whole player, so the controls stay), and a spinner shows while buffering.
+- **Video** (the "minimal" bar) — no panel over the picture. The seek line floats across the video, just above the
+  controls (it thickens on hover, a time bubble follows the pointer, and a lighter buffered track sits behind the
+  played part in your accent color). Below it each group of controls has its own small dark pill: play/pause and
+  volume (the mute button; the slider slides out on hover/focus), `1:23 / 45:10`, and on the right a settings cog
+  (its menu holds the playback speeds, 0.5×–2×; the current speed shows beside the cog, e.g. `1.5×`, only when it
+  isn't 1×) and fullscreen. A faint dark fade along the bottom edge and a thin shadow on the line keep them readable
+  over a bright picture. All of it fades in on pointer movement or focus and hides after about 2.5 s while playing;
+  it stays while paused, while the pointer is over it (the line, the pills or the gaps between them) or anywhere
+  along the bottom fifth of the video (an invisible hot zone), with a menu open or with keyboard focus inside it; in
+  fullscreen a move anywhere wakes it. While hidden, a thin progress line stays at the bottom edge. Click
+  plays/pauses (with a brief pulse), double-click toggles fullscreen (the whole player, so the controls stay), and a
+  spinner shows while buffering. The style follows the media type, with no setting.
 - **Video on a phone or tablet (touch mode)** — the item page's video switches layout with the last input used:
   a touch or pen press switches it to touch mode, a mouse switches it back (a laptop with a touch screen works with
   both; a phone or tablet starts in touch mode). In touch mode:
@@ -1013,19 +1016,23 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
     (speed menu) at the top, and at the bottom a full-width seek bar (its handle always shown, easy to drag),
     the time on the left and fullscreen on the right. There is no volume slider or mute button (use the phone's
     volume keys); only while the video is muted or at volume 0 an **unmute** button appears next to fullscreen
-    (at volume 0 it also turns the volume up to 100 %). Buttons are at least 44 px.
+    (at volume 0 it also turns the volume up to 100 %). Buttons are at least 44 px. As in the minimal bar, the cog,
+    the time and the bottom-right buttons sit in dark pills.
   - **Fullscreen** is the button only, never a gesture. On iPhone Safari, which can't put a page element into
     fullscreen, the button opens the video in the phone's own player instead (its native controls replace the
     skin there).
   The mini player, the compare cells and audio keep their mouse-style controls on touch screens.
-- **Audio** — cover art (or a placeholder) with title and artist, the same bar below it (with the settings cog).
-- **Mini player** — a compact bar: cover (audio), play/pause, seek bar, time and volume; no settings
-  cog or fullscreen (a click plays/pauses at once). The compare cells use the same compact bar plus a fullscreen
-  button.
+- **Audio** — cover art (or a placeholder) with title and artist, and below it a rounded panel holding the seek bar
+  and the same buttons (with the settings cog). Audio keeps this panel everywhere; only video uses the minimal bar.
+- **Mini player** — a compact one-row bar: cover (audio), play/pause, seek bar, time and volume; no settings cog or
+  fullscreen (a click plays/pauses at once). The compare cells use the same row plus a fullscreen button. For a
+  video item the row has no panel: play, time, volume (and fullscreen) each get a pill, with the seek line between
+  them. In a narrow player the time and then the volume drop out.
 - **Waveform** — when the item has a [waveform](#waveforms), the seek bar draws it: muted ahead, your accent color
   (slightly lightened) behind the playhead. The style follows the media type, with no setting:
-  - **Video** (item page, touch mode, compare cells): a smooth filled **wave** standing on the normal seek line. The
-    line itself is unchanged (it still thickens on hover and shows the buffered ranges and the handle).
+  - **Video** (item page, touch mode, compare cells): a smooth filled **wave** standing on the normal seek line,
+    translucent so that it stays weaker than the line. The line itself is unchanged (it still thickens on hover and
+    shows the buffered ranges and the handle).
   - **Audio** (item page, compare cells): a strip of **bars** that replaces the line, with the buffered ranges as a
     thin line underneath.
 
@@ -1053,12 +1060,12 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   work without storage; playback speed resets to 1× for every item. Reduced-motion preference
   turns the fades and the pulse off.
 - **Diagnostics** — URL-only tools for when the bar misbehaves on one machine or video; they do nothing
-  without their parameter. The bar has no glass blur, because a blurred bar over a video made Chrome flicker it in
+  without their parameter. No bar has a glass blur, because a blurred bar over a video made Chrome flicker it in
   fullscreen on some clips, and made the picture bounce when the pointer moved onto the seek bar with the item page
   scrolled down. `?playerDebug=1` shows an on-screen
   box (state values and the last transitions of the bar's visibility); it is itself an element over the video
   and can hide compositing problems, so `?playerDebug=log` writes the same to the browser console (`[player]`
-  lines) with no element at all. `?playerFx=` takes comma-separated switches: `blur` brings the old glass blur back
+  lines) with no element at all. `?playerFx=` takes comma-separated switches: `blur` puts the old glass blur back
   (to reproduce either problem) and `layer` (own compositor layer) made the flicker worse; `noanim` (in fullscreen:
   no fade, `visibility` instead) and `videolayer` (plain compositing for the video) are mitigations to try if the
   default still misbehaves.
@@ -1077,16 +1084,17 @@ A blurred, unrevealed item's tile in the Compare list hashes its title **and its
 tile; revealing the item shows both.
 
 **Each cell** is a player with the [media player skin](#media-player) in its one-row form (play/pause, seek bar, time,
-volume) over the video, with the file's title in a top-left gradient that shows and hides with the bar; audio files
-get a cover, title and artist with the same bar. A cell's controls are independent (no settings cog; the speed is the
+volume) over the video (the minimal bar, see the player), with the file's title in a top-left gradient that shows
+and hides with the bar; audio files
+get a cover, title and artist with the panel bar. A cell's controls are independent (no settings cog; the speed is the
 global bar's). Clicking a cell focuses it and shows a thin highlight ring around it, which is the cell the keyboard
 shortcuts then act on. A file with a waveform shows it on the cell's seek bar: the smooth wave for video, bars for
 audio.
 
 - **Fullscreen for one cell** — a video cell has its own fullscreen button at the right end of its bar; a
   **double-click** on the cell or **`F`** while the cell has focus does the same, and the cell keeps focus, so its
-  keys keep acting on it alone. Only that cell fills the screen (the bar switches to its fullscreen backing and
-  the title overlay stays); the **other cells keep playing, sound included** — nothing is muted or paused for you.
+  keys keep acting on it alone. Only that cell fills the screen (the bar and
+  the title overlay stay); the **other cells keep playing, sound included** — nothing is muted or paused for you.
   `F`, the button or a double-click again leaves it. Not offered where the browser has no fullscreen (on iPhone the
   button opens the video in the phone's own player, as on the item page), nor for audio cells.
 - **Click delay** — because a double-click means fullscreen, a single click on a cell plays/pauses after a short
@@ -1118,8 +1126,9 @@ audio.
   aggressively as soon as the page opens rather than waiting for Play; **Wait for ready** disables "Play all" (and
   the Space/K shortcut) until every file has buffered enough to play without stalling, showing "Buffering… (n/m
   ready)". Pausing is never blocked.
-- **Full screen** — the whole page goes fullscreen; the cells' bars then use the same fullscreen backing as
-  the item player. A cell can go fullscreen on top of a fullscreen page: its button or `F` then steps back to the
+- **Full screen** — the whole page goes fullscreen; the cells and their bars behave there as on the normal page
+  (and hide the pointer with the bar). The global bar itself is unchanged.
+  A cell can go fullscreen on top of a fullscreen page: its button or `F` then steps back to the
   page's fullscreen (the page's button reads "Exit full screen" again), while `Esc` (the browser's own exit) leaves
   fullscreen altogether. A cell's fullscreen started from the normal page returns to the normal page.
 

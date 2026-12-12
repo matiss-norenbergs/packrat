@@ -4,7 +4,7 @@ import { type ComponentProps, type RefObject } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
 import { PlayerSkin } from "./PlayerSkin"
-import { PLAYER_BAR_OPACITY, PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_CLICK_DELAY_MS, PLAYER_HIDE_DELAY_MS } from "./playerTheme"
+import { PLAYER_BAR_OPACITY_STATIC, PLAYER_CLICK_DELAY_MS, PLAYER_HIDE_DELAY_MS } from "./playerTheme"
 
 // jsdom's media elements don't play; give the real element controllable state and working play/pause.
 function fakeMedia(el: HTMLMediaElement, init: { duration?: number } = {}) {
@@ -627,21 +627,14 @@ describe("PlayerSkin fullscreen containment", () => {
     act(() => void document.dispatchEvent(new Event("fullscreenchange")))
   }
   afterEach(() => setFullscreenElement(null))
-  const barStyle = () => (frame().querySelector("[data-slot=player-bar]") as HTMLElement).style
-  // How see-through the bar's backing is tells which paint the player chose (the two have no other difference).
-  const backing = () => barStyle().background
-  const windowed = `${PLAYER_BAR_OPACITY * 100}%`
-  const fullscreen = `${PLAYER_BAR_OPACITY_FULLSCREEN * 100}%`
 
-  it("a fullscreen ancestor (the compare page) counts: fullscreen paint, cursor hides, icon stays 'Fullscreen'", () => {
+  it("a fullscreen ancestor (the compare page) counts: the cursor hides, icon stays 'Fullscreen'", () => {
     vi.useFakeTimers()
     const { el } = setup()
-    expect(backing()).toContain(windowed)
     const page = document.createElement("div")
     document.body.appendChild(page)
     page.appendChild(frame().parentElement!) // the frame now lives inside the fullscreen "page"
     setFullscreenElement(page)
-    expect(backing()).toContain(fullscreen)
     act(() => void el.play())
     act(() => void vi.advanceTimersByTime(PLAYER_HIDE_DELAY_MS + 10))
     expect(frame().className).toContain("cursor-none")
@@ -649,19 +642,22 @@ describe("PlayerSkin fullscreen containment", () => {
     page.remove()
   })
 
-  it("the frame being the fullscreen element still shows 'Exit fullscreen' and the fullscreen bar", () => {
+  it("the frame being the fullscreen element shows 'Exit fullscreen'", () => {
     setup()
     setFullscreenElement(frame())
-    expect(backing()).toContain(fullscreen)
     expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeTruthy()
   })
 
   it("an unrelated fullscreen element does not count", () => {
-    setup()
+    vi.useFakeTimers()
+    const { el } = setup()
     const other = document.createElement("div")
     document.body.appendChild(other)
     setFullscreenElement(other)
-    expect(backing()).toContain(windowed)
+    act(() => void el.play())
+    act(() => void vi.advanceTimersByTime(PLAYER_HIDE_DELAY_MS + 10))
+    expect(barVisible()).toBe("false") // the sentinel: the bar did hide
+    expect(frame().className).not.toContain("cursor-none")
     other.remove()
   })
 
@@ -970,7 +966,7 @@ describe("PlayerSkin compact fullscreen (opt-in, the compare cells)", () => {
     opted()
     const request = stubRequest()
     const controls = frame().querySelector("[data-slot=player-controls]")!
-    expect(controls.lastElementChild).toBe(fsButton())
+    expect(controls.lastElementChild!.contains(fsButton())).toBe(true) // in a pill of its own
     expect(fsButton()!.getAttribute("aria-label")).toBe("Fullscreen")
     fireEvent.click(fsButton()!)
     expect(request).toHaveBeenCalledTimes(1)
@@ -1004,13 +1000,17 @@ describe("PlayerSkin compact fullscreen (opt-in, the compare cells)", () => {
     expect(cls).toContain("pointer-coarse:after:-inset-1.5") // (44 - 32) / 2
     expect(cls).not.toMatch(/(^|\s)relative(\s|$)/) // mouse rendering unchanged
     expect(cls).not.toMatch(/@max-\[[^\]]+\]:hidden/)
-    // The drop-out order is the container-query thresholds: time first (17rem), then volume (12rem), the button never.
-    expect(frame().querySelector("[data-slot=player-time]")!.className).toContain("@max-[17rem]:hidden")
-    expect(frame().querySelector("[data-slot=player-volume]")!.className).toContain("@max-[12rem]:hidden")
+    // The drop-out order is the container-query thresholds: time first (18.25rem), then volume (13.25rem), the button never.
+    expect(frame().querySelector("[data-slot=player-time]")!.className).toContain("@max-[18.25rem]:hidden")
+    expect(frame().querySelector("[data-slot=player-volume]")!.className).toContain("@max-[13.25rem]:hidden")
   })
 
-  it("without the prop the narrow-cell thresholds stay as they were (15rem / 10rem)", () => {
+  it("without the prop the narrow-cell thresholds are 16.25rem / 11.25rem, and audio keeps 15rem / 10rem", () => {
     setup({ variant: "compact" })
+    expect(frame().querySelector("[data-slot=player-time]")!.className).toContain("@max-[16.25rem]:hidden")
+    expect(frame().querySelector("[data-slot=player-volume]")!.className).toContain("@max-[11.25rem]:hidden")
+    cleanup()
+    setup({ kind: "audio", variant: "compact" })
     expect(frame().querySelector("[data-slot=player-time]")!.className).toContain("@max-[15rem]:hidden")
     expect(frame().querySelector("[data-slot=player-volume]")!.className).toContain("@max-[10rem]:hidden")
   })
@@ -1115,5 +1115,114 @@ describe("PlayerSkin compact fullscreen (opt-in, the compare cells)", () => {
     setup({ kind: "audio", variant: "compact", skin: { compactFullscreen: true } })
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy()
     expect(fsButton()).toBeNull()
+  })
+})
+
+describe("PlayerSkin bar style (by media type)", () => {
+  const bar = () => frame().querySelector("[data-slot=player-bar]") as HTMLElement
+  const pillOf = (el: Element) => el.closest(".player-pill")
+  const button = (name: string | RegExp) => screen.getByRole("button", { name })
+
+  it("video is minimal: no panel, the seek bar floats outside the pills, and each control group has a pill", () => {
+    setup({ skin: { peaks: [1, 100, 200], waveStyle: "wave" } })
+    expect(bar().getAttribute("data-bar-style")).toBe("minimal")
+    expect(bar().className).toContain("player-minimal")
+    expect(bar().className).not.toContain("rounded-(--player-bar-radius)")
+    expect(bar().className).not.toContain("p-(--player-bar-padding)")
+    expect(bar().getAttribute("style") ?? "").not.toContain("background")
+    expect(bar().querySelector("[data-slot=player-fade]")).not.toBeNull()
+
+    const slider = screen.getByRole("slider", { name: "Seek" })
+    expect(bar().contains(slider)).toBe(true)
+    expect(pillOf(slider)).toBeNull()
+    expect(slider.parentElement!.className).toBe("flex") // no padded wrapper around the line
+    const left = pillOf(button("Play"))!
+    expect(pillOf(button("Mute"))).toBe(left)
+    const time = pillOf(frame().querySelector("[data-slot=player-time]")!)!
+    const right = pillOf(button(/Settings, playback speed/))!
+    expect(pillOf(button("Fullscreen"))).toBe(right)
+    expect(new Set([left, time, right]).size).toBe(3)
+  })
+
+  it("audio keeps the panel exactly: same classes, its scrim, no pills and no fade", () => {
+    setup({ kind: "audio" })
+    expect(bar().getAttribute("data-bar-style")).toBeNull()
+    expect(bar().className).toBe("relative z-20 w-full rounded-(--player-bar-radius) p-(--player-bar-padding)")
+    expect(bar().style.background).toContain(`${PLAYER_BAR_OPACITY_STATIC * 100}%`)
+    expect(frame().querySelector(".player-pill, .player-minimal, [data-slot=player-fade]")).toBeNull()
+    expect(screen.getByRole("slider", { name: "Seek" }).parentElement!.className).toBe("flex px-1")
+    expect(button("Play").className).not.toContain("pointer-coarse:after")
+  })
+
+  it("compact video has pills around play, time, volume and fullscreen with the seek bar between them", () => {
+    setup({ variant: "compact", skin: { compactFullscreen: true } })
+    expect(bar().getAttribute("data-bar-style")).toBe("minimal")
+    const controls = frame().querySelector("[data-slot=player-controls]")!
+    const [play, seek, time, volume, fs] = [...controls.children]
+    expect(play!.contains(button("Play"))).toBe(true)
+    expect(seek).toBe(screen.getByRole("slider", { name: "Seek" }))
+    expect(time!.getAttribute("data-slot")).toBe("player-time")
+    expect(volume!.getAttribute("data-slot")).toBe("player-volume")
+    expect(fs!.contains(button("Fullscreen"))).toBe(true)
+    for (const el of [play, time, volume, fs]) expect(el!.className).toContain("player-pill")
+    expect(button("Play").className).toContain("pointer-coarse:after:-inset-1.5") // 44 px on touch
+    expect(button("Mute").className).toContain("pointer-coarse:after:-inset-1.5")
+  })
+
+  it("compact audio keeps the panel", () => {
+    setup({ kind: "audio", variant: "compact" })
+    expect(bar().getAttribute("data-bar-style")).toBeNull()
+    expect(bar().className).toContain("p-(--player-bar-padding)")
+    expect(frame().querySelector(".player-pill")).toBeNull()
+  })
+
+  it("has no backdrop-filter in any state: shown, hidden, fullscreen", () => {
+    vi.useFakeTimers()
+    const { el } = setup()
+    const clean = () => {
+      for (const node of [bar(), ...bar().querySelectorAll<HTMLElement>("*")]) {
+        expect(node.style.backdropFilter ?? "").toBe("")
+        expect(node.getAttribute("class") ?? "").not.toContain("backdrop-")
+      }
+    }
+    clean()
+    act(() => void el.play())
+    act(() => void vi.advanceTimersByTime(PLAYER_HIDE_DELAY_MS + 10))
+    expect(barVisible()).toBe("false")
+    clean()
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => frame() })
+    act(() => void document.dispatchEvent(new Event("fullscreenchange")))
+    expect(barVisible()).toBe("true")
+    clean()
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => null })
+  })
+
+  it("the floating seek bar keeps its slider semantics and keys", () => {
+    const { s, el } = setup({ skin: { peaks: [1, 100, 200], waveStyle: "wave" } })
+    act(() => void el.dispatchEvent(new Event("durationchange")))
+    const slider = screen.getByRole("slider", { name: "Seek" })
+    expect(slider.getAttribute("tabindex")).toBe("0")
+    expect(slider.getAttribute("aria-orientation")).toBe("horizontal")
+    expect(slider.getAttribute("aria-valuemin")).toBe("0")
+    expect(slider.getAttribute("aria-valuemax")).toBe("100")
+    slider.focus()
+    fireEvent.keyDown(slider, { key: "ArrowRight" })
+    expect(s.currentTime).toBe(5)
+    fireEvent.keyDown(slider, { key: "End" })
+    expect(s.currentTime).toBe(100)
+    fireEvent.keyDown(slider, { key: "PageDown" })
+    expect(s.currentTime).toBe(90)
+    fireEvent.keyDown(slider, { key: "Home" })
+    expect(s.currentTime).toBe(0)
+  })
+
+  it("touch mode shares the look: pills behind the cog, the time and the right-hand buttons", () => {
+    setup()
+    fireEvent.pointerDown(frame().querySelector("[data-slot=player-surface]")!, { pointerType: "touch", pointerId: 1 })
+    expect(bar().getAttribute("data-touch")).toBe("true")
+    expect(bar().getAttribute("data-bar-style")).toBe("minimal")
+    expect(pillOf(button(/Settings, playback speed/))).not.toBeNull()
+    expect(pillOf(frame().querySelector("[data-slot=player-time]")!)).not.toBeNull()
+    expect(pillOf(button("Fullscreen"))).not.toBeNull()
   })
 })

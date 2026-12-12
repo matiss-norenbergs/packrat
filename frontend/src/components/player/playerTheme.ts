@@ -24,8 +24,14 @@ export const PLAYER_TOUCH_SCRIM_EDGE_OPACITY = 0.75 // extra darkening at the to
 export const PLAYER_BAR_RADIUS_PX = 14
 export const PLAYER_BAR_INSET_PX = 12 // gap between the bar and the video's edges
 export const PLAYER_BAR_BLUR_PX = 14
-export const PLAYER_BAR_OPACITY = 0.85 // scrim alpha (0-1) of the bar over a video
 export const PLAYER_BAR_PADDING_PX = 10
+
+// The minimal bar (video): pills behind the control groups and a fade behind the whole bar, see globals.css.
+// The pill alpha is checked for contrast over a white picture in styles/contrast.test.ts.
+export const PLAYER_PILL_OPACITY = 0.65
+export const PLAYER_FADE_SCRIM_OPACITY = 0.6 // at the bottom edge; transparent at the top of the fade
+export const PLAYER_FADE_REACH_PX = 24 // how far the fade starts above the bar
+export const PLAYER_FADE_REACH_COMPACT_PX = 12
 
 export const PLAYER_SEEK_TRACK_PX = 4
 export const PLAYER_SEEK_TRACK_HOVER_PX = 7
@@ -64,8 +70,10 @@ export function playerCssVars(): Record<string, string> {
     "--player-bar-radius": `${PLAYER_BAR_RADIUS_PX}px`,
     "--player-bar-inset": `${PLAYER_BAR_INSET_PX}px`,
     "--player-bar-blur": `${PLAYER_BAR_BLUR_PX}px`,
-    "--player-bar-opacity": String(PLAYER_BAR_OPACITY),
     "--player-bar-opacity-static": String(PLAYER_BAR_OPACITY_STATIC),
+    "--player-pill-alpha": `${PLAYER_PILL_OPACITY * 100}%`,
+    "--player-fade-alpha": `${PLAYER_FADE_SCRIM_OPACITY * 100}%`,
+    "--player-fade-reach": `${PLAYER_FADE_REACH_PX}px`,
     "--player-bar-padding": `${PLAYER_BAR_PADDING_PX}px`,
     "--player-fade": `${PLAYER_FADE_MS}ms`,
     "--player-track": `${PLAYER_SEEK_TRACK_PX}px`,
@@ -90,12 +98,13 @@ export const PLAYER_BAR_OPACITY_STATIC = 0.92 // scrim alpha when the bar sits o
 export const PLAYER_COMPACT_INSET_PX = 6
 export const PLAYER_COVER_PX = 36 // compact audio cover
 
-// The bar is a solid scrim with no backdrop-filter. Two findings on one machine, both with a 1280x534 clip, where
+// No player bar uses a backdrop-filter (the audio panel is a solid scrim; the video bar has only pills). Two
+// findings on one machine, both with a 1280x534 clip, where
 // a blurred bar over a video was the trigger: in fullscreen it flickered or vanished while playing (the DOM state
 // was correct, the bar just wasn't painted), even combined with the other mitigations (no fade, plain video layer)
 // and worse with its own compositor layer; and in a Chrome window with the item page scrolled down, the video
 // picture bounced upwards when the pointer moved onto the seek bar (no box in the DOM moved). Dropping the blur
 // fixed both. Presumably Chromium promotes the video to a hardware overlay and compositing a backdrop filter over
-// it is unreliable. `?playerFx=blur` brings the old glass back (PLAYER_BAR_OPACITY_GLASS), to reproduce it.
-export const PLAYER_BAR_OPACITY_FULLSCREEN = 0.78
+// it is unreliable. `?playerFx=blur` puts the old glass back behind the bar (PLAYER_BAR_OPACITY_GLASS), to
+// reproduce it.
 export const PLAYER_BAR_OPACITY_GLASS = 0.55

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { PLAYER_PILL_OPACITY } from "@/components/player/playerTheme"
 import rawCss from "./globals.css?raw"
 
 // Contrast regression test for the color tokens in globals.css (WCAG 2.x): 4.5:1 for normal text, 3:1 for
@@ -31,8 +32,11 @@ function rule(selector: string): Record<string, string> {
 }
 const playerSkin = rule(".player-skin")
 const playerSkinMonoLight = rule('[data-accent="mono"]:not(.dark) .player-skin')
+const playerMinimal = rule(".player-skin .player-minimal")
 
 const ACCENTS =["default", "blue", "red", "green", "yellow", "mono"] as const
+// The video wave only. It is decorative, so it has to be visible but not the 3:1 a meaningful graphic needs.
+const WAVE_MIN = 1.5
 type Mode = "light" | "dark"
 
 function tokens(mode: Mode, accent: string) {
@@ -157,6 +161,38 @@ describe("color contrast (globals.css tokens)", () => {
       const scrim = color(t, "player-scrim")
       for (const surface of [scrim, over(scrim, color(tokens(mode, accent), "background"), 0.92)])
         for (const bar of ["player-wave-unplayed", "player-wave-played"]) expect(ratio(over(color(t, bar), surface), surface), bar).toBeGreaterThanOrEqual(3)
+    })
+
+    // The minimal (video) bar: no panel, a translucent pill behind each control group, and arbitrary video behind the
+    // pill. White and black are the worst pictures either way. The bottom fade only adds darkness, so it is left out.
+    it.each(ACCENTS)("%s: minimal-bar pill text >= 4.5:1, icons and focus ring >= 3:1, over any picture", (accent) => {
+      const monoLight = accent === "mono" && mode === "light"
+      const t = { ...tokens(mode, accent), ...playerSkin, ...(monoLight ? playerSkinMonoLight : {}), ...playerMinimal }
+      const fg = color(t, "player-fg")
+      for (const picture of [[1, 1, 1, 1], [0, 0, 0, 1]] as RGBA[]) {
+        const pill = over(color(t, "player-scrim"), picture, PLAYER_PILL_OPACITY)
+        const hover = over(color(t, "player-hover-bg"), pill)
+        expect(ratio(fg, pill), "text").toBeGreaterThanOrEqual(4.5)
+        expect(ratio(fg, hover), "text on hover").toBeGreaterThanOrEqual(4.5)
+        expect(ratio(color(t, "ring"), pill), "focus ring").toBeGreaterThanOrEqual(3)
+      }
+    })
+
+    // The video wave (silhouette) is deliberately weaker than the seek line it stands on. It is aria-hidden and the
+    // slider underneath carries the position, so its threshold is below 3:1; the line beside it still meets 3:1.
+    it.each(ACCENTS)("%s: video wave is visible, the seek line beside it >= 3:1", (accent) => {
+      const monoLight = accent === "mono" && mode === "light"
+      const t = { ...tokens(mode, accent), ...playerSkin, ...(monoLight ? playerSkinMonoLight : {}), ...playerMinimal }
+      const scrim = color(t, "player-scrim")
+      for (const wave of ["player-silhouette-unplayed", "player-silhouette-played"])
+        expect(ratio(over(color(t, wave), scrim), scrim), wave).toBeGreaterThanOrEqual(WAVE_MIN)
+      for (const line of ["player-track-bg", "player-accent"]) expect(ratio(over(color(t, line), scrim), scrim), line).toBeGreaterThanOrEqual(3)
+    })
+
+    it("the minimal bar never uses a backdrop-filter", () => {
+      const rules = [...css.matchAll(/([^{}]*player-(?:minimal|pill|bottom-fade)[^{}]*)\{([^{}]*)\}/g)]
+      expect(rules.length).toBeGreaterThan(4) // the sentinel: the rules were found
+      for (const r of rules) expect(r[2], r[1]).not.toContain("backdrop")
     })
 
     it("--border stays a soft decorative edge (not turned into a control border)", () => {

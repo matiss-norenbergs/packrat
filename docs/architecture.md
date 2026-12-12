@@ -487,7 +487,8 @@ reads the tokens from `globals.css` and fails below these targets, so a token ed
   Monochrome 15 % toward its label color), not a `/80` fade. A change of an accent's hue/lightness needs its
   `--chart-2..5` re-validated (both themes, `validate_palette.js`, with `--chart-1` = the primary first).
 - **Focus ring**: `--ring` follows the accent (dark mode: lightened 20 % toward white) and is used solid
-  (`ring-ring`, never `/50`). The media player skin pins its own light-gray ring because it sits on a dark scrim.
+  (`ring-ring`, never `/50`). The media player skin pins its own light-gray ring because it sits on a dark scrim
+  (a lighter one in the minimal video bar, whose pills are more see-through).
 - **Form-control edges** use `--control` (`border-control`; unchecked switch track `bg-control` in light mode), 3:1
   on every surface. `--border` stays the soft decorative edge (cards, tables, separators) and `--input` the
   dark-mode field fill tint.
@@ -2069,15 +2070,28 @@ capture `error` listener because `<source>` errors don't bubble) and drives the 
 is gone. Fullscreen is requested on the skin's frame, and the settings (speed) menu is portaled into that frame, so both
 survive it (standard Fullscreen API; the only webkit fallback is the iPhone native-player one described under touch mode below). Text and icons drawn over arbitrary video use scoped,
 theme-independent `--player-*` variables in `globals.css` (the one exception to theme-only colors);
-the seek fill follows `--primary`. The bar has no `backdrop-filter` (a solid scrim instead, slightly more see-through in fullscreen): a blurred layer over a video made Chromium flicker or not paint the bar in fullscreen, and bounce the picture when the seek bar was hovered on a scrolled item page (no DOM box moves, so it is compositing, presumably a hardware overlay; don't add a blur over video back without testing on such a machine). Permanent URL-only diagnostics exist for future cases: `?playerDebug=1|log` (`PlayerDebug.tsx`, pure helpers in `playerDiagnostics.ts`; the box can itself mask the bug, the log mode adds no DOM) and the `?playerFx=` switches (`playerFx.ts`), which do nothing and cost nothing when absent. Every size, duration, blur and opacity is a named constant in
+the seek fill follows `--primary`.
+
+**Bar style** (`BarStyle` in `playerFx.ts`). `PlayerSkin` picks it from `kind`, not from a setting: `video` = `"minimal"`,
+`audio` = `"panel"` (one rounded, solid-scrim panel holding the seek bar and buttons; `PlayerControls` defaults to it).
+In minimal mode `[data-slot=player-bar]` paints nothing and gets `.player-minimal`: the full variant renders the seek
+slider on its own above the button row, and each control group (compact: each control) sits in a `.player-pill`
+(`PLAYER_PILL_OPACITY`), with a `.player-bottom-fade` gradient inside the bar so both show and hide together. The
+`.player-minimal` rules in `globals.css` also retune a few tokens (lighter focus ring, fainter hover, stronger track and
+unplayed waveform) and add the shadows that keep the line readable; `contrast.test.ts` measures the pills over a white and
+a black picture. The element still spans the frame's width down to its bottom edge, so "pointer on the bar" covers the
+floating line, the pills and the gaps between them (`playerVisibility.test.ts`). Touch mode has its own layout and only borrows the pills and tokens.
+The compact minimal row has no panel padding, so its container-query thresholds are 1.25rem above the panel's.
+
+No bar has a `backdrop-filter`, pills included: a blurred layer over a video made Chromium flicker or not paint the bar in fullscreen, and bounce the picture when the seek bar was hovered on a scrolled item page (no DOM box moves, so it is compositing, presumably a hardware overlay; don't add a blur over video back without testing on such a machine). Permanent URL-only diagnostics exist for future cases: `?playerDebug=1|log` (`PlayerDebug.tsx`, pure helpers in `playerDiagnostics.ts`; the box can itself mask the bug, the log mode adds no DOM) and the `?playerFx=` switches (`playerFx.ts`), which do nothing and cost nothing when absent. Every size, duration, blur and opacity is a named constant in
 `playerTheme.ts`; pure logic (time formatting, pointer-to-time, stepping, ARIA text) is in `playerMath.ts`, and the
 bar-visibility rules in `playerVisibility.ts`: "pointer on the bar" is decided from geometry on every move (bar box or the
 bottom hot zone), never from `pointerenter`/`leave`, and while fullscreen the skin also listens on `document`.
 `PlayerSkin` has a `shortcuts` option: `"hover-or-focus"` (default) or `"focus"` (keys act only while the frame has focus, never
 because of hover; several players share one page). Fullscreen is tracked as two things: `isFullscreen` (this frame *is* the fullscreen
 element, for the button icon) and `inFullscreen` (a fullscreen element exists and *contains* the frame, `isInFullscreen` in
-`playerVisibility.ts`), which decides the fullscreen bar paint, cursor hiding and the document pointer listener. The compare page
-requests fullscreen on its whole page, so a frame-only check would keep the windowed paint and pointer handling there; under an ancestor, the
+`playerVisibility.ts`), which decides cursor hiding, the `noanim` diagnostic and the document pointer listener. The compare page
+requests fullscreen on its whole page, so a frame-only check would keep the windowed cursor and pointer handling there; under an ancestor, the
 document listener only reacts to moves over the frame itself.
 Fullscreen is off for the `compact` variant unless the host opts in with `compactFullscreen` (`allowFullscreen = overlay && (!compact
 || compactFullscreen) && fsMode !== "none"`, so the Fullscreen API or the iPhone native player is still required): only

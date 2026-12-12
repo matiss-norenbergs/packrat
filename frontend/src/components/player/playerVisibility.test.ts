@@ -76,3 +76,20 @@ describe("isInFullscreen", () => {
     expect(isInFullscreen(page, null)).toBe(false)
   })
 })
+
+// The minimal (video) bar paints nothing, but its box spans the frame's width down to the bottom edge, from the top of
+// the floating seek bar. That box is what "on the bar" means, so nothing between its parts may let the bar hide.
+describe("isPointerOnBar with the minimal bar's box", () => {
+  const wrapper = { left: 0, top: 514, right: 1000, bottom: 600 } // seek line 514-550, pills 552-588, 12 px margin
+  const on = (x: number, y: number) => isPointerOnBar(x, y, wrapper, frame, 0) // no hot zone to lean on
+  it.each([
+    ["the floating seek bar, including its ends", [[12, 530], [500, 515], [988, 549]]],
+    ["the pills", [[30, 570], [140, 570], [960, 570]]],
+    ["the gaps between the line and the pills and between pills, and the margins", [[500, 551], [400, 570], [6, 560], [500, 596]]],
+  ])("covers %s", (_what, points) => {
+    for (const [x, y] of points) expect(on(x!, y!), `${x},${y}`).toBe(true)
+  })
+  it("does not cover the picture above the line", () => {
+    expect(on(500, 513)).toBe(false)
+  })
+})
