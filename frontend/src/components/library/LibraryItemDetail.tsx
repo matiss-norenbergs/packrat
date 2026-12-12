@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft, Minimize2 } from "lucide-react"
 import { syncMediaOnReady } from "@/lib/mediaSeek"
@@ -80,8 +80,11 @@ export function LibraryItemDetail({
   const locked = effectiveBlurred && !revealed
 
   const autoPlay = resumePaused != null ? !resumePaused : autoplay
-  const audioRef = usePersistedVolume<HTMLAudioElement>()
-  const videoRef = usePersistedVolume<HTMLVideoElement>()
+  // A media element exists only while unlocked, and PlayerSkin's key makes a new one per item: this
+  // names the one currently on screen, so everything set up on it attaches again when it is replaced.
+  const mediaKey = locked ? null : item.path
+  const audioRef = usePersistedVolume<HTMLAudioElement>(mediaKey)
+  const videoRef = usePersistedVolume<HTMLVideoElement>(mediaKey)
   const isImage = item.mediaType === "image"
   const isVideo = !isImage && !isAudioFilename(item.filename)
   const peaks = useWaveform(item, !locked && !isImage)
@@ -92,14 +95,26 @@ export function LibraryItemDetail({
   // music (see usePlaybackProgress below).
   const effectiveResumeAt = resumeAt ?? (isVideo && item.playbackPositionSeconds ? item.playbackPositionSeconds : undefined)
 
+  // Where this item's last element had got to when it was torn down (hidden again). It beats
+  // effectiveResumeAt, which can be older: the mini-player hand-off, or a position not yet refreshed
+  // by the last progress save.
+  const reachedRef = useRef<{ path: string; position: number } | null>(null)
+
   // Runs after commit, once the ref is populated — see syncMediaOnReady for
   // why this can't just be the JSX onLoadedMetadata prop.
   useEffect(() => {
     const el = isAudioFilename(item.filename) ? audioRef.current : videoRef.current
     if (!el) return
-    return syncMediaOnReady(el, effectiveResumeAt, autoPlay)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-attach only when the item changes; resume position and autoPlay are read at that moment
-  }, [item.path])
+    const path = item.path
+    const reached = reachedRef.current?.path === path ? reachedRef.current.position : undefined
+    const stopSync = syncMediaOnReady(el, reached ?? effectiveResumeAt, autoPlay)
+    return () => {
+      stopSync()
+      // Without metadata the resume seek hasn't happened, so its 0 isn't a position the user reached.
+      if (el.readyState >= 1) reachedRef.current = { path, position: el.currentTime }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-attach only for a new element; resume position and autoPlay are read at that moment
+  }, [mediaKey])
 
   // Video only, per Continue Watching's scope — music has no "continue
   // watching" concept, so audio items never report a position at all.

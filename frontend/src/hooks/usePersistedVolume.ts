@@ -6,14 +6,12 @@ const STORAGE_KEY = "packrat:player-volume"
 // localStorage on the native `volumechange` event rather than round-tripping
 // to the backend settings table like a deliberate setting would.
 //
-// resyncKey lets a caller whose owning component never unmounts (e.g.
-// MiniPlayerDock, which stays mounted across the whole Browse area and just
-// conditionally renders its <audio>/<video> element) force this effect to
-// re-attach whenever a *new* media element appears — otherwise the
-// mount-only effect below would only ever run once, before any element
-// exists, and volume would never sync. Callers whose owning component does
-// remount per item (LibraryItemDetail) can omit it; the default `undefined`
-// behaves like the old mount-once effect.
+// resyncKey lets a caller whose media element appears or is replaced while the
+// caller stays mounted (MiniPlayerDock, LibraryItemDetail's private reveal and
+// item-to-item navigation) force this effect to re-attach — otherwise the
+// effect below would only run once, possibly before any element exists, and
+// volume would never sync. A caller whose element lives as long as it does can
+// omit it; the default `undefined` behaves like a mount-once effect.
 //
 // `externalRef` lets a caller that has to assign the element itself (a callback ref that also registers it
 // elsewhere) own the ref object; without it the hook creates its own and returns it.
