@@ -1,8 +1,10 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { type ComponentProps, type RefObject } from "react"
+import { type ComponentProps, type ReactNode, type RefObject } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
+import { settingsQueryKey } from "@/hooks/useSettings"
 import { PlayerSkin } from "./PlayerSkin"
 import { PLAYER_BAR_OPACITY_STATIC, PLAYER_CLICK_DELAY_MS, PLAYER_HIDE_DELAY_MS } from "./playerTheme"
 
@@ -55,8 +57,15 @@ function Harness({
   )
 }
 
+// The open settings menu reads the settings (its Autoplay row); they are seeded, so nothing is fetched.
+function WithSettings({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+  client.setQueryData(settingsQueryKey, { libraryAutoplay: true })
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+}
+
 function setup(props: Parameters<typeof Harness>[0] = {}) {
-  const view = render(<Harness {...props} />)
+  const view = render(<Harness {...props} />, { wrapper: WithSettings })
   const el = screen.getByTestId("media") as HTMLVideoElement
   const s = fakeMedia(el)
   act(() => {
@@ -426,8 +435,11 @@ describe("PlayerSkin volume and speed", () => {
     expect(cog.textContent).toBe("") // just the icon at 1×
     expect(frame().querySelector("[data-slot=player-speed-label]")).toBeNull()
     await user.click(cog)
-    expect(await screen.findByText("Playback speed")).toBeTruthy()
-    await user.click(await screen.findByRole("menuitemradio", { name: "1.5×" }))
+    const speed = await screen.findByRole("menuitem", { name: /^Speed/ })
+    expect(speed.textContent).toBe("Speed1×")
+    await user.click(speed)
+    // fireEvent: jsdom has no layout, so userEvent's pointer can't travel into the submenu.
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "1.5×" }))
     expect(s.playbackRate).toBe(1.5)
     const after = screen.getByRole("button", { name: "Settings, playback speed 1.5×" })
     expect(after.querySelector("[data-slot=player-speed-label]")?.textContent).toBe("1.5×")
@@ -855,6 +867,7 @@ describe("PlayerSkin touch mode", () => {
     expect(cog.querySelector("[data-slot=player-speed-label]")).toBeNull()
     fireEvent.pointerDown(cog, { pointerType: "touch", pointerId: 80, button: 0 })
     fireEvent.pointerUp(cog, { pointerType: "touch", pointerId: 80, button: 0 })
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Speed/ }))
     const item = await screen.findByRole("menuitemradio", { name: "2×" })
     expect(frame().contains(item)).toBe(true) // portaled into the frame (reachable in fullscreen)
     fireEvent.click(item)
