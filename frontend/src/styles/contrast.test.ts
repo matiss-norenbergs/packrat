@@ -142,6 +142,22 @@ describe("color contrast (globals.css tokens)", () => {
       }
     })
 
+    // The player menu's Autoplay switch, on a resting row (popover) and a highlighted one (accent). Unchecked uses
+    // --control in both themes; its thumb is --background in light and --foreground in dark.
+    it.each(ACCENTS)("%s: menu switch track >= 3:1 on the row and its thumb >= 3:1 on the track", (accent) => {
+      const t = tokens(mode, accent)
+      for (const s of ["popover", "accent"]) {
+        const row = color(t, s)
+        const off = over(color(t, "control"), row)
+        expect(ratio(off, row), `off track on ${s}`).toBeGreaterThanOrEqual(3)
+        expect(ratio(color(t, mode === "light" ? "background" : "foreground"), off), `off thumb on ${s}`).toBeGreaterThanOrEqual(3)
+        // The checked track's outline: --primary itself in light. In dark primary can be under 3:1, so the track has a
+        // --ring edge; the menu is drawn inside .player-skin, so that is the player's ring.
+        expect(ratio(color(mode === "light" ? t : { ...t, ...playerSkin }, mode === "light" ? "primary" : "ring"), row), `on track on ${s}`).toBeGreaterThanOrEqual(3)
+      }
+      expect(ratio(color(t, mode === "light" ? "background" : "primary-foreground"), color(t, "primary")), "on thumb").toBeGreaterThanOrEqual(3)
+    })
+
     // InfoChip on a Library card: the neutral pill (secondary) and the three quality tiers (status text on its tint,
     // /10 light and /20 dark), per accent. The focus ring around a chip is covered by the focus ring test above.
     it.each(ACCENTS)("%s: info chip text >= 4.5:1 on its fill on a card", (accent) => {

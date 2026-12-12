@@ -22,9 +22,11 @@ export function useSettings() {
   })
 }
 
-export function useUpdateSettings() {
+/** `mutationKey` lets a caller find its own save while it is under way (useMutationState). */
+export function useUpdateSettings({ mutationKey }: { mutationKey?: readonly string[] } = {}) {
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey,
     mutationFn: (payload: UpdateSettingsRequest) => updateSettings(payload),
     // The refetch is returned so the mutation stays pending until the cache holds the
     // stored values; a tab's per-call onSuccess then sees fresh data (see useSettingsDraft).

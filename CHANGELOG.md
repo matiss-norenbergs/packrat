@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-12
+- **Autoplay switch in the player's settings menu** — the cog now has two rows: Speed, a submenu with the playback speeds, and an Autoplay switch for the same setting as Settings → Library (in the Android app, this device's override). It applies to the next item you open.
 - **Private items keep volume, resume position and autoplay after you reveal them** — on the item page these were set up only once, before a locked item had a player, so a revealed private item opened at full volume, from the start, and never autoplayed. Moving from one item to another on the page keeps the volume too.
 - **A chip marks AI-enhanced thumbnails** — after an Upscale or Sharpen, the card and item page show a sparkles chip saying which it was. Keep Enhanced keeps it; reverting or replacing the thumbnail removes it. Thumbnails enhanced before this have no chip. Adds migration 000059.
 - **The item page shows the same chips** — the info card of a library or Browse item has the card chips (resolution, thumbnail resolution, gallery count, NFO file, waveform) under its date line. The NFO chip there checks the disk, so it also shows a leftover `.nfo` file of an item with Generate NFO off.
