@@ -260,14 +260,14 @@ func setHooks(t *testing.T, rename func(string, string) error, update func(calls
 	if rename != nil {
 		RenameFile = rename
 	}
-	UpdateRow = func(ctx context.Context, r *repository.LibraryRepo, id int64, th, s, m *string, w, h *int) error {
+	UpdateRow = func(ctx context.Context, r *repository.LibraryRepo, id int64, th, s, m *string, w, h *int, mode *string) error {
 		*calls++
 		if update != nil {
 			if err := update(*calls); err != nil {
 				return err
 			}
 		}
-		return oldU(ctx, r, id, th, s, m, w, h)
+		return oldU(ctx, r, id, th, s, m, w, h, mode)
 	}
 	return calls
 }
@@ -398,7 +398,8 @@ func TestReplaceRenameFailureRestoresPathTiersAndDimensions(t *testing.T) {
 	other := "show/Other.jpg"
 	small, medium := *f.item().ThumbnailSmallPath, *f.item().ThumbnailMediumPath
 	w, h := 4, 4
-	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), f.id, &other, &small, &medium, &w, &h); err != nil {
+	mode := "sharpen"
+	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), f.id, &other, &small, &medium, &w, &h, &mode); err != nil {
 		t.Fatal(err)
 	}
 	before := f.snapshot()
@@ -437,24 +438,126 @@ func TestReplaceRenameFailureThenRestoreFailureKeepsNewTiers(t *testing.T) {
 	}
 }
 
+// enhancedMode is the item's marker, "" when NULL.
+func (f *fixture) enhancedMode() string {
+	f.t.Helper()
+	if m := f.item().ThumbnailEnhancedMode; m != nil {
+		return *m
+	}
+	return ""
+}
+
+func TestReplaceSetsAndClearsTheEnhancedMode(t *testing.T) {
+	f := newFixture(t, false, true)
+	replace := func(mode string) {
+		t.Helper()
+		p := f.params(pngBytes(t, 8, color.RGBA{G: 200, A: 255}))
+		p.EnhancedMode = mode
+		if _, err := Replace(context.Background(), p); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.enhancedMode(); got != mode {
+			t.Fatalf("enhanced mode = %q, want %q", got, mode)
+		}
+	}
+	replace("upscale")
+	replace("sharpen") // the latest run wins
+	replace("")        // any other thumbnail change clears it
+}
+
+func TestFailedReplaceKeepsTheEnhancedMode(t *testing.T) {
+	f := newFixture(t, false, true)
+	p := f.params(pngBytes(t, 8, color.RGBA{G: 200, A: 255}))
+	p.EnhancedMode = "upscale"
+	if _, err := Replace(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	setHooks(t, func(string, string) error { return errors.New("rename refused") }, nil)
+	before := f.snapshot()
+	for _, mode := range []string{"", "sharpen"} {
+		p.EnhancedMode = mode
+		if _, err := Replace(context.Background(), p); err == nil {
+			t.Fatal("want an error")
+		}
+		f.assertUnchanged(before)
+	}
+}
+
+// The writers that bypass Replace: each one that changes what the item shows
+// clears the marker, the ones that keep the thumbnail keep it.
+func TestRepositoryThumbnailWritersAndTheEnhancedMode(t *testing.T) {
+	ctx := context.Background()
+	str := "x.jpg"
+	cases := []struct {
+		name  string
+		ghost bool
+		write func(f *fixture) error
+		want  string
+	}{
+		{name: "UpdateThumbnail", write: func(f *fixture) error { return f.repo.UpdateThumbnail(ctx, f.id, &str) }},
+		{name: "ReplaceThumbnailTiers", write: func(f *fixture) error { return f.repo.ReplaceThumbnailTiers(ctx, f.id, &str, &str, nil, nil) }},
+		{name: "ClearThumbnail", write: func(f *fixture) error { return f.repo.ClearThumbnail(ctx, f.id) }},
+		{name: "ClearThumbnailPointer", write: func(f *fixture) error { return f.repo.ClearThumbnailPointer(ctx, f.id) }},
+		{name: "ClearFile with the thumbnail", write: func(f *fixture) error { return f.repo.ClearFile(ctx, f.id, true) }},
+		{name: "CompleteGhostFromDownload", ghost: true, write: func(f *fixture) error {
+			item := f.item()
+			item.Thumbnail = &str
+			return f.repo.CompleteGhostFromDownload(ctx, f.id, item, true)
+		}},
+		{name: "ClearFile keeping the thumbnail", want: "upscale", write: func(f *fixture) error { return f.repo.ClearFile(ctx, f.id, false) }},
+		{name: "ClearFileIfPath", want: "upscale", write: func(f *fixture) error {
+			_, err := f.repo.ClearFileIfPath(ctx, f.id, "show/Video.mp4")
+			return err
+		}},
+		{name: "UpdateThumbnailTiers (backfill)", want: "upscale", write: func(f *fixture) error { return f.repo.UpdateThumbnailTiers(ctx, f.id, &str, &str, nil, nil) }},
+		{name: "UpdateFilename (rename)", want: "upscale", write: func(f *fixture) error { return f.repo.UpdateFilename(ctx, f.id, "B.mp4", "show/B.mp4", &str) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := openTestDB(t)
+			f := &fixture{t: t, db: conn, repo: repository.NewLibraryRepo(conn)}
+			status, mt := "completed", "video"
+			if tc.ghost {
+				status = "ghost"
+			}
+			thumb, mode := "show/Video.jpg", "upscale"
+			id, err := f.repo.Create(ctx, &models.LibraryItem{Title: "Video", Filename: "Video.mp4", Path: "show/Video.mp4", MediaType: &mt, Status: status})
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.id = id
+			if err := f.repo.UpdateThumbnailAndTiers(ctx, id, &thumb, nil, nil, nil, nil, &mode); err != nil {
+				t.Fatal(err)
+			}
+			if err := tc.write(f); err != nil {
+				t.Fatal(err)
+			}
+			if got := f.enhancedMode(); got != tc.want {
+				t.Errorf("enhanced mode = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestUpdateThumbnailAndTiersIsOneStatement(t *testing.T) {
 	f := newFixture(t, false, false)
-	th, s, m, w, h := "a/b.jpg", "s.webp", "m.webp", 10, 20
-	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), f.id, &th, &s, &m, &w, &h); err != nil {
+	th, s, m, w, h, mode := "a/b.jpg", "s.webp", "m.webp", 10, 20, "upscale"
+	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), f.id, &th, &s, &m, &w, &h, &mode); err != nil {
 		t.Fatal(err)
 	}
 	it := f.item()
-	if *it.Thumbnail != th || *it.ThumbnailSmallPath != s || *it.ThumbnailMediumPath != m || *it.ThumbnailWidth != 10 || *it.ThumbnailHeight != 20 {
+	if *it.Thumbnail != th || *it.ThumbnailSmallPath != s || *it.ThumbnailMediumPath != m || *it.ThumbnailWidth != 10 || *it.ThumbnailHeight != 20 ||
+		it.ThumbnailEnhancedMode == nil || *it.ThumbnailEnhancedMode != mode {
 		t.Fatalf("row = %+v", it)
 	}
-	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), f.id, nil, nil, nil, nil, nil); err != nil {
+	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), f.id, nil, nil, nil, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	it = f.item()
-	if it.Thumbnail != nil || it.ThumbnailSmallPath != nil || it.ThumbnailWidth != nil {
+	if it.Thumbnail != nil || it.ThumbnailSmallPath != nil || it.ThumbnailWidth != nil || it.ThumbnailEnhancedMode != nil {
 		t.Fatalf("nil must clear every column: %+v", it)
 	}
-	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), 999999, &th, &s, &m, &w, &h); err == nil {
+	if err := f.repo.UpdateThumbnailAndTiers(context.Background(), 999999, &th, &s, &m, &w, &h, nil); err == nil {
 		t.Error("an unknown id must fail")
 	}
 }

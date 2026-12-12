@@ -36,6 +36,7 @@ function item(over: Partial<LibraryItem> = {}): LibraryItem {
     id: 1, title: "Clip", filename: "f.mp4", path: "m/f.mp4", mediaType: "video", status: "completed", thumbnail: null,
     thumbnailMediumPath: null, blurred: false, tags: [], activeDownloadId: null, downloadedAt: "2026-03-05T10:00:00Z",
     resolution: "1920x1080", thumbnailWidth: 1280, thumbnailHeight: 720, galleryCount: 0, nfoExists: false, hasWaveform: false,
+    thumbnailEnhancedMode: null,
     ...over,
   } as unknown as LibraryItem
 }
@@ -61,7 +62,7 @@ function renderCard(i: LibraryItem) {
   )
 }
 
-const CHIP = /resolution|gallery|NFO file|Waveform/
+const CHIP = /resolution|enhanced|gallery|NFO file|Waveform/
 const chipNames = () => screen.queryAllByRole("button", { name: CHIP }).map((b) => b.getAttribute("aria-label"))
 const chip = (name: string | RegExp) => screen.getByRole("button", { name })
 // A tap = touch pointerdown + pointerup on the element (user-event also dispatches the compatibility mouse events and click).
@@ -82,6 +83,22 @@ describe("LibraryCard chips", () => {
     expect(chip("3 gallery images")).toHaveTextContent("3")
     expect(chip("NFO file present")).toHaveTextContent("NFO")
     expect(chip("Waveform present")).toHaveTextContent("")
+  })
+
+  it.each([
+    ["upscale", "Thumbnail enhanced (upscaled)"],
+    ["sharpen", "Thumbnail enhanced (sharpened)"],
+  ] as const)("adds an icon-only chip after the thumbnail chip for an %s result", (thumbnailEnhancedMode, name) => {
+    renderCard(item({ thumbnailEnhancedMode }))
+    expect(chipNames()).toEqual(["Video resolution 1920x1080", "Thumbnail resolution 1280x720", name, "No gallery images"])
+    expect(chip(name)).toHaveTextContent("")
+    expect(chip(name)).not.toHaveAttribute("data-tier")
+    expect(chip(name)).toHaveClass("bg-secondary", "pointer-coarse:after:size-11")
+  })
+
+  it("has no enhanced chip for an image, though the mode is recorded", () => {
+    renderCard(item({ mediaType: "image", resolution: "800x600", thumbnailEnhancedMode: "upscale" }))
+    expect(chipNames()).toEqual(["Image resolution 800x600", "No gallery images"])
   })
 
   it("gives audio a thumbnail chip but no resolution chip, even when a resolution is stored", () => {

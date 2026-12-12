@@ -39,9 +39,9 @@ var ErrNotAnImage = errors.New("the data is not a decodable image")
 var (
 	// RenameFile moves the temp file over the sidecar.
 	RenameFile = os.Rename
-	// UpdateRow writes the thumbnail path, tiers and dimensions in one statement.
-	UpdateRow = func(ctx context.Context, repo *repository.LibraryRepo, id int64, thumbnail, small, medium *string, w, h *int) error {
-		return repo.UpdateThumbnailAndTiers(ctx, id, thumbnail, small, medium, w, h)
+	// UpdateRow writes the thumbnail path, tiers, dimensions and enhanced mode in one statement.
+	UpdateRow = func(ctx context.Context, repo *repository.LibraryRepo, id int64, thumbnail, small, medium *string, w, h *int, enhancedMode *string) error {
+		return repo.UpdateThumbnailAndTiers(ctx, id, thumbnail, small, medium, w, h, enhancedMode)
 	}
 )
 
@@ -65,6 +65,10 @@ type Params struct {
 	// row's thumbnail column (also when it was NULL). Nil keeps whatever the row has.
 	ThumbRel *string
 	Data     []byte
+	// EnhancedMode is the AI enhancement ("upscale" or "sharpen") that produced
+	// Data. Empty means Data is not an enhancement result, and the row's marker
+	// is cleared: every other way of changing the thumbnail passes nothing.
+	EnhancedMode string
 }
 
 // Result describes the thumbnail that is now in place.
@@ -86,7 +90,8 @@ type Result struct {
 //     a. write the data to a temp file next to the sidecar (.packrat-thumb-*, same filesystem)
 //     b. probe the temp file for the dimensions and size that get stored
 //     c. generate the tiers from the temp file (new uuid file names, nothing overwritten)
-//     d. point the row at the sidecar path, new tiers and dimensions (one statement)
+//     d. point the row at the sidecar path, new tiers and dimensions, and set or clear the
+//     enhanced mode (one statement)
 //     e. rename the temp file over the sidecar (atomic); if that fails, restore the row
 //     f. only then delete the old derivative files (best effort)
 //
@@ -145,7 +150,11 @@ func Replace(ctx context.Context, p Params) (Result, error) {
 		}
 	}
 
-	if err := UpdateRow(ctx, p.Repo, p.ID, thumbnail, &small, &medium, &w, &h); err != nil {
+	var enhancedMode *string
+	if p.EnhancedMode != "" {
+		enhancedMode = &p.EnhancedMode
+	}
+	if err := UpdateRow(ctx, p.Repo, p.ID, thumbnail, &small, &medium, &w, &h, enhancedMode); err != nil {
 		removeNewTiers()
 		return Result{}, fmt.Errorf("updating thumbnail row: %w", err)
 	}
@@ -153,7 +162,7 @@ func Replace(ctx context.Context, p Params) (Result, error) {
 	if err := RenameFile(tmpAbs, p.ThumbAbs); err != nil {
 		// Put the row back before anything is deleted: the old derivatives still exist.
 		if rerr := UpdateRow(context.WithoutCancel(ctx), p.Repo, p.ID, existing.Thumbnail,
-			existing.ThumbnailSmallPath, existing.ThumbnailMediumPath, existing.ThumbnailWidth, existing.ThumbnailHeight); rerr != nil {
+			existing.ThumbnailSmallPath, existing.ThumbnailMediumPath, existing.ThumbnailWidth, existing.ThumbnailHeight, existing.ThumbnailEnhancedMode); rerr != nil {
 			// The row still names the new tiers, so they must stay on disk.
 			log.Printf("thumbwrite: item %d: restoring the thumbnail row after a failed rename failed: %v", p.ID, rerr)
 		} else {

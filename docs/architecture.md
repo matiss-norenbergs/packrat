@@ -1657,8 +1657,8 @@ has succeeded:
    the result and probed: the stored dimensions and size describe the converted file.
 3. Generate the tiers **from the temp file** (new uuid file names; the old derivatives are not touched).
 4. `LibraryRepo.UpdateThumbnailAndTiers` — **one statement** — points the row at the sidecar path
-   (`Params.ThumbRel`, set also when the item had no thumbnail; nil keeps the row's path), the new tiers
-   and the dimensions. No transaction is opened, so the lock-order rule (no repo mutex or
+   (`Params.ThumbRel`, set also when the item had no thumbnail; nil keeps the row's path), the new tiers,
+   the dimensions and `thumbnail_enhanced_mode` (below). No transaction is opened, so the lock-order rule (no repo mutex or
    system-log call inside a transaction) cannot be violated.
 5. Rename the temp file over the sidecar. If that fails, the row is put back (path, tiers and
    dimensions) and the new tier files are deleted (if even that restore fails it is logged and the new
@@ -1671,6 +1671,19 @@ has succeeded:
 | 4 | same (new tiers and temp removed) |
 | 5 | sidecar and old derivatives untouched, row restored, new tiers and temp removed |
 | 6 | replacement done; an old derivative may linger (logged) |
+
+**The enhanced marker (`library.thumbnail_enhanced_mode`, migration 000059).** `NULL`, `upscale` or `sharpen`.
+`Replace` owns it: `Params.EnhancedMode` is written with the row, and empty means `NULL`, so only `enhanceOne`
+passes a value and every other caller, Revert included, clears it without doing anything. A failed run restores the
+previous value with the rest of the row. It is a column because nothing else is a reliable signal: the backup row goes
+with Keep Enhanced and Revert, and history rows are swept and outlive later thumbnail changes. There is no backfill.
+
+Writers that change what an item shows **without** `Replace` clear it in their own statement: `UpdateThumbnail`
+(redownload's sidecar swap and image redownload), `ReplaceThumbnailTiers` (ghost and image-item thumbnails, which are
+tiers only), `ClearThumbnail`, `ClearFile(…, true)`, `ClearThumbnailPointer` (an image item's file deleted) and
+`CompleteGhostFromDownload`. Writers that keep the image leave it: `UpdateThumbnailTiers` (derivatives of the same
+thumbnail, image backfill, new rows), rename and move, `ClearFile(…, false)`, `ClearFileIfPath`, trim and Keep
+Enhanced. A new writer of a thumbnail has to pick one of the two.
 
 **Callers.** `thumbnailenhance` (enhance, sharpen, Revert; keeps the row's path, so `ThumbRel` is nil) and
 the API's `writeThumbnailAndRespond`, used by Set thumbnail, Quick Grab, Gallery apply, Frame-match

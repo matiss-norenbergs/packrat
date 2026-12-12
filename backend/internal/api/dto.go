@@ -376,26 +376,29 @@ func toDownloadResponse(d models.Download, live *queue.LiveProgress, blurred boo
 const timeFormat = "2006-01-02T15:04:05Z07:00"
 
 type LibraryItemResponse struct {
-	ID                      int64    `json:"id"`
-	DownloadID              *int64   `json:"downloadId"`
-	Title                   string   `json:"title"`
-	Filename                string   `json:"filename"`
-	Path                    string   `json:"path"`
-	CollectionID            *int64   `json:"collectionId"`
-	CollectionName          *string  `json:"collectionName"`
-	Folder                  string   `json:"folder"`
-	OriginalURL             *string  `json:"originalUrl"`
-	Uploader                *string  `json:"uploader"`
-	Duration                *int     `json:"duration"`
-	Resolution              *string  `json:"resolution"`
-	MediaType               *string  `json:"mediaType"`
-	Thumbnail               *string  `json:"thumbnail"`
-	ThumbnailSmallPath      *string  `json:"thumbnailSmallPath"`
-	ThumbnailMediumPath     *string  `json:"thumbnailMediumPath"`
-	HasWaveform             bool     `json:"hasWaveform"`
-	WaveformPath            *string  `json:"waveformPath"` // cache key: changes on every regeneration
-	ThumbnailWidth          *int     `json:"thumbnailWidth"`
-	ThumbnailHeight         *int     `json:"thumbnailHeight"`
+	ID                  int64   `json:"id"`
+	DownloadID          *int64  `json:"downloadId"`
+	Title               string  `json:"title"`
+	Filename            string  `json:"filename"`
+	Path                string  `json:"path"`
+	CollectionID        *int64  `json:"collectionId"`
+	CollectionName      *string `json:"collectionName"`
+	Folder              string  `json:"folder"`
+	OriginalURL         *string `json:"originalUrl"`
+	Uploader            *string `json:"uploader"`
+	Duration            *int    `json:"duration"`
+	Resolution          *string `json:"resolution"`
+	MediaType           *string `json:"mediaType"`
+	Thumbnail           *string `json:"thumbnail"`
+	ThumbnailSmallPath  *string `json:"thumbnailSmallPath"`
+	ThumbnailMediumPath *string `json:"thumbnailMediumPath"`
+	HasWaveform         bool    `json:"hasWaveform"`
+	WaveformPath        *string `json:"waveformPath"` // cache key: changes on every regeneration
+	ThumbnailWidth      *int    `json:"thumbnailWidth"`
+	ThumbnailHeight     *int    `json:"thumbnailHeight"`
+	// ThumbnailEnhancedMode is "upscale" or "sharpen" while the current
+	// thumbnail is an AI-enhancement result; null otherwise.
+	ThumbnailEnhancedMode   *string  `json:"thumbnailEnhancedMode"`
 	Description             *string  `json:"description"`
 	ArtistID                *int64   `json:"artistId"`
 	ArtistName              *string  `json:"artistName"`
@@ -486,6 +489,7 @@ func toLibraryItemResponse(item models.LibraryItem, blurred bool, tags []string,
 		WaveformPath:            item.WaveformPath,
 		ThumbnailWidth:          item.ThumbnailWidth,
 		ThumbnailHeight:         item.ThumbnailHeight,
+		ThumbnailEnhancedMode:   item.ThumbnailEnhancedMode,
 		Description:             item.Description,
 		ArtistID:                item.ArtistID,
 		ArtistName:              item.ArtistName,

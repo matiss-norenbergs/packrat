@@ -35,16 +35,20 @@ type LibraryItem struct {
 	// Deliberately excluded from LibraryItemEntry (backup export).
 	ThumbnailWidth  *int
 	ThumbnailHeight *int
-	Description     *string
-	ArtistID        *int64
-	ArtistName      *string
-	ReleaseYear     *int
-	SequenceNumber  *int
-	SeasonNumber    *int
-	GenerateNFO     bool
-	DownloadedAt    time.Time
-	Status          string
-	FileSizeBytes   *int64
+	// ThumbnailEnhancedMode is "upscale" or "sharpen" while the current
+	// thumbnail is an AI-enhancement result, nil otherwise. thumbwrite.Replace
+	// owns it; every other thumbnail change clears it. Never exported.
+	ThumbnailEnhancedMode *string
+	Description           *string
+	ArtistID              *int64
+	ArtistName            *string
+	ReleaseYear           *int
+	SequenceNumber        *int
+	SeasonNumber          *int
+	GenerateNFO           bool
+	DownloadedAt          time.Time
+	Status                string
+	FileSizeBytes         *int64
 	// PlaybackPositionSeconds/LastWatchedAt back the Browse page's "Continue
 	// Watching" row — nil means never played (or played to completion and
 	// cleared). Only meaningful for video; music playback never sets these.

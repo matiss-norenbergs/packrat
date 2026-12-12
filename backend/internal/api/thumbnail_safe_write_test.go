@@ -332,7 +332,7 @@ func (e *swEnv) inject(mode writeMode) {
 	e.t.Cleanup(func() { thumbwrite.RenameFile, thumbwrite.UpdateRow = oldR, oldU })
 	switch mode {
 	case modeDBFails:
-		thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int) error {
+		thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int, *string) error {
 			return errors.New("db is down")
 		}
 	case modeRenameFails:

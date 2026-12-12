@@ -30,6 +30,7 @@ function item(over: Partial<LibraryItem> = {}): LibraryItem {
     originalUrl: "https://example.com/clip", downloadedAt: "2026-01-01T00:00:00Z", fileSizeBytes: null, year: null,
     seasonNumber: null, sequenceNumber: null, playbackPositionSeconds: null, resolution: "1920x1080", thumbnailWidth: 1280,
     thumbnailHeight: 720, galleryCount: 0, generateNfo: false, nfoExists: false, hasWaveform: false, waveformPath: null,
+    thumbnailEnhancedMode: null,
     ...over,
   } as unknown as LibraryItem
 }
@@ -57,7 +58,7 @@ function renderDetail(subject: LibraryItem) {
   )
 }
 
-const CHIP = /resolution|gallery|NFO file|Waveform/
+const CHIP = /resolution|enhanced|gallery|NFO file|Waveform/
 const chipNames = () => screen.queryAllByRole("button", { name: CHIP }).map((b) => b.getAttribute("aria-label"))
 const chip = (name: string | RegExp) => screen.getByRole("button", { name })
 const follows = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -104,6 +105,18 @@ describe("LibraryItemDetail info chips", () => {
   it("shows the waveform chip only when the item has one", () => {
     renderDetail(item({ hasWaveform: true }))
     expect(chip("Waveform present")).toBeInTheDocument()
+  })
+
+  it("shows the enhanced chip after the thumbnail chip, with the mode in its tooltip", async () => {
+    renderDetail(item({ thumbnailEnhancedMode: "sharpen" }))
+    expect(chipNames()).toEqual([
+      "Video resolution 1920x1080",
+      "Thumbnail resolution 1280x720",
+      "Thumbnail enhanced (sharpened)",
+      "No gallery images",
+    ])
+    await userEvent.hover(chip("Thumbnail enhanced (sharpened)"))
+    expect(await screen.findByRole("dialog", { name: "Thumbnail enhanced (sharpened)" })).toHaveTextContent("Thumbnail enhanced (sharpened)")
   })
 
   it("shows a chip's tooltip on keyboard focus", async () => {

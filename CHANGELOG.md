@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-12
+- **A chip marks AI-enhanced thumbnails** — after an Upscale or Sharpen, the card and item page show a sparkles chip saying which it was. Keep Enhanced keeps it; reverting or replacing the thumbnail removes it. Thumbnails enhanced before this have no chip. Adds migration 000059.
 - **The item page shows the same chips** — the info card of a library or Browse item has the card chips (resolution, thumbnail resolution, gallery count, NFO file, waveform) under its date line. The NFO chip there checks the disk, so it also shows a leftover `.nfo` file of an item with Generate NFO off.
 - **Library cards show the facts as chips** — in details mode a card ends with one row of chips: resolution ("1080p"), thumbnail resolution, gallery image count, NFO file and waveform, coloured by your quality tiers where they apply, each with a tooltip on hover, focus or tap. They replace the Resolution, Thumbnail resolution and Gallery rows.
 - **Delete NFO files in bulk** — Bulk operations has an NFO submenu (Generate NFO moved into it) with "Delete NFO files…", which also clears leftover `.nfo` files of items that have Generate NFO off. It and the item menu's "Delete File" now ask whether to turn Generate NFO off too (ticked by default), so a deleted file does not come back. API: `POST /api/library/bulk-delete-nfo` replaces `DELETE /api/library/:id/nfo`, which is removed.

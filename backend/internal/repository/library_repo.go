@@ -545,11 +545,11 @@ func (r *LibraryRepo) UpdateMetadata(ctx context.Context, id int64, title, uploa
 	return checkRowsAffected(res)
 }
 
-// UpdateThumbnail sets the item's thumbnail path — used by the
-// redownload/quick-grab/choose-from-video thumbnail actions after they've
-// written a new sidecar image file.
+// UpdateThumbnail sets the item's thumbnail path — used by a redownload after
+// it has written a new sidecar image file. That file is not an AI-enhancement
+// result, so the enhanced marker is cleared with it.
 func (r *LibraryRepo) UpdateThumbnail(ctx context.Context, id int64, thumbnail *string) error {
-	res, err := r.db.ExecContext(ctx, `UPDATE library SET thumbnail = ? WHERE id = ?`, thumbnail, id)
+	res, err := r.db.ExecContext(ctx, `UPDATE library SET thumbnail = ?, thumbnail_enhanced_mode = NULL WHERE id = ?`, thumbnail, id)
 	if err != nil {
 		return fmt.Errorf("updating library thumbnail: %w", err)
 	}
@@ -572,14 +572,31 @@ func (r *LibraryRepo) UpdateThumbnailTiers(ctx context.Context, id int64, small,
 	return checkRowsAffected(res)
 }
 
-// UpdateThumbnailAndTiers sets the sidecar thumbnail path, the small/medium
-// WebP derivative paths and the sidecar's probed pixel dimensions in ONE
-// statement, so the row's thumbnail, tiers and dimensions always change
-// together (or not at all). thumbnail may be nil (NULL) to clear the path.
-func (r *LibraryRepo) UpdateThumbnailAndTiers(ctx context.Context, id int64, thumbnail, small, medium *string, width, height *int) error {
+// ReplaceThumbnailTiers is UpdateThumbnailTiers for tiers made from a
+// DIFFERENT image than the ones they replace (ghost items and image items,
+// whose shown thumbnail is only the tiers): it also clears the AI-enhanced
+// marker, in the same statement. UpdateThumbnailTiers leaves the marker alone,
+// for regenerating derivatives of an unchanged thumbnail.
+func (r *LibraryRepo) ReplaceThumbnailTiers(ctx context.Context, id int64, small, medium *string, width, height *int) error {
 	res, err := r.db.ExecContext(ctx,
-		`UPDATE library SET thumbnail = ?, thumbnail_small_path = ?, thumbnail_medium_path = ?, thumbnail_width = ?, thumbnail_height = ? WHERE id = ?`,
-		thumbnail, small, medium, width, height, id,
+		`UPDATE library SET thumbnail_small_path = ?, thumbnail_medium_path = ?, thumbnail_width = ?, thumbnail_height = ?, thumbnail_enhanced_mode = NULL WHERE id = ?`,
+		small, medium, width, height, id,
+	)
+	if err != nil {
+		return fmt.Errorf("replacing library thumbnail tiers: %w", err)
+	}
+	return checkRowsAffected(res)
+}
+
+// UpdateThumbnailAndTiers sets the sidecar thumbnail path, the small/medium
+// WebP derivative paths, the sidecar's probed pixel dimensions and the
+// AI-enhanced marker in ONE statement, so they always change together (or not
+// at all). thumbnail may be nil (NULL) to clear the path; enhancedMode nil
+// means the new thumbnail is not an enhancement result.
+func (r *LibraryRepo) UpdateThumbnailAndTiers(ctx context.Context, id int64, thumbnail, small, medium *string, width, height *int, enhancedMode *string) error {
+	res, err := r.db.ExecContext(ctx,
+		`UPDATE library SET thumbnail = ?, thumbnail_small_path = ?, thumbnail_medium_path = ?, thumbnail_width = ?, thumbnail_height = ?, thumbnail_enhanced_mode = ? WHERE id = ?`,
+		thumbnail, small, medium, width, height, enhancedMode, id,
 	)
 	if err != nil {
 		return fmt.Errorf("updating library thumbnail and tiers: %w", err)
@@ -962,7 +979,7 @@ func (r *LibraryRepo) CompleteGhostFromDownload(ctx context.Context, id int64, i
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE library
 		SET download_id = ?, `+metadataSet+`, filename = ?, path = ?, collection_id = ?, folder = ?, original_url = ?,
-		    video_id = ?, duration = ?, resolution = ?, media_type = ?, thumbnail = ?,
+		    video_id = ?, duration = ?, resolution = ?, media_type = ?, thumbnail = ?, thumbnail_enhanced_mode = NULL,
 		    generate_nfo = ?, file_size_bytes = ?, status = 'completed', waveform_path = NULL,
 		    artist_id = COALESCE(?, artist_id), release_year = COALESCE(?, release_year),
 		    sequence_number = COALESCE(?, sequence_number), season_number = COALESCE(?, season_number),
@@ -1032,7 +1049,7 @@ func (r *LibraryRepo) DownloadSettingsByItem(ctx context.Context) (map[int64]mod
 func (r *LibraryRepo) ClearFile(ctx context.Context, id int64, clearThumbnail bool) error {
 	query := `UPDATE library SET filename = '', path = '', file_size_bytes = NULL, status = 'ghost', waveform_path = NULL`
 	if clearThumbnail {
-		query += `, thumbnail = NULL, thumbnail_small_path = NULL, thumbnail_medium_path = NULL, thumbnail_width = NULL, thumbnail_height = NULL`
+		query += `, thumbnail = NULL, thumbnail_small_path = NULL, thumbnail_medium_path = NULL, thumbnail_width = NULL, thumbnail_height = NULL, thumbnail_enhanced_mode = NULL`
 	}
 	query += ` WHERE id = ?`
 
@@ -1081,9 +1098,10 @@ func (r *LibraryRepo) ClearWaveformPath(ctx context.Context, id int64) error {
 
 // ClearThumbnailPointer nulls only the plain thumbnail column (the
 // MediaRoot-relative path), leaving the resized tiers and their dimensions.
-// Used when an image item's file is deleted: its thumbnail was the file itself.
+// Used when an image item's file is deleted: its thumbnail was the file itself,
+// so an enhanced result went with it and the marker is cleared.
 func (r *LibraryRepo) ClearThumbnailPointer(ctx context.Context, id int64) error {
-	res, err := r.db.ExecContext(ctx, `UPDATE library SET thumbnail = NULL WHERE id = ?`, id)
+	res, err := r.db.ExecContext(ctx, `UPDATE library SET thumbnail = NULL, thumbnail_enhanced_mode = NULL WHERE id = ?`, id)
 	if err != nil {
 		return fmt.Errorf("clearing library thumbnail pointer: %w", err)
 	}
@@ -1119,7 +1137,7 @@ func (r *LibraryRepo) FrameMatchQueueIDs(ctx context.Context, libraryItemID int6
 // fields whenever a thumbnail is (re)generated.
 func (r *LibraryRepo) ClearThumbnail(ctx context.Context, id int64) error {
 	res, err := r.db.ExecContext(ctx,
-		`UPDATE library SET thumbnail = NULL, thumbnail_small_path = NULL, thumbnail_medium_path = NULL, thumbnail_width = NULL, thumbnail_height = NULL WHERE id = ?`,
+		`UPDATE library SET thumbnail = NULL, thumbnail_small_path = NULL, thumbnail_medium_path = NULL, thumbnail_width = NULL, thumbnail_height = NULL, thumbnail_enhanced_mode = NULL WHERE id = ?`,
 		id,
 	)
 	if err != nil {
@@ -1382,7 +1400,7 @@ func checkRowsAffected(res sql.Result) error {
 const librarySelectPrefix = `
 	SELECT l.id, l.download_id, l.title, l.filename, l.path, l.collection_id, c.name, l.folder, l.original_url, l.video_id,
 	       l.uploader, l.duration, l.resolution, l.media_type, l.thumbnail, l.thumbnail_small_path, l.thumbnail_medium_path, l.thumbnail_width, l.thumbnail_height, l.description, l.artist_id, a.name, l.release_year, l.sequence_number, l.season_number, l.generate_nfo, l.downloaded_at, l.status, l.file_size_bytes,
-	       l.playback_position_seconds, l.last_watched_at, l.waveform_path`
+	       l.playback_position_seconds, l.last_watched_at, l.waveform_path, l.thumbnail_enhanced_mode`
 
 const libraryFromClause = `
 	FROM library l
@@ -1400,7 +1418,7 @@ func scanLibraryItem(row rowScanner) (*models.LibraryItem, error) {
 		&item.ID, &item.DownloadID, &item.Title, &item.Filename, &item.Path, &item.CollectionID, &item.CollectionName, &item.Folder,
 		&item.OriginalURL, &item.VideoID, &item.Uploader, &item.Duration, &item.Resolution, &item.MediaType, &item.Thumbnail, &item.ThumbnailSmallPath, &item.ThumbnailMediumPath, &item.ThumbnailWidth, &item.ThumbnailHeight,
 		&item.Description, &item.ArtistID, &item.ArtistName, &item.ReleaseYear, &item.SequenceNumber, &item.SeasonNumber, &item.GenerateNFO, &downloadedAt, &item.Status, &item.FileSizeBytes,
-		&item.PlaybackPositionSeconds, &lastWatchedAt, &item.WaveformPath,
+		&item.PlaybackPositionSeconds, &lastWatchedAt, &item.WaveformPath, &item.ThumbnailEnhancedMode,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {

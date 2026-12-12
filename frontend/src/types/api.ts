@@ -294,6 +294,8 @@ export interface LibraryItem {
   waveformPath: string | null
   thumbnailWidth: number | null
   thumbnailHeight: number | null
+  /** The AI enhancement that produced the current thumbnail; null once it was replaced any other way. */
+  thumbnailEnhancedMode: "upscale" | "sharpen" | null
   description: string | null
   artistId: number | null
   artistName: string | null
