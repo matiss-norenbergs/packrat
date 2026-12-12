@@ -106,8 +106,10 @@ describe("player settings menu", () => {
     for (const item of await screen.findAllByRole("menuitemradio")) expect(item).toHaveClass("pointer-coarse:min-h-11")
   })
 
-  it("saves only libraryAutoplay, keeps the menu open and refetches", async () => {
+  it("saves only libraryAutoplay, keeps the menu open, refetches and toasts nothing", async () => {
     const api = server({ autoplay: true })
+    const success = vi.spyOn(toast, "success")
+    const error = vi.spyOn(toast, "error")
     const { user, client } = await openMenu()
     await user.click(autoplayRow())
     await settleQueries(client)
@@ -119,6 +121,10 @@ describe("player settings menu", () => {
     await settleQueries(client)
     expect(api.patches().map(bodyOf)).toEqual([{ libraryAutoplay: false }, { libraryAutoplay: true }])
     expect(autoplayRow()).toHaveAttribute("aria-checked", "true")
+    // Both saves have run to the end (their mutations succeeded), so a toast would have been raised by now.
+    expect(client.getMutationCache().getAll().map((m) => m.state.status)).toEqual(["success", "success"])
+    expect(success).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
   })
 
   it("toggles from the keyboard with Enter and Space, focus staying on the row", async () => {
@@ -162,6 +168,7 @@ describe("player settings menu", () => {
   it("puts the old value back and says so when the save fails", async () => {
     const api = server({ autoplay: true, patchStatus: 500 })
     const error = vi.spyOn(toast, "error")
+    const success = vi.spyOn(toast, "success")
     const { user, client } = await openMenu()
     const release = api.hold()
     await user.click(autoplayRow())
@@ -171,6 +178,7 @@ describe("player settings menu", () => {
     expect(autoplayRow()).toHaveAttribute("aria-checked", "true")
     expect(cached(client)).toBe(true)
     expect(error).toHaveBeenCalledExactlyOnceWith("Failed to save settings: disk full")
+    expect(success).not.toHaveBeenCalled()
   })
 
   it("in the Android app writes this device's override and sends no PATCH", async () => {

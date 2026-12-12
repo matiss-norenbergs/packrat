@@ -22,7 +22,8 @@ export function useAutoplaySetting() {
   const queryClient = useQueryClient()
   const { data: settings } = useSettings()
   const { autoplay, setAutoplay } = useBrowsePrefs()
-  const updateSettings = useUpdateSettings({ mutationKey: SAVE_KEY })
+  // The switch itself shows the result, so only a failure is worth a toast over the player.
+  const updateSettings = useUpdateSettings({ mutationKey: SAVE_KEY, quietSuccess: true })
   // The value on its way to the server. A refetch made while it is still saving (a newly opened
   // menu makes one) can bring back the old value, so this one is shown until the save is over.
   const pending = useMutationState({
@@ -41,7 +42,7 @@ export function useAutoplaySetting() {
       await queryClient.cancelQueries({ queryKey: settingsQueryKey })
       show(next)
       try {
-        // Resolves once the settings have been refetched; useUpdateSettings toasts either way.
+        // Resolves once the settings have been refetched; useUpdateSettings toasts a failure.
         await updateSettings.mutateAsync({ libraryAutoplay: next })
       } catch {
         show(!next)
