@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { barPaint, parsePlayerFx, type PlayerFx } from "./playerFx"
-import { PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_BAR_OPACITY_SOLID } from "./playerTheme"
+import { PLAYER_BAR_OPACITY, PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_BAR_OPACITY_GLASS, PLAYER_BAR_OPACITY_STATIC } from "./playerTheme"
 
 const set = (...f: PlayerFx[]) => new Set<PlayerFx>(f)
 
@@ -12,7 +12,7 @@ describe("parsePlayerFx", () => {
   })
   it("reads one flag and several", () => {
     expect([...parsePlayerFx("?playerFx=layer")]).toEqual(["layer"])
-    expect([...parsePlayerFx("?playerDebug=1&playerFx=layer,noanim,solid")].sort()).toEqual(["layer", "noanim", "solid"])
+    expect([...parsePlayerFx("?playerDebug=1&playerFx=layer,noanim,blur")].sort()).toEqual(["blur", "layer", "noanim"])
   })
   it("ignores unknown flags, whitespace and case", () => {
     expect([...parsePlayerFx("?playerFx=%20layer%20,%20bogus,,NoAnim")].sort()).toEqual(["layer", "noanim"])
@@ -23,26 +23,24 @@ describe("barPaint", () => {
   const base = { overlay: true, visible: true }
   const blurred = (s: ReturnType<typeof barPaint>) => "backdropFilter" in s.style
 
-  it("is glass outside fullscreen", () => {
-    const p = barPaint({ ...base, fullscreen: false, fx: set() })
-    expect(blurred(p)).toBe(true)
-    expect(p.fade).toBe(true)
-  })
-  it("drops the blur and uses a more opaque scrim in fullscreen by default", () => {
-    const p = barPaint({ ...base, fullscreen: true, fx: set() })
+  // A backdrop-filter over a video made Chrome flicker the bar (fullscreen) and bounce the picture (hovering the
+  // seek bar on a scrolled page): no default state may bring it back.
+  it.each([
+    ["over a video", true, false, PLAYER_BAR_OPACITY],
+    ["over a fullscreen video", true, true, PLAYER_BAR_OPACITY_FULLSCREEN],
+    ["under audio", false, false, PLAYER_BAR_OPACITY_STATIC],
+  ])("is a solid scrim without blur %s", (_where, overlay, fullscreen, alpha) => {
+    const p = barPaint({ overlay, fullscreen, visible: true, fx: set() })
     expect(blurred(p)).toBe(false)
-    expect(p.style.background).toContain(`${PLAYER_BAR_OPACITY_FULLSCREEN * 100}%`)
+    expect(p.blur).toBe(false)
+    expect(p.fade).toBe(true)
+    expect(p.style.background).toContain(`${alpha * 100}%`)
   })
-  it("blur restores the fullscreen glass", () => {
-    const p = barPaint({ ...base, fullscreen: true, fx: set("blur") })
-    expect(blurred(p)).toBe(true)
-    expect(p.style.background).not.toContain(`${PLAYER_BAR_OPACITY_FULLSCREEN * 100}%`)
-  })
-  it("solid removes the blur everywhere with the solid scrim", () => {
+  it("blur restores the glass, windowed and fullscreen", () => {
     for (const fullscreen of [false, true]) {
-      const p = barPaint({ ...base, fullscreen, fx: set("solid") })
-      expect(blurred(p)).toBe(false)
-      expect(p.style.background).toContain(`${PLAYER_BAR_OPACITY_SOLID * 100}%`)
+      const p = barPaint({ ...base, fullscreen, fx: set("blur") })
+      expect(blurred(p)).toBe(true)
+      expect(p.style.background).toContain(`${PLAYER_BAR_OPACITY_GLASS * 100}%`)
     }
   })
   it("layer adds the compositing hints", () => {
@@ -58,9 +56,5 @@ describe("barPaint", () => {
     const windowed = barPaint({ ...base, visible: false, fullscreen: false, fx: set("noanim") })
     expect(windowed.fade).toBe(true)
     expect(windowed.style.visibility).toBeUndefined()
-  })
-  it("the static (audio) bar keeps its own opacity", () => {
-    const p = barPaint({ overlay: false, visible: true, fullscreen: false, fx: set() })
-    expect(p.style.background).toContain("92%")
   })
 })

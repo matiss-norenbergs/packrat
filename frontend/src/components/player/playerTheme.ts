@@ -24,7 +24,7 @@ export const PLAYER_TOUCH_SCRIM_EDGE_OPACITY = 0.75 // extra darkening at the to
 export const PLAYER_BAR_RADIUS_PX = 14
 export const PLAYER_BAR_INSET_PX = 12 // gap between the bar and the video's edges
 export const PLAYER_BAR_BLUR_PX = 14
-export const PLAYER_BAR_OPACITY = 0.55 // scrim alpha (0-1) of the glass bar
+export const PLAYER_BAR_OPACITY = 0.85 // scrim alpha (0-1) of the bar over a video
 export const PLAYER_BAR_PADDING_PX = 10
 
 export const PLAYER_SEEK_TRACK_PX = 4
@@ -90,12 +90,12 @@ export const PLAYER_BAR_OPACITY_STATIC = 0.92 // scrim alpha when the bar sits o
 export const PLAYER_COMPACT_INSET_PX = 6
 export const PLAYER_COVER_PX = 36 // compact audio cover
 
-// In fullscreen the glass bar drops its backdrop-filter and uses a more opaque solid scrim. Finding: on one
-// machine a blurred bar over a playing 1280x534 H.264 clip flickered or vanished in fullscreen (the DOM state
-// was correct, the bar just wasn't painted), even combined with the other mitigations (no fade, plain video
-// layer) and worse with its own compositor layer; the solid scrim was the tested fix. Presumably Chromium
-// promotes the video to a hardware overlay there and compositing a backdrop filter over it is unreliable.
-// Outside fullscreen the glass look is unchanged. See playerFx.ts for the switches that reproduce/mitigate it.
+// The bar is a solid scrim with no backdrop-filter. Two findings on one machine, both with a 1280x534 clip, where
+// a blurred bar over a video was the trigger: in fullscreen it flickered or vanished while playing (the DOM state
+// was correct, the bar just wasn't painted), even combined with the other mitigations (no fade, plain video layer)
+// and worse with its own compositor layer; and in a Chrome window with the item page scrolled down, the video
+// picture bounced upwards when the pointer moved onto the seek bar (no box in the DOM moved). Dropping the blur
+// fixed both. Presumably Chromium promotes the video to a hardware overlay and compositing a backdrop filter over
+// it is unreliable. `?playerFx=blur` brings the old glass back (PLAYER_BAR_OPACITY_GLASS), to reproduce it.
 export const PLAYER_BAR_OPACITY_FULLSCREEN = 0.78
-// `?playerFx=solid`: solid scrim and no backdrop-filter anywhere (a diagnostic switch).
-export const PLAYER_BAR_OPACITY_SOLID = 0.85
+export const PLAYER_BAR_OPACITY_GLASS = 0.55

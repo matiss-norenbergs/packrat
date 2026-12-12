@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-12
+- **Video picture no longer bounces when hovering the seek bar** — in Chrome, with an item page scrolled down, moving the pointer onto the seek bar nudged the picture upwards. The control bar's glass blur was the trigger, so the bar over video is now a darker solid backing with no blur (as fullscreen already was). `?playerFx=blur` brings the old look back.
 - **Video waveforms are a smooth wave** — video players (item page, touch mode, Compare cells) now draw a waveform as a filled silhouette rising from the normal seek line, instead of bars in its place; the line, buffered ranges, handle and time bubble are as without a waveform, and a press on the wave seeks. Audio players keep the bars. No setting.
 - **Waveforms on the player's seek bar** — generate one from an item's menu (Waveform → Generate waveform) or for a selection (Bulk operations → Waveform); the item page and the Compare cells then draw the file's peaks as bars, played part in your accent color. Manual only: nothing generates them on its own, and there is no setting. They are removed when the media changes (trim, redownload, delete file) and are not part of backups. Adds migration 000058.
 

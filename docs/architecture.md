@@ -2069,15 +2069,15 @@ capture `error` listener because `<source>` errors don't bubble) and drives the 
 is gone. Fullscreen is requested on the skin's frame, and the settings (speed) menu is portaled into that frame, so both
 survive it (standard Fullscreen API; the only webkit fallback is the iPhone native-player one described under touch mode below). Text and icons drawn over arbitrary video use scoped,
 theme-independent `--player-*` variables in `globals.css` (the one exception to theme-only colors);
-the seek fill follows `--primary`. In fullscreen the bar has no `backdrop-filter` (a more opaque scrim instead): a blurred layer over a video Chromium plays through a hardware overlay flickered or went unpainted for some clips. Permanent URL-only diagnostics exist for future cases: `?playerDebug=1|log` (`PlayerDebug.tsx`, pure helpers in `playerDiagnostics.ts`; the box can itself mask the bug, the log mode adds no DOM) and the `?playerFx=` switches (`playerFx.ts`), which do nothing and cost nothing when absent. Every size, duration, blur and opacity is a named constant in
+the seek fill follows `--primary`. The bar has no `backdrop-filter` (a solid scrim instead, slightly more see-through in fullscreen): a blurred layer over a video made Chromium flicker or not paint the bar in fullscreen, and bounce the picture when the seek bar was hovered on a scrolled item page (no DOM box moves, so it is compositing, presumably a hardware overlay; don't add a blur over video back without testing on such a machine). Permanent URL-only diagnostics exist for future cases: `?playerDebug=1|log` (`PlayerDebug.tsx`, pure helpers in `playerDiagnostics.ts`; the box can itself mask the bug, the log mode adds no DOM) and the `?playerFx=` switches (`playerFx.ts`), which do nothing and cost nothing when absent. Every size, duration, blur and opacity is a named constant in
 `playerTheme.ts`; pure logic (time formatting, pointer-to-time, stepping, ARIA text) is in `playerMath.ts`, and the
 bar-visibility rules in `playerVisibility.ts`: "pointer on the bar" is decided from geometry on every move (bar box or the
 bottom hot zone), never from `pointerenter`/`leave`, and while fullscreen the skin also listens on `document`.
 `PlayerSkin` has a `shortcuts` option: `"hover-or-focus"` (default) or `"focus"` (keys act only while the frame has focus, never
 because of hover; several players share one page). Fullscreen is tracked as two things: `isFullscreen` (this frame *is* the fullscreen
 element, for the button icon) and `inFullscreen` (a fullscreen element exists and *contains* the frame, `isInFullscreen` in
-`playerVisibility.ts`), which decides the blur-free bar paint, cursor hiding and the document pointer listener. The compare page
-requests fullscreen on its whole page, so a frame-only check would paint blurred bars there, the flicker case; under an ancestor, the
+`playerVisibility.ts`), which decides the fullscreen bar paint, cursor hiding and the document pointer listener. The compare page
+requests fullscreen on its whole page, so a frame-only check would keep the windowed paint and pointer handling there; under an ancestor, the
 document listener only reacts to moves over the frame itself.
 Fullscreen is off for the `compact` variant unless the host opts in with `compactFullscreen` (`allowFullscreen = overlay && (!compact
 || compactFullscreen) && fsMode !== "none"`, so the Fullscreen API or the iPhone native player is still required): only

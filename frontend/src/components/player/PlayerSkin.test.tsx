@@ -4,7 +4,7 @@ import { type ComponentProps, type RefObject } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
 import { PlayerSkin } from "./PlayerSkin"
-import { PLAYER_CLICK_DELAY_MS, PLAYER_HIDE_DELAY_MS } from "./playerTheme"
+import { PLAYER_BAR_OPACITY, PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_CLICK_DELAY_MS, PLAYER_HIDE_DELAY_MS } from "./playerTheme"
 
 // jsdom's media elements don't play; give the real element controllable state and working play/pause.
 function fakeMedia(el: HTMLMediaElement, init: { duration?: number } = {}) {
@@ -628,17 +628,20 @@ describe("PlayerSkin fullscreen containment", () => {
   }
   afterEach(() => setFullscreenElement(null))
   const barStyle = () => (frame().querySelector("[data-slot=player-bar]") as HTMLElement).style
-  const blurred = () => !!(barStyle().backdropFilter || barStyle().getPropertyValue("-webkit-backdrop-filter"))
+  // How see-through the bar's backing is tells which paint the player chose (the two have no other difference).
+  const backing = () => barStyle().background
+  const windowed = `${PLAYER_BAR_OPACITY * 100}%`
+  const fullscreen = `${PLAYER_BAR_OPACITY_FULLSCREEN * 100}%`
 
-  it("a fullscreen ancestor (the compare page) counts: no blur, cursor hides, icon stays 'Fullscreen'", () => {
+  it("a fullscreen ancestor (the compare page) counts: fullscreen paint, cursor hides, icon stays 'Fullscreen'", () => {
     vi.useFakeTimers()
     const { el } = setup()
-    expect(blurred()).toBe(true) // windowed: glass
+    expect(backing()).toContain(windowed)
     const page = document.createElement("div")
     document.body.appendChild(page)
     page.appendChild(frame().parentElement!) // the frame now lives inside the fullscreen "page"
     setFullscreenElement(page)
-    expect(blurred()).toBe(false)
+    expect(backing()).toContain(fullscreen)
     act(() => void el.play())
     act(() => void vi.advanceTimersByTime(PLAYER_HIDE_DELAY_MS + 10))
     expect(frame().className).toContain("cursor-none")
@@ -646,10 +649,10 @@ describe("PlayerSkin fullscreen containment", () => {
     page.remove()
   })
 
-  it("the frame being the fullscreen element still shows 'Exit fullscreen' and the solid bar", () => {
+  it("the frame being the fullscreen element still shows 'Exit fullscreen' and the fullscreen bar", () => {
     setup()
     setFullscreenElement(frame())
-    expect(blurred()).toBe(false)
+    expect(backing()).toContain(fullscreen)
     expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeTruthy()
   })
 
@@ -658,7 +661,7 @@ describe("PlayerSkin fullscreen containment", () => {
     const other = document.createElement("div")
     document.body.appendChild(other)
     setFullscreenElement(other)
-    expect(blurred()).toBe(true)
+    expect(backing()).toContain(windowed)
     other.remove()
   })
 
