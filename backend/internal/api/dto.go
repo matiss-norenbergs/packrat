@@ -638,7 +638,7 @@ type GenerateWaveformsResponse struct {
 	Reason            string `json:"reason,omitempty"`
 }
 
-// BulkRedownloadLibraryItemsRequestis the "Download file(s)" bulk
+// BulkRedownloadLibraryItemsRequest is the "Download file(s)" bulk
 // operation's body — one enqueueRedownload call per item, from each item's
 // own OriginalURL. Items with no URL at all are silently skipped, same
 // convention as every other bulk operation here.

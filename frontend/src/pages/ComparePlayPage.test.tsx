@@ -29,9 +29,9 @@ function setup(durations: number[], extra: Record<number, Record<string, unknown
   h.items = durations.map((_, i) => item(i + 1, extra[i + 1]))
   render(
     <QueryClientProvider client={new QueryClient()}>
-    <MemoryRouter initialEntries={[`/compare/play?items=${durations.map((_, i) => i + 1).join(",")}`]}>
-      <ComparePlayPage />
-    </MemoryRouter>
+      <MemoryRouter initialEntries={[`/compare/play?items=${durations.map((_, i) => i + 1).join(",")}`]}>
+        <ComparePlayPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   const videos = Array.from(document.querySelectorAll("video")) as HTMLVideoElement[]

@@ -59,9 +59,10 @@ func purgeLibraryItemArtifacts(mediaRoot, imagesRoot string, a libraryItemArtifa
 
 // purgeLibraryItemFileArtifacts is the delete-file counterpart (row stays,
 // only the file is detached): removes the media file, its .nfo sidecar and its
-// waveform (derived from the file) always, and when deleteThumbnail is set also the MediaRoot thumbnail, the
-// ImagesRoot WebP tiers and the AI-enhancement original. Run after the
-// ClearFile update has committed. item is the pre-clear snapshot.
+// waveform (derived from the file) always, and when deleteThumbnail is set also
+// the MediaRoot thumbnail, the ImagesRoot WebP tiers and the AI-enhancement
+// original. Run after the ClearFile update has committed. item is the pre-clear
+// snapshot.
 func purgeLibraryItemFileArtifacts(ctx context.Context, mediaRoot, imagesRoot string, originalsRepo *repository.ThumbnailEnhancementOriginalsRepo, item *models.LibraryItem, deleteThumbnail bool) {
 	removeMediaAndSidecars(mediaRoot, item, deleteThumbnail)
 	waveform.Remove(imagesRoot, item.WaveformPath)

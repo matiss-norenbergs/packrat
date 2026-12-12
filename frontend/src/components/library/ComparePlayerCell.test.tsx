@@ -15,11 +15,11 @@ const item = (extra: Partial<LibraryItem> = {}) =>
 function setup(extra: Partial<LibraryItem> = {}) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-    <MemoryRouter>
-      <RevealAllProvider>
-        <ComparePlayerCell item={item(extra)} registerMedia={() => {}} preload={false} onReadyChange={() => {}} />
-      </RevealAllProvider>
-    </MemoryRouter>
+      <MemoryRouter>
+        <RevealAllProvider>
+          <ComparePlayerCell item={item(extra)} registerMedia={() => {}} preload={false} onReadyChange={() => {}} />
+        </RevealAllProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
