@@ -17,6 +17,7 @@ import { sortLibraryItems } from "@/lib/libraryFilters"
 import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { formatBytes, hashText, isAudioFilename } from "@/lib/utils"
 import { FavoriteThumbnailsStrip } from "./FavoriteThumbnailsStrip"
+import { LibraryCardChips } from "./LibraryCardChips"
 import { LibraryItemActionsMenu } from "./LibraryItemActionsMenu"
 import { LibraryItemStripTile } from "./LibraryItemStripTile"
 import { useRevealAll } from "./RevealAllContext"
@@ -232,6 +233,8 @@ export function LibraryItemDetail({
           <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">
             {episodeParts.length > 0 && <p className="font-medium text-foreground">{episodeParts.join(", ")}</p>}
             <p>{summaryParts.join(" · ")}</p>
+            {/* On touch the padding keeps the chips' 44 px tap areas off the source link below. */}
+            <LibraryCardChips item={item} className="pt-0 pointer-coarse:py-1" />
             {!locked && item.description && <p>{item.description}</p>}
             {!locked && item.originalUrl && (
               <a

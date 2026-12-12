@@ -156,7 +156,7 @@ The other Browse pages: a **show page** (`/browse/collection/:id` — a cover ba
 episodes per season, similar content), an **artist page** (`/browse/artist/:id` — the artist's picture
 and everything assigned to them, a row per collection) and the **item page** (`/browse/:id` — the
 player with a short description under it: title, artist, collection and tags, date/size/year, the
-description and source link, the item's [Favorite thumbnails](#thumbnail-gallery) when it has any,
+[info chips](#item-page-info-card), the description and source link, the item's [Favorite thumbnails](#thumbnail-gallery) when it has any,
 and "More from this collection"). A **mini player** keeps a minimized
 item playing in the bottom-right corner while you browse (not in the Android app, see below).
 
@@ -423,6 +423,14 @@ the setting off and a leftover `.nfo` file has no chip.
 
 A chip shows its tooltip on mouse hover, keyboard focus or tap, and using a chip never selects the card. On touch each chip
 has a 44 px tap area, so the row is spaced wider there and wraps sooner.
+
+### Item page info card
+
+The info card under the player (`/library/:id` and the Browse item page) reads, top to bottom: season and episode (if any),
+"Added <date> · size · year", a row of chips, the description and the source link. The chips are those of the
+[cards](#cards), with the same meaning, colours and tooltips, and do not depend on the card display Mode. One difference:
+the item page checks the disk for the `.nfo` file, so the NFO chip also shows for an item with **Generate NFO** off that
+has a leftover file. A locked private item keeps its chips; the description and source link stay hidden.
 
 ### List view
 
