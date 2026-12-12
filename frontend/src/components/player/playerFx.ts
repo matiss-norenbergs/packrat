@@ -1,27 +1,21 @@
 import type { CSSProperties } from "react"
-import { PLAYER_BAR_OPACITY, PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_BAR_OPACITY_SOLID, PLAYER_BAR_OPACITY_STATIC } from "./playerTheme"
+import { PLAYER_BAR_OPACITY, PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_BAR_OPACITY_GLASS, PLAYER_BAR_OPACITY_STATIC } from "./playerTheme"
 
-// Diagnostic switches for the fullscreen control bar, read once from the URL: ?playerFx=layer,noanim
-// (comma-separated, unknown names ignored). They are a permanent tool for a machine where the bar flickers or
-// goes unpainted over a playing video; without a flag nothing changes: the bar is glass outside fullscreen and,
-// in fullscreen, a solid, more opaque scrim with no backdrop-filter (see playerTheme.ts for why). Flags combine
-// with that default.
+// Diagnostic switches for the control bar, read once from the URL: ?playerFx=layer,noanim (comma-separated, unknown
+// names ignored). They are a permanent tool for a machine where the bar or the picture under it misbehaves over a
+// video (flicker, an unpainted bar, a picture that bounces); without a flag nothing changes: the bar is a solid scrim
+// with no backdrop-filter (see playerTheme.ts for why).
 //
-// What testing on the machine that flickered (a 1280x534 H.264 clip) showed:
-//   reproduce the flicker:        blur (the glass blur in fullscreen), layer (own compositor layer, made it worse)
-//   mitigations to try if the     noanim, videolayer, solid (each also worked on top of the default)
-//   default still flickers
-//
-//   blur        restore the glass blur in fullscreen too (the old behavior, for comparison)
-//   layer       promote the bar to its own compositor layer (translateZ(0), will-change: opacity, isolation)
+//   blur        restore the old glass blur (reproduces both problems on the machine that had them)
+//   layer       promote the bar to its own compositor layer (translateZ(0), will-change: opacity, isolation);
+//               with blur it made the fullscreen flicker worse
 //   noanim      in fullscreen: no opacity transition; hide with visibility:hidden instead of opacity 0
 //   videolayer  put the host's <video> into normal compositing (.player-fx-videolayer video in globals.css),
 //               which can stop Chromium using a hardware overlay for it
-//   solid       solid ~0.85 scrim and no backdrop-filter at all, in and out of fullscreen
 //
 // The on-screen debug box (?playerDebug=1) can itself hide these problems; use ?playerDebug=log (console only).
-export type PlayerFx = "blur" | "layer" | "noanim" | "videolayer" | "solid"
-const KNOWN: readonly PlayerFx[] = ["blur", "layer", "noanim", "videolayer", "solid"]
+export type PlayerFx = "blur" | "layer" | "noanim" | "videolayer"
+const KNOWN: readonly PlayerFx[] = ["blur", "layer", "noanim", "videolayer"]
 
 export function parsePlayerFx(search: string): ReadonlySet<PlayerFx> {
   const raw = new URLSearchParams(search).get("playerFx") ?? ""
@@ -46,9 +40,8 @@ export interface BarPaint {
  * under audio); `visible` = the bar is currently shown.
  */
 export function barPaint({ overlay, fullscreen, visible, fx }: { overlay: boolean; fullscreen: boolean; visible: boolean; fx: ReadonlySet<PlayerFx> }): BarPaint {
-  const solid = fx.has("solid")
-  const blur = !solid && (!fullscreen || fx.has("blur"))
-  const alpha = !overlay ? PLAYER_BAR_OPACITY_STATIC : solid ? PLAYER_BAR_OPACITY_SOLID : fullscreen && !fx.has("blur") ? PLAYER_BAR_OPACITY_FULLSCREEN : PLAYER_BAR_OPACITY
+  const blur = fx.has("blur")
+  const alpha = !overlay ? PLAYER_BAR_OPACITY_STATIC : blur ? PLAYER_BAR_OPACITY_GLASS : fullscreen ? PLAYER_BAR_OPACITY_FULLSCREEN : PLAYER_BAR_OPACITY
   const style: CSSProperties = {
     background: `color-mix(in oklab, var(--player-scrim) ${alpha * 100}%, transparent)`,
   }

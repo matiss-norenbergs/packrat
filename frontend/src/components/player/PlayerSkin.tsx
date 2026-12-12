@@ -12,6 +12,7 @@ import {
   PLAYER_OSD_MS,
   PLAYER_SEEK_STEP_LARGE_S,
   PLAYER_SEEK_STEP_S,
+  PLAYER_SILHOUETTE_COMPACT_PX,
   PLAYER_SKIP_ACCUMULATE_MS,
   PLAYER_SKIP_INDICATOR_MS,
   PLAYER_SPEEDS,
@@ -46,6 +47,7 @@ import {
   type TapState,
 } from "./playerTouch"
 import { useMediaState } from "./useMediaState"
+import type { WaveStyle } from "./waveformMath"
 import { useAndroidImmersive } from "./useAndroidImmersive"
 
 // A control skin around a host-owned <video>/<audio>: the host renders the element (as `children`),
@@ -79,6 +81,7 @@ export function PlayerSkin({
   titleOverlay,
   compactFullscreen = false,
   peaks,
+  waveStyle = "bars",
   className = "",
   children,
 }: {
@@ -105,8 +108,10 @@ export function PlayerSkin({
    * cells set it. Still needs a working Fullscreen API (or the iPhone native player), like the full variant.
    */
   compactFullscreen?: boolean
-  /** The item's stored waveform (0-255 per bucket); draws the seek bar as bars. */
+  /** The item's stored waveform (0-255 per bucket), drawn on the seek bar. */
   peaks?: number[]
+  /** How it is drawn; the hosts choose by media type (video "wave", audio "bars"). See SeekBar. */
+  waveStyle?: WaveStyle
   /** Sizing of the frame (the host decides how tall the player is). */
   className?: string
   children: ReactNode
@@ -451,7 +456,13 @@ export function PlayerSkin({
   const progress = state.duration > 0 ? clamp(state.currentTime / state.duration, 0, 1) : 0
   const vars = {
     ...playerCssVars(),
-    ...(compact ? { "--player-bar-inset": `${PLAYER_COMPACT_INSET_PX}px`, "--player-wave": `${PLAYER_WAVE_COMPACT_PX}px` } : {}),
+    ...(compact
+      ? {
+          "--player-bar-inset": `${PLAYER_COMPACT_INSET_PX}px`,
+          "--player-wave": `${PLAYER_WAVE_COMPACT_PX}px`,
+          "--player-silhouette": `${PLAYER_SILHOUETTE_COMPACT_PX}px`,
+        }
+      : {}),
   }
 
   const paint = barPaint({ overlay, fullscreen: inFullscreen, visible: showBar, fx })
@@ -470,6 +481,7 @@ export function PlayerSkin({
       onMenuOpenChange={setMenuOpen}
       menuContainer={frameEl}
       peaks={peaks}
+      waveStyle={waveStyle}
       onFocus={() => setKbFocus(!pointerFocusRef.current)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false)
@@ -501,6 +513,7 @@ export function PlayerSkin({
         onMenuOpenChange={setMenuOpen}
         menuContainer={frameEl}
         peaks={peaks}
+        waveStyle={waveStyle}
       />
     </div>
   )

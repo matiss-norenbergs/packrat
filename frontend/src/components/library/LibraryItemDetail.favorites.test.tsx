@@ -62,6 +62,7 @@ beforeEach(() => {
     if (url.endsWith("/settings")) return { status: 200, body: { privacyEnabled: true, libraryAutoplay: false } }
     if (url.endsWith("/tags") || url.endsWith("/artists")) return { status: 200, body: [] }
     if (url.endsWith("/library/1/thumbnail/gallery")) return { status: 200, body: { images: GALLERY } }
+    if (url.endsWith("/library/1/waveform")) return { status: 200, body: { peaks: [10, 200] } }
     if (url.includes("/library?")) return { status: 200, body: { items: [item(1), item(2), item(3)], total: 3 } }
     return { status: 404 }
   })
@@ -141,5 +142,17 @@ describe("LibraryItemDetail date line", () => {
     renderDetail(item(1, { downloadId }))
     expect(await screen.findByText(`Added ${date}`)).toBeInTheDocument()
     expect(screen.queryByText(/\b(Downloaded|Imported)\b/)).toBeNull()
+  })
+})
+
+// Also not about favorites: which waveform style the page asks its player for.
+describe("LibraryItemDetail waveform style", () => {
+  it.each([
+    ["video", "item1.mp4", "wave"],
+    ["audio", "item1.mp3", "bars"],
+  ])("draws a %s item's peaks as %s", async (_kind, filename, style) => {
+    renderDetail(item(1, { filename, path: `c/${filename}`, hasWaveform: true, waveformPath: "library/1/waveform/a.json" }))
+    await waitFor(() => expect(document.querySelectorAll("[data-slot=player-wave]")).toHaveLength(2))
+    expect(!!document.querySelector("[data-slot=player-wave-area]")).toBe(style === "wave")
   })
 })

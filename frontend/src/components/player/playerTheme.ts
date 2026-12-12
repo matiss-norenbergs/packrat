@@ -24,7 +24,7 @@ export const PLAYER_TOUCH_SCRIM_EDGE_OPACITY = 0.75 // extra darkening at the to
 export const PLAYER_BAR_RADIUS_PX = 14
 export const PLAYER_BAR_INSET_PX = 12 // gap between the bar and the video's edges
 export const PLAYER_BAR_BLUR_PX = 14
-export const PLAYER_BAR_OPACITY = 0.55 // scrim alpha (0-1) of the glass bar
+export const PLAYER_BAR_OPACITY = 0.85 // scrim alpha (0-1) of the bar over a video
 export const PLAYER_BAR_PADDING_PX = 10
 
 export const PLAYER_SEEK_TRACK_PX = 4
@@ -38,6 +38,13 @@ export const PLAYER_WAVE_COMPACT_PX = 20 // the one-row compact bar: no taller t
 export const PLAYER_WAVE_BAR_PX = 2
 export const PLAYER_WAVE_GAP_PX = 1
 export const PLAYER_WAVE_MIN_BAR = 6 // percent of the strip, so silence still draws a line
+
+// The smooth "wave" style (video): a silhouette standing on the normal track.
+export const PLAYER_SILHOUETTE_PX = 24
+export const PLAYER_SILHOUETTE_COMPACT_PX = 16 // compare cells: with the track and padding it stays within the 32 px row
+export const PLAYER_SILHOUETTE_PAD_PX = 4 // free space kept above the silhouette and below the track, in the hit area
+export const PLAYER_SILHOUETTE_STEP_PX = 4 // one point of the outline per this many px of width
+export const PLAYER_SILHOUETTE_MIN = 12 // percent of its height, so silence still shows a line over the track
 export const PLAYER_BUFFERED_OPACITY = 0.3
 export const PLAYER_HAIRLINE_PX = 2 // idle progress line at the bottom edge while the bar is hidden
 
@@ -66,6 +73,8 @@ export function playerCssVars(): Record<string, string> {
     "--player-handle": `${PLAYER_SEEK_HANDLE_PX}px`,
     "--player-seek-hit": `${PLAYER_SEEK_HIT_PX}px`,
     "--player-wave": `${PLAYER_WAVE_PX}px`,
+    "--player-silhouette": `${PLAYER_SILHOUETTE_PX}px`,
+    "--player-silhouette-pad": `${PLAYER_SILHOUETTE_PAD_PX}px`,
     "--player-buffered-opacity": String(PLAYER_BUFFERED_OPACITY),
     "--player-hairline": `${PLAYER_HAIRLINE_PX}px`,
     "--player-volume-slider": `${PLAYER_VOLUME_SLIDER_PX}px`,
@@ -81,12 +90,12 @@ export const PLAYER_BAR_OPACITY_STATIC = 0.92 // scrim alpha when the bar sits o
 export const PLAYER_COMPACT_INSET_PX = 6
 export const PLAYER_COVER_PX = 36 // compact audio cover
 
-// In fullscreen the glass bar drops its backdrop-filter and uses a more opaque solid scrim. Finding: on one
-// machine a blurred bar over a playing 1280x534 H.264 clip flickered or vanished in fullscreen (the DOM state
-// was correct, the bar just wasn't painted), even combined with the other mitigations (no fade, plain video
-// layer) and worse with its own compositor layer; the solid scrim was the tested fix. Presumably Chromium
-// promotes the video to a hardware overlay there and compositing a backdrop filter over it is unreliable.
-// Outside fullscreen the glass look is unchanged. See playerFx.ts for the switches that reproduce/mitigate it.
+// The bar is a solid scrim with no backdrop-filter. Two findings on one machine, both with a 1280x534 clip, where
+// a blurred bar over a video was the trigger: in fullscreen it flickered or vanished while playing (the DOM state
+// was correct, the bar just wasn't painted), even combined with the other mitigations (no fade, plain video layer)
+// and worse with its own compositor layer; and in a Chrome window with the item page scrolled down, the video
+// picture bounced upwards when the pointer moved onto the seek bar (no box in the DOM moved). Dropping the blur
+// fixed both. Presumably Chromium promotes the video to a hardware overlay and compositing a backdrop filter over
+// it is unreliable. `?playerFx=blur` brings the old glass back (PLAYER_BAR_OPACITY_GLASS), to reproduce it.
 export const PLAYER_BAR_OPACITY_FULLSCREEN = 0.78
-// `?playerFx=solid`: solid scrim and no backdrop-filter anywhere (a diagnostic switch).
-export const PLAYER_BAR_OPACITY_SOLID = 0.85
+export const PLAYER_BAR_OPACITY_GLASS = 0.55

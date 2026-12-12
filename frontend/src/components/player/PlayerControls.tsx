@@ -5,6 +5,7 @@ import { PLAYER_ICON_PX } from "./playerTheme"
 import { touchHitArea } from "@/lib/touchTarget"
 import { SeekBar } from "./SeekBar"
 import type { MediaState } from "./useMediaState"
+import type { WaveStyle } from "./waveformMath"
 
 export interface PlayerActions {
   togglePlay: () => void
@@ -29,6 +30,7 @@ export function PlayerControls({
   onMenuOpenChange,
   menuContainer,
   peaks,
+  waveStyle,
 }: {
   variant: "full" | "compact"
   state: MediaState
@@ -41,6 +43,7 @@ export function PlayerControls({
   menuContainer: HTMLElement | null
   /** The item's waveform, drawn on the seek bar. */
   peaks?: number[]
+  waveStyle?: WaveStyle
 }) {
   const seek = (
     <SeekBar
@@ -51,6 +54,7 @@ export function PlayerControls({
       // One row: on touch the 44 px hit area overlaps the padding around it instead of making the row taller.
       className={peaks && variant === "compact" ? "flex-1 pointer-coarse:-my-1.5" : "flex-1"}
       peaks={peaks}
+      waveStyle={waveStyle}
     />
   )
   const play = <PlayButton paused={state.paused} onClick={actions.togglePlay} />

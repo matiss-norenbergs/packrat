@@ -683,8 +683,8 @@ ignored. Files (backups, gallery images) are removed only after the rows are gon
 
 ### Waveforms
 
-An item can have a **waveform**: a row of peak bars drawn on the player's seek bar. It is generated only when you
-ask for it. Nothing does it after a download, there is no Settings switch and no "generate the missing ones".
+An item can have a **waveform**: the peaks of its audio, drawn on the player's seek bar (as a smooth wave for video,
+as bars for audio; see [Media player](#media-player)). It is generated only when you ask for it. Nothing does it after a download, there is no Settings switch and no "generate the missing ones".
 
 - **One item** — the actions menu has a **Waveform** submenu after Thumbnail: **Generate waveform** (when the item
   has none) or **Delete waveform** (when it has one). Ghosts and images have no submenu, and neither does an item
@@ -992,7 +992,7 @@ control skin instead of the browser's native bar (the [compare player](#compare-
 each of its cells; the Trim dialog still uses the browser's own controls). It sits on the page's own `<video>`/`<audio>` element, so resume
 position, **Continue Watching** progress, autoplay and the private-item lock work exactly as before.
 
-- **Video** — a floating glass bar over the bottom of the picture (in fullscreen the blur is replaced by a more opaque solid scrim): a seek bar (thickens on hover,
+- **Video** — a floating bar with a dark, slightly see-through backing over the bottom of the picture: a seek bar (thickens on hover,
   floating time bubble following the pointer, a lighter buffered track behind the played part in
   your accent color), then play/pause, volume (the mute button; the slider slides out on
   hover/focus), `1:23 / 45:10`, and on the right a settings cog (its menu holds the playback speeds,
@@ -1022,13 +1022,17 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
 - **Mini player** — a compact bar: cover (audio), play/pause, seek bar, time and volume; no settings
   cog or fullscreen (a click plays/pauses at once). The compare cells use the same compact bar plus a fullscreen
   button.
-- **Waveform** — when the item has a [waveform](#waveforms), the thin seek line is replaced by a strip of bars:
-  muted ahead, your accent color (slightly lightened) behind the playhead, with the buffered ranges as a thin line
-  underneath. It shows on the item page (video, audio and touch mode) and in the compare cells, where it is shorter
-  so the one-row bar keeps its height. Seeking, the time bubble and the keyboard work the same, and on a touch
-  screen the area you can drag is at least 44 px tall. A locked private item loads none. The Browse mini player and
-  the compare page's global bar keep the plain line. It appears or disappears as soon as the waveform is generated
-  or removed, without a reload.
+- **Waveform** — when the item has a [waveform](#waveforms), the seek bar draws it: muted ahead, your accent color
+  (slightly lightened) behind the playhead. The style follows the media type, with no setting:
+  - **Video** (item page, touch mode, compare cells): a smooth filled **wave** standing on the normal seek line. The
+    line itself is unchanged (it still thickens on hover and shows the buffered ranges and the handle).
+  - **Audio** (item page, compare cells): a strip of **bars** that replaces the line, with the buffered ranges as a
+    thin line underneath.
+
+  Both are shorter in the compare cells, so the one-row bar keeps its height. A press or drag on the waveform seeks
+  like one on the line, the time bubble and the keyboard work the same, and on a touch screen the area you can drag is
+  at least 44 px tall. A locked private item loads none. The Browse mini player and the compare page's global bar keep
+  the plain line. It appears or disappears as soon as the waveform is generated or removed, without a reload.
 - **Can't be played** — when the browser can't decode a file (unsupported codec/container, damaged
   or unreachable file) the player shows "This file can't be played in the browser" with the reason
   when known, instead of a black box.
@@ -1049,14 +1053,15 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   work without storage; playback speed resets to 1× for every item. Reduced-motion preference
   turns the fades and the pulse off.
 - **Diagnostics** — URL-only tools for when the bar misbehaves on one machine or video; they do nothing
-  without their parameter. In fullscreen the bar has no blur (a more opaque solid scrim instead), because a
-  blurred bar over a playing video flickered in fullscreen on some clips. `?playerDebug=1` shows an on-screen
+  without their parameter. The bar has no glass blur, because a blurred bar over a video made Chrome flicker it in
+  fullscreen on some clips, and made the picture bounce when the pointer moved onto the seek bar with the item page
+  scrolled down. `?playerDebug=1` shows an on-screen
   box (state values and the last transitions of the bar's visibility); it is itself an element over the video
   and can hide compositing problems, so `?playerDebug=log` writes the same to the browser console (`[player]`
-  lines) with no element at all. `?playerFx=` takes comma-separated switches: `blur` (glass blur in fullscreen)
-  and `layer` (own compositor layer) reproduce the flicker; `noanim` (no fade, `visibility` instead),
-  `videolayer` (plain compositing for the video) and `solid` (solid scrim, no blur anywhere) are mitigations
-  to try if the default still flickers.
+  lines) with no element at all. `?playerFx=` takes comma-separated switches: `blur` brings the old glass blur back
+  (to reproduce either problem) and `layer` (own compositor layer) made the flicker worse; `noanim` (in fullscreen:
+  no fade, `visibility` instead) and `videolayer` (plain compositing for the video) are mitigations to try if the
+  default still misbehaves.
 
 ## Compare list
 
@@ -1075,11 +1080,12 @@ tile; revealing the item shows both.
 volume) over the video, with the file's title in a top-left gradient that shows and hides with the bar; audio files
 get a cover, title and artist with the same bar. A cell's controls are independent (no settings cog; the speed is the
 global bar's). Clicking a cell focuses it and shows a thin highlight ring around it, which is the cell the keyboard
-shortcuts then act on.
+shortcuts then act on. A file with a waveform shows it on the cell's seek bar: the smooth wave for video, bars for
+audio.
 
 - **Fullscreen for one cell** — a video cell has its own fullscreen button at the right end of its bar; a
   **double-click** on the cell or **`F`** while the cell has focus does the same, and the cell keeps focus, so its
-  keys keep acting on it alone. Only that cell fills the screen (the bar switches to the solid, blur-free scrim and
+  keys keep acting on it alone. Only that cell fills the screen (the bar switches to its fullscreen backing and
   the title overlay stays); the **other cells keep playing, sound included** — nothing is muted or paused for you.
   `F`, the button or a double-click again leaves it. Not offered where the browser has no fullscreen (on iPhone the
   button opens the video in the phone's own player, as on the item page), nor for audio cells.
@@ -1112,7 +1118,7 @@ shortcuts then act on.
   aggressively as soon as the page opens rather than waiting for Play; **Wait for ready** disables "Play all" (and
   the Space/K shortcut) until every file has buffered enough to play without stalling, showing "Buffering… (n/m
   ready)". Pausing is never blocked.
-- **Full screen** — the whole page goes fullscreen; the cells' bars then use the same solid, blur-free scrim as
+- **Full screen** — the whole page goes fullscreen; the cells' bars then use the same fullscreen backing as
   the item player. A cell can go fullscreen on top of a fullscreen page: its button or `F` then steps back to the
   page's fullscreen (the page's button reads "Exit full screen" again), while `Esc` (the browser's own exit) leaves
   fullscreen altogether. A cell's fullscreen started from the normal page returns to the normal page.

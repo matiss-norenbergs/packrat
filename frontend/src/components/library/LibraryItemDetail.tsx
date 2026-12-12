@@ -191,6 +191,7 @@ export function LibraryItemDetail({
             artist={item.artistName ? maskArtist(item.artistId, item.artistName, !locked) : (item.uploader ?? "Unknown artist")}
             coverUrl={item.thumbnail ? libraryMediumThumbnailUrl(item) : null}
             peaks={peaks}
+            waveStyle="bars"
             className="h-full w-full"
           >
             <audio ref={audioRef}>
@@ -198,7 +199,7 @@ export function LibraryItemDetail({
             </audio>
           </PlayerSkin>
         ) : (
-          <PlayerSkin key={item.path} mediaRef={videoRef} kind="video" variant="full" className="h-full w-full" peaks={peaks}>
+          <PlayerSkin key={item.path} mediaRef={videoRef} kind="video" variant="full" className="h-full w-full" peaks={peaks} waveStyle="wave">
             <video ref={videoRef} className="h-full w-full object-contain">
               <source src={mediaFileUrl(item.path)} />
             </video>
