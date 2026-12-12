@@ -215,7 +215,8 @@ it). The sign-in and connect screens work as in the desktop app.
   The two switches start out **following the server**: Autoplay mirrors Settings → Library →
   Autoplay, and Blur private items is on unless Settings → Privacy → "Show private items unblurred in Browse" is on.
   Under each switch a hint says "Following the server setting" or "Set on this device". Flipping a
-  switch stores a choice **on this device only** (the server's settings are never changed, and other
+  switch (or the Autoplay switch in the player's [settings menu](#player-settings-menu)) stores a choice
+  **on this device only** (the server's settings are never changed, and other
   devices and the web UI are unaffected); "Use server setting" drops that choice and follows the
   server again. The change applies at once (tiles re-blur or un-blur without a reload). Back (or the
   ✕) closes the dialog and stays on the page.
@@ -1054,8 +1055,8 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   controls (it thickens on hover, a time bubble follows the pointer, and a lighter buffered track sits behind the
   played part in your accent color). Below it each group of controls has its own small dark pill: play/pause and
   volume (the mute button; the slider slides out on hover/focus), `1:23 / 45:10`, and on the right a settings cog
-  (its menu holds the playback speeds, 0.5×–2×; the current speed shows beside the cog, e.g. `1.5×`, only when it
-  isn't 1×) and fullscreen. A faint dark fade along the bottom edge and a thin shadow on the line keep them readable
+  (its [settings menu](#player-settings-menu) is described below; the current speed shows beside the cog, e.g.
+  `1.5×`, only when it isn't 1×) and fullscreen. A faint dark fade along the bottom edge and a thin shadow on the line keep them readable
   over a bright picture. All of it fades in on pointer movement or focus and hides after about 2.5 s while playing;
   it stays while paused, while the pointer is over it (the line, the pills or the gaps between them) or anywhere
   along the bottom fifth of the video (an invisible hot zone), with a menu open or with keyboard focus inside it; in
@@ -1071,7 +1072,7 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
     screen). Keep tapping the same side to add 10 s per tap (+20, +30, …) while the previous skip is still on
     screen. A double tap in the middle does nothing (no pause, no fullscreen).
   - **Controls** — a dimmed picture with a big play/pause button in the middle, the title and the settings cog
-    (speed menu) at the top, and at the bottom a full-width seek bar (its handle always shown, easy to drag),
+    ([settings menu](#player-settings-menu)) at the top, and at the bottom a full-width seek bar (its handle always shown, easy to drag),
     the time on the left and fullscreen on the right. There is no volume slider or mute button (use the phone's
     volume keys); only while the video is muted or at volume 0 an **unmute** button appears next to fullscreen
     (at volume 0 it also turns the volume up to 100 %). Buttons are at least 44 px. As in the minimal bar, the cog,
@@ -1082,6 +1083,16 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   The mini player, the compare cells and audio keep their mouse-style controls on touch screens.
 - **Audio** — cover art (or a placeholder) with title and artist, and below it a rounded panel holding the seek bar
   and the same buttons (with the settings cog). Audio keeps this panel everywhere; only video uses the minimal bar.
+- <a id="player-settings-menu"></a>**Settings menu** (the cog, on the item page's video and audio players) — two
+  rows:
+  - **Speed** — shows the current speed and opens a submenu with 0.5×–2×. Picking one closes the menu.
+  - **Autoplay** — a switch for the same setting as Settings → Library → Autoplay. Flipping it saves the setting at
+    once and leaves the menu open. It applies to the next item you open, not the one on screen. If saving fails the
+    switch goes back and an error is shown; flipping it again while a save is still under way does nothing. In the
+    Android app it changes only this device's choice (the Autoplay switch in the app's Settings); the server is not
+    changed.
+
+  On touch screens every row is at least 44 px high and a tap opens the submenu.
 - **Mini player** — a compact one-row bar: cover (audio), play/pause, seek bar, time and volume; no settings cog or
   fullscreen (a click plays/pauses at once). The compare cells use the same row plus a fullscreen button. For a
   video item the row has no panel: play, time, volume (and fullscreen) each get a pill, with the seek line between
@@ -1935,7 +1946,8 @@ destructive actions and the 2FA setup steps stay visible.
   shown on library cards); how many candidate frames "Choose from Video" offers (2/4/6/8/12/24) and
   which portion of the video (by percentage of duration) they're pulled from; whether the medium
   derivative tier is used; autoplay on opening a library item (including a
-  private one, right after you reveal it — playback volume is remembered automatically between
+  private one, right after you reveal it — also switchable from the player's
+  [settings menu](#player-settings-menu); playback volume is remembered automatically between
   plays); **Backfill Images** — a one-click background job that generates missing thumbnail/artist
   image/collection-cover derivatives for anything that predates them, and backfills stored
   thumbnail width/height for older items so the "Thumbnail resolution" field and card chip are accurate without a

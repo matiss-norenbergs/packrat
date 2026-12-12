@@ -94,9 +94,12 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
+  indicator,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
   inset?: boolean
+  /** Drawn after the content in place of the tick, for a row that shows its state its own way. */
+  indicator?: React.ReactNode
 }) {
   return (
     <DropdownMenuPrimitive.CheckboxItem
@@ -109,16 +112,19 @@ function DropdownMenuCheckboxItem({
       checked={checked}
       {...props}
     >
-      <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
-        data-slot="dropdown-menu-checkbox-item-indicator"
-      >
-        <DropdownMenuPrimitive.ItemIndicator>
-          <CheckIcon
-          />
-        </DropdownMenuPrimitive.ItemIndicator>
-      </span>
+      {indicator === undefined && (
+        <span
+          className="pointer-events-none absolute right-2 flex items-center justify-center"
+          data-slot="dropdown-menu-checkbox-item-indicator"
+        >
+          <DropdownMenuPrimitive.ItemIndicator>
+            <CheckIcon
+            />
+          </DropdownMenuPrimitive.ItemIndicator>
+        </span>
+      )}
       {children}
+      {indicator}
     </DropdownMenuPrimitive.CheckboxItem>
   )
 }

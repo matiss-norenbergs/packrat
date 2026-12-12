@@ -263,8 +263,8 @@ item page and drops the "use Download now from the Library page" hint on a ghost
 only ways from Browse into admin/edit features. There is no bottom navigation or other app chrome.
 
 **Per-device Browse preferences (Android app).** `BrowseAppMenu`'s "Settings" opens
-`BrowseSettingsDialog` (not a route, so the Browse-only gate is untouched). Its two switches override
-server settings on this device only: `useBrowsePrefs()` (`hooks/`) returns the effective `autoplay`
+`BrowseSettingsDialog` (not a route, so the Browse-only gate is untouched). Its two switches (and the Autoplay
+switch in the player's settings menu) override server settings on this device only: `useBrowsePrefs()` (`hooks/`) returns the effective `autoplay`
 (`libraryAutoplay`) and `blurPrivate` (`!browseIgnorePrivacy`) plus setters and resets, and every Browse
 read of those two settings goes through it (`BrowsePage`, `BrowseShowPage`, `BrowseArtistPage`,
 `BrowseItemPage`, `BrowseTile`, `BrowseShowTile`, and `LibraryItemDetail`'s autoplay). An override is a
@@ -2148,8 +2148,12 @@ are ignored for about a second. "Hidden by a tap" is the `dismissed` input of `c
 paused/active, not an open menu; any activity or a play/pause change clears it). Fullscreen is decided by
 `fullscreenMode`: the frame via the Fullscreen API, else the `<video>`'s `webkitEnterFullscreen` (iPhone Safari,
 where `document.fullscreenEnabled` is false; the native player replaces the skin there), else no button. The
-settings cog (`SettingsMenu` in `PlayerParts.tsx`) replaces the speed pill in the skin; `SpeedMenu` stays for the
-compare page's global bar and both render the same speed items. Tailwind v4 already scopes `hover:` to
+settings cog (`SettingsMenu` in `PlayerParts.tsx`) replaces the speed pill in the skin: a Speed submenu and the
+Autoplay row (`AutoplayMenuItem`, a checkbox menu item drawn with a switch). `SpeedMenu` stays for the compare page's
+global bar and both render the same speed items. The row goes through `useAutoplaySetting()`: the web UI and desktop
+app `PATCH` just `libraryAutoplay`, shown optimistically and rolled back on failure, one save at a time (a toggle
+during a save is ignored); the Android app writes its per-device override instead (see "Android app mode").
+The skin's menus are portaled into the player frame, so they also show in fullscreen. Tailwind v4 already scopes `hover:` to
 `@media (hover: hover)`, so hover styles don't stick after a tap.
 
 ## Floating action dock

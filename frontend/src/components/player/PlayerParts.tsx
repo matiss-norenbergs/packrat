@@ -1,12 +1,16 @@
-import { Pause, Play, Settings, Volume1, Volume2, VolumeX } from "lucide-react"
+import { Gauge, Pause, Play, Settings, Volume1, Volume2, VolumeX } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuLabel,
+  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { AutoplayMenuItem } from "./AutoplayMenuItem"
 import { formatSpeed, formatTime } from "./playerMath"
 import { PLAYER_ICON_PX, PLAYER_SPEEDS } from "./playerTheme"
 
@@ -114,11 +118,11 @@ export function TimeDisplay({
 
 // The speed choices of a menu, shared by SpeedMenu (the compare page's global bar) and SettingsMenu (the skin's
 // cog), so the list and its rendering can't drift apart.
-function SpeedItems({ rate, onRate }: { rate: number; onRate: (r: number) => void }) {
+function SpeedItems({ rate, onRate, itemClassName }: { rate: number; onRate: (r: number) => void; itemClassName?: string }) {
   return (
     <DropdownMenuRadioGroup value={String(rate)} onValueChange={(v) => onRate(Number(v))}>
       {PLAYER_SPEEDS.map((s) => (
-        <DropdownMenuRadioItem key={s} value={String(s)}>
+        <DropdownMenuRadioItem key={s} value={String(s)} className={itemClassName}>
           {formatSpeed(s)}
         </DropdownMenuRadioItem>
       ))}
@@ -152,9 +156,12 @@ export function SpeedMenu({
   )
 }
 
+// A settings menu row is a 44 px tap target on touch.
+const MENU_ROW = "pointer-coarse:min-h-11"
+
 /**
- * The skin's settings cog: a menu with the playback speeds (in the desktop bar where the speed pill was, top-right
- * in touch mode). The current speed shows as a small label beside the cog only when it isn't 1×.
+ * The skin's settings cog (in the desktop bar where the speed pill was, top-right in touch mode): a menu with a Speed
+ * submenu and the Autoplay switch. The current speed shows as a small label beside the cog only when it isn't 1×.
  */
 export function SettingsMenu({
   rate,
@@ -193,9 +200,23 @@ export function SettingsMenu({
           <Settings width={iconPx} height={iconPx} aria-hidden />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side={side} container={container} className="w-36 min-w-0">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Playback speed</DropdownMenuLabel>
-        <SpeedItems rate={rate} onRate={onRate} />
+      <DropdownMenuContent align="end" side={side} container={container} className="w-44 min-w-0">
+        <DropdownMenuSub>
+          {/* The chevron gives up its own auto margin, so the value sits next to it. */}
+          <DropdownMenuSubTrigger className={`${MENU_ROW} [&>svg:last-child]:ml-0`}>
+            <Gauge aria-hidden />
+            Speed
+            <span className="ml-auto text-muted-foreground tabular-nums" data-slot="player-speed-value">
+              {formatSpeed(rate)}
+            </span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuPortal container={container}>
+            <DropdownMenuSubContent className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto">
+              <SpeedItems rate={rate} onRate={onRate} itemClassName={MENU_ROW} />
+            </DropdownMenuSubContent>
+          </DropdownMenuPortal>
+        </DropdownMenuSub>
+        <AutoplayMenuItem className={MENU_ROW} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

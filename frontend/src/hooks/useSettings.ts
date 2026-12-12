@@ -22,14 +22,20 @@ export function useSettings() {
   })
 }
 
-export function useUpdateSettings() {
+/**
+ * `mutationKey` lets a caller find its own save while it is under way (useMutationState).
+ * `quietSuccess` drops the "Settings saved" toast, for a control that shows its new state itself;
+ * a failure is toasted either way.
+ */
+export function useUpdateSettings({ mutationKey, quietSuccess = false }: { mutationKey?: readonly string[]; quietSuccess?: boolean } = {}) {
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey,
     mutationFn: (payload: UpdateSettingsRequest) => updateSettings(payload),
     // The refetch is returned so the mutation stays pending until the cache holds the
     // stored values; a tab's per-call onSuccess then sees fresh data (see useSettingsDraft).
     onSuccess: () => {
-      toast.success("Settings saved")
+      if (!quietSuccess) toast.success("Settings saved")
       return queryClient.invalidateQueries({ queryKey: settingsQueryKey })
     },
     onError: (err: Error) => toast.error(`Failed to save settings: ${err.message}`),
