@@ -7,6 +7,7 @@ import {
   PLAYER_COMPACT_INSET_PX,
   PLAYER_COVER_PX,
   PLAYER_DOUBLE_TAP_MS,
+  PLAYER_FADE_REACH_COMPACT_PX,
   PLAYER_FLASH_MS,
   PLAYER_HIDE_DELAY_MS,
   PLAYER_OSD_MS,
@@ -25,7 +26,7 @@ import {
 import { PLAYER_HOT_ZONE_FRACTION } from "./playerTheme"
 import { PlayerDebug } from "./PlayerDebug"
 import { parsePlayerDebug } from "./playerDiagnostics"
-import { barPaint, parsePlayerFx } from "./playerFx"
+import { barPaint, parsePlayerFx, type BarStyle } from "./playerFx"
 import { computeShowBar, isInFullscreen, isPointerOnBar, pointInRect } from "./playerVisibility"
 import { focusedControlOwnsKeys, isTypingTarget } from "./playerKeys"
 import { PlayerTouchControls } from "./PlayerTouchControls"
@@ -120,6 +121,8 @@ export function PlayerSkin({
   const [frameEl, setFrameEl] = useState<HTMLDivElement | null>(null) // portal target for the speed menu (stays inside the fullscreen frame)
   const state = useMediaState(mediaRef)
   const overlay = kind === "video"
+  // Video floats its controls straight on the picture; audio keeps the panel. By media type, not a setting.
+  const barStyle: BarStyle = overlay ? "minimal" : "panel"
   const compact = variant === "compact"
   const focusOnly = shortcuts === "focus"
   const touchCapable = overlay && !compact // the only variant that has a touch mode
@@ -461,11 +464,12 @@ export function PlayerSkin({
           "--player-bar-inset": `${PLAYER_COMPACT_INSET_PX}px`,
           "--player-wave": `${PLAYER_WAVE_COMPACT_PX}px`,
           "--player-silhouette": `${PLAYER_SILHOUETTE_COMPACT_PX}px`,
+          "--player-fade-reach": `${PLAYER_FADE_REACH_COMPACT_PX}px`,
         }
       : {}),
   }
 
-  const paint = barPaint({ overlay, fullscreen: inFullscreen, visible: showBar, fx })
+  const paint = barPaint({ barStyle, fullscreen: inFullscreen, visible: showBar, fx })
   const bar = touchMode ? (
     <PlayerTouchControls
       barRef={barRef}
@@ -492,9 +496,12 @@ export function PlayerSkin({
       ref={barRef}
       data-slot="player-bar"
       data-visible={showBar}
+      data-bar-style={overlay ? barStyle : undefined}
+      // The minimal bar paints nothing, but its box still runs to the frame's edges and takes in the floating seek
+      // line, the pills and the gaps between them, which is what "pointer on the bar" is measured against.
       className={
         overlay
-          ? `absolute inset-x-(--player-bar-inset) bottom-(--player-bar-inset) z-20 rounded-(--player-bar-radius) p-(--player-bar-padding) ${paint.fade ? "transition-opacity duration-(--player-fade) motion-reduce:transition-none" : ""} ${showBar ? "opacity-100" : "pointer-events-none opacity-0"}`
+          ? `player-minimal absolute inset-x-0 bottom-0 z-20 ${compact ? "p-(--player-bar-inset)" : "px-(--player-bar-inset) pb-(--player-bar-inset)"} ${paint.fade ? "transition-opacity duration-(--player-fade) motion-reduce:transition-none" : ""} ${showBar ? "opacity-100" : "pointer-events-none opacity-0"}`
           : "relative z-20 w-full rounded-(--player-bar-radius) p-(--player-bar-padding)"
       }
       style={paint.style}
@@ -503,8 +510,10 @@ export function PlayerSkin({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false)
       }}
     >
+      {overlay && <div aria-hidden className="player-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 -z-10" data-slot="player-fade" />}
       <PlayerControls
         variant={variant}
+        barStyle={barStyle}
         state={state}
         actions={actions}
         showSettings={!compact}

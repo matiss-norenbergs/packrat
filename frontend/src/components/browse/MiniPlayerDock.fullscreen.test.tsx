@@ -9,10 +9,10 @@ import { MiniPlayerProvider, useMiniPlayer } from "./MiniPlayerContext"
 import { MiniPlayerDock } from "./MiniPlayerDock"
 
 // The Browse mini player is the other compact skin: it must not pick up the compare cells' opt-in fullscreen.
-function Minimized() {
+function Minimized({ filename = "clip.webm" }: { filename?: string }) {
   const { minimize } = useMiniPlayer()
   useEffect(() => {
-    minimize({ id: 3, title: "Clip", filename: "clip.webm", path: "clip.webm", status: "ready" } as LibraryItem, 0, true)
+    minimize({ id: 3, title: "Clip", filename, path: filename, status: "ready" } as LibraryItem, 0, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- minimize once on mount
   }, [])
   return null
@@ -55,5 +55,34 @@ describe("MiniPlayerDock (compact, no opt-in)", () => {
     fireEvent.keyDown(document.activeElement!, { key: "m" }) // sentinel: the focused skin handled the next key
     expect(el.muted).toBe(true)
     expect(request).not.toHaveBeenCalled()
+  })
+})
+
+describe("MiniPlayerDock bar style", () => {
+  const dock = (filename: string) =>
+    render(
+      <MemoryRouter>
+        <TooltipProvider>
+          <MiniPlayerProvider>
+            <Minimized filename={filename} />
+            <MiniPlayerDock />
+          </MiniPlayerProvider>
+        </TooltipProvider>
+      </MemoryRouter>,
+    )
+  const bar = () => document.querySelector("[data-slot=player-bar]") as HTMLElement
+
+  it("a video item uses the minimal bar", () => {
+    dock("clip.webm")
+    expect(screen.getByRole("group", { name: "Video player" })).toBeTruthy()
+    expect(bar().getAttribute("data-bar-style")).toBe("minimal")
+    expect(bar().querySelector(".player-pill")).not.toBeNull()
+  })
+
+  it("an audio item keeps the panel", () => {
+    dock("song.mp3")
+    expect(screen.getByRole("group", { name: "Audio player" })).toBeTruthy() // sentinel: the audio skin rendered
+    expect(bar().getAttribute("data-bar-style")).toBeNull()
+    expect(bar().querySelector(".player-pill")).toBeNull()
   })
 })

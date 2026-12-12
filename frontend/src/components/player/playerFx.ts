@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react"
-import { PLAYER_BAR_OPACITY, PLAYER_BAR_OPACITY_FULLSCREEN, PLAYER_BAR_OPACITY_GLASS, PLAYER_BAR_OPACITY_STATIC } from "./playerTheme"
+import { PLAYER_BAR_OPACITY_GLASS, PLAYER_BAR_OPACITY_STATIC } from "./playerTheme"
 
 // Diagnostic switches for the control bar, read once from the URL: ?playerFx=layer,noanim (comma-separated, unknown
 // names ignored). They are a permanent tool for a machine where the bar or the picture under it misbehaves over a
-// video (flicker, an unpainted bar, a picture that bounces); without a flag nothing changes: the bar is a solid scrim
-// with no backdrop-filter (see playerTheme.ts for why).
+// video (flicker, an unpainted bar, a picture that bounces); without a flag nothing changes: no bar has a
+// backdrop-filter (see playerTheme.ts for why).
 //
 //   blur        restore the old glass blur (reproduces both problems on the machine that had them)
 //   layer       promote the bar to its own compositor layer (translateZ(0), will-change: opacity, isolation);
@@ -36,15 +36,18 @@ export interface BarPaint {
 }
 
 /**
- * How the bar is painted for a given state. `overlay` = floating over a video (as opposed to the static bar
- * under audio); `visible` = the bar is currently shown.
+ * "panel" = one solid rounded panel holding the seek bar and buttons (audio). "minimal" = no panel, floating over a
+ * video: the seek bar on the picture and a pill behind each group of buttons. PlayerSkin picks it by media type.
  */
-export function barPaint({ overlay, fullscreen, visible, fx }: { overlay: boolean; fullscreen: boolean; visible: boolean; fx: ReadonlySet<PlayerFx> }): BarPaint {
+export type BarStyle = "panel" | "minimal"
+
+/** How the bar is painted for a given state; `visible` = the bar is currently shown. */
+export function barPaint({ barStyle, fullscreen, visible, fx }: { barStyle: BarStyle; fullscreen: boolean; visible: boolean; fx: ReadonlySet<PlayerFx> }): BarPaint {
   const blur = fx.has("blur")
-  const alpha = !overlay ? PLAYER_BAR_OPACITY_STATIC : blur ? PLAYER_BAR_OPACITY_GLASS : fullscreen ? PLAYER_BAR_OPACITY_FULLSCREEN : PLAYER_BAR_OPACITY
-  const style: CSSProperties = {
-    background: `color-mix(in oklab, var(--player-scrim) ${alpha * 100}%, transparent)`,
-  }
+  const overlay = barStyle === "minimal"
+  // The minimal bar paints nothing itself; `blur` still puts the old glass behind it, to reproduce the problems.
+  const alpha = blur && overlay ? PLAYER_BAR_OPACITY_GLASS : PLAYER_BAR_OPACITY_STATIC
+  const style: CSSProperties = overlay && !blur ? {} : { background: `color-mix(in oklab, var(--player-scrim) ${alpha * 100}%, transparent)` }
   if (blur) {
     style.backdropFilter = "blur(var(--player-bar-blur))"
     style.WebkitBackdropFilter = "blur(var(--player-bar-blur))"

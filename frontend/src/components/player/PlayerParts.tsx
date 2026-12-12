@@ -30,6 +30,7 @@ export function PlayButton({
   playLabel = "Play",
   pauseLabel = "Pause",
   disabled = false,
+  className,
 }: {
   paused: boolean
   onClick: () => void
@@ -37,12 +38,13 @@ export function PlayButton({
   pauseLabel?: string
   /** Blocks the click but keeps the button focusable and hoverable (so its tooltip still shows). */
   disabled?: boolean
+  className?: string
 }) {
   const Icon = paused ? Play : Pause
   return (
     <button
       type="button"
-      className={`${PLAYER_BTN} ${disabled ? "opacity-50" : ""}`}
+      className={`${PLAYER_BTN} ${disabled ? "opacity-50" : ""}${className ? ` ${className}` : ""}`}
       aria-label={paused ? playLabel : pauseLabel}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
@@ -58,17 +60,19 @@ export function VolumeControl({
   onVolume,
   onToggleMute,
   className = "",
+  buttonClassName,
 }: {
   volume: number
   muted: boolean
   onVolume: (v: number) => void
   onToggleMute: () => void
   className?: string
+  buttonClassName?: string
 }) {
   const shown = muted ? 0 : volume
   return (
     <div className={`group/vol flex shrink-0 items-center ${className}`} data-slot="player-volume">
-      <button type="button" className={PLAYER_BTN} aria-label={muted || volume === 0 ? "Unmute" : "Mute"} onClick={onToggleMute}>
+      <button type="button" className={buttonClassName ? `${PLAYER_BTN} ${buttonClassName}` : PLAYER_BTN} aria-label={muted || volume === 0 ? "Unmute" : "Mute"} onClick={onToggleMute}>
         <VolumeIcon volume={volume} muted={muted} />
       </button>
       <div className="flex w-0 items-center overflow-hidden transition-[width] duration-150 group-focus-within/vol:w-(--player-volume-slider) group-hover/vol:w-(--player-volume-slider) motion-reduce:transition-none">

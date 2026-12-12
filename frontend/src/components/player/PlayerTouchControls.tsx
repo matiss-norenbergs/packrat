@@ -13,7 +13,8 @@ import type { WaveStyle } from "./waveformMath"
 // button in the bottom row (phones have hardware volume); only an unmute button while muted / at volume 0.
 //
 // The whole layer is `pointer-events: none` so a tap on the scrim reaches the video surface underneath (which
-// toggles these controls); only the controls themselves take taps, and only while shown.
+// toggles these controls); only the controls themselves take taps, and only while shown. It is video only, so it
+// shares the minimal bar's look: a pill behind each group of controls (its own edge scrim is the bottom fade).
 
 export const PLAYER_TOUCH_BTN =
   "inline-flex size-(--player-touch-target) shrink-0 items-center justify-center rounded-full text-(--player-fg) outline-none transition-colors hover:bg-(--player-hover-bg) focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
@@ -67,8 +68,9 @@ export function PlayerTouchControls({
       ref={barRef}
       data-slot="player-bar"
       data-touch="true"
+      data-bar-style="minimal"
       data-visible={visible}
-      className={`pointer-events-none absolute inset-0 z-20 ${fade ? "transition-opacity duration-(--player-fade) motion-reduce:transition-none" : ""} ${visible ? "opacity-100" : "opacity-0"}`}
+      className={`player-minimal pointer-events-none absolute inset-0 z-20 ${fade ? "transition-opacity duration-(--player-fade) motion-reduce:transition-none" : ""} ${visible ? "opacity-100" : "opacity-0"}`}
       style={style}
       onFocus={onFocus}
       onBlur={onBlur}
@@ -77,7 +79,7 @@ export function PlayerTouchControls({
         <p className="min-w-0 flex-1 truncate px-1 pt-3 text-sm font-medium text-(--player-fg)" data-slot="player-title">
           {title}
         </p>
-        <div className={live}>
+        <div className={`player-pill ${live}`}>
           <SettingsMenu
             rate={state.rate}
             onRate={actions.setRate}
@@ -106,8 +108,8 @@ export function PlayerTouchControls({
           <SeekBar currentTime={state.currentTime} duration={state.duration} buffered={state.buffered} onSeek={actions.seek} className="flex-1" alwaysShowHandle peaks={peaks} waveStyle={waveStyle} />
         </div>
         <div className="-mt-1 flex items-center gap-1">
-          <TimeDisplay currentTime={state.currentTime} duration={state.duration} className="text-sm" />
-          <div className={`ms-auto flex items-center ${live}`}>
+          <TimeDisplay currentTime={state.currentTime} duration={state.duration} className="player-pill flex h-8 items-center !px-3 text-sm" />
+          <div className={`player-pill ms-auto flex items-center ${live}`}>
             {showUnmute && (
               <button type="button" className={PLAYER_TOUCH_BTN} aria-label="Unmute" data-slot="player-unmute" onClick={onUnmute}>
                 <VolumeX width={iconPx} height={iconPx} aria-hidden />
