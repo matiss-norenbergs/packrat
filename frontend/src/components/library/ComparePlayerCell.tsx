@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react"
 import { PlayerSkin } from "@/components/player/PlayerSkin"
 import { libraryMediumThumbnailUrl, mediaFileUrl } from "@/lib/api"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
+import { useWaveform } from "@/hooks/useWaveform"
 import { isAudioFilename } from "@/lib/utils"
 import { useRevealAll } from "./RevealAllContext"
 import type { LibraryItem } from "@/types/api"
@@ -48,6 +49,7 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
   usePersistedVolume<HTMLAudioElement>(locked, audioRef)
   usePersistedVolume<HTMLVideoElement>(locked, videoRef)
   const isVideo = !isAudioFilename(item.filename)
+  const peaks = useWaveform(item, !locked)
 
   // Locked cells have no mounted media element to report canplaythrough —
   // count them as ready immediately so they don't block "wait for ready"
@@ -125,6 +127,7 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
           variant="compact"
           compactFullscreen
           shortcuts="focus"
+          peaks={peaks}
           titleOverlay={item.title}
           className="h-full w-full"
         >
@@ -145,6 +148,7 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
           kind="audio"
           variant="compact"
           shortcuts="focus"
+          peaks={peaks}
           title={item.title}
           artist={artist}
           coverUrl={item.thumbnail ? libraryMediumThumbnailUrl(item) : null}

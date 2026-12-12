@@ -252,7 +252,7 @@ func scanRouter(t *testing.T, e *cleanupEnv, mediaRoot string) (*gin.Engine, *re
 	repo := repository.NewSystemEventsRepo(e.conn)
 	r := gin.New()
 	r.Use(eventsMiddleware(sysevents.New(repo, repository.NewSettingsRepo(e.conn))))
-	r.POST("/scan", ScanMissingLibraryFiles(mediaRoot, e.library))
+	r.POST("/scan", ScanMissingLibraryFiles(mediaRoot, e.imagesRoot, e.library))
 	return r, repo
 }
 

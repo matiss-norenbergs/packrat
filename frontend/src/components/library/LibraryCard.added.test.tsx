@@ -26,7 +26,7 @@ function item(downloadId: number | null): LibraryItem {
     path: "media/f.mp4",
     mediaType: "video",
     thumbnail: null,
-    thumbnailMediumPath: null,
+    thumbnailMediumPath: null, hasWaveform: false, waveformPath: null,
     blurred: false,
     tags: [],
     status: "available",

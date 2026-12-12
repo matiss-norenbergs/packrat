@@ -2,6 +2,8 @@ import { useEffect, useState } from "react"
 import {
   ArrowDownAZ,
   ArrowUpAZ,
+  AudioLines,
+  AudioWaveform,
   Calendar,
   Download,
   FileImage,
@@ -68,6 +70,7 @@ import { BulkRedownloadLibraryItemsDialog } from "./BulkRedownloadLibraryItemsDi
 import { BulkSetArtistDialog } from "./BulkSetArtistDialog"
 import { BulkSetGenerateNfoDialog } from "./BulkSetGenerateNfoDialog"
 import { BulkSetYearDialog } from "./BulkSetYearDialog"
+import { BulkWaveformDialog } from "./BulkWaveformDialog"
 import { BulkEnhanceThumbnailsDialog } from "./BulkEnhanceThumbnailsDialog"
 import { EditSequenceDialog } from "./EditSequenceDialog"
 import { NONE, PAGINATION_DISABLED, type LibraryToolbarState, useLibraryToolbar } from "./useLibraryToolbar"
@@ -119,6 +122,8 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
     setBulkSharpenOpen,
     bulkUpscaleOpen,
     setBulkUpscaleOpen,
+    bulkWaveformMode,
+    setBulkWaveformMode,
     enhanceAvailable,
     editSequenceOpen,
     setEditSequenceOpen,
@@ -201,6 +206,19 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
                 )}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <AudioWaveform /> Waveform
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onSelect={() => setBulkWaveformMode("generate")}>
+                  <AudioLines /> Generate waveforms…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setBulkWaveformMode("delete")}>
+                  <Trash2 /> Delete waveforms…
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setBulkDeleteFileOpen(true)}>
               <FileX /> Delete file…
@@ -226,6 +244,7 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
         )}
         <BulkEnhanceThumbnailsDialog mode="upscale" open={bulkUpscaleOpen} onOpenChange={setBulkUpscaleOpen} />
         <BulkEnhanceThumbnailsDialog mode="sharpen" open={bulkSharpenOpen} onOpenChange={setBulkSharpenOpen} />
+        {bulkWaveformMode && <BulkWaveformDialog mode={bulkWaveformMode} open onOpenChange={(open) => !open && setBulkWaveformMode(null)} />}
         <BulkDeleteLibraryItemFilesDialog open={bulkDeleteFileOpen} onOpenChange={setBulkDeleteFileOpen} />
         <BulkDeleteLibraryItemsDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen} />
         <EditSequenceDialog open={editSequenceOpen} onOpenChange={setEditSequenceOpen} />

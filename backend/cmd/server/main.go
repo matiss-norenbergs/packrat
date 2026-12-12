@@ -31,6 +31,7 @@ import (
 	"packrat/backend/internal/sysevents"
 	"packrat/backend/internal/thumbnailenhance"
 	"packrat/backend/internal/twofactor"
+	"packrat/backend/internal/waveform"
 	"packrat/backend/internal/ws"
 )
 
@@ -233,6 +234,9 @@ func run() error {
 	imageBackfillMgr := imagebackfill.NewManager(cfg.MediaRoot, cfg.ImagesRoot, cfg.FFmpegPath, libraryRepo, artistsRepo, collectionsRepo)
 	imageBackfillMgr.SetShutdown(ctx, tasks)
 	imageBackfillMgr.SetEvents(events)
+	waveformMgr := waveform.NewManager(cfg.MediaRoot, cfg.ImagesRoot, cfg.FFmpegPath, cfg.FFProbePath, libraryRepo, mgr.ItemLocks(), hub)
+	waveformMgr.SetShutdown(ctx, tasks)
+	waveformMgr.SetEvents(events)
 	frameMatchJobs := framematch.NewJobStore()
 	frameMatchJobs.SetBaseContext(ctx)
 	frameMatchQueueRepo := repository.NewFrameMatchQueueRepo(conn)
@@ -405,6 +409,7 @@ func run() error {
 		YtDlp:                             ytdlpSvc,
 		JellyfinClient:                    jellyfinClient,
 		ImageBackfillManager:              imageBackfillMgr,
+		WaveformManager:                   waveformMgr,
 		Background:                        bgtasks.Runner{Ctx: ctx, Tracker: tasks},
 		FrameMatchJobs:                    frameMatchJobs,
 		FrameMatchQueueRepo:               frameMatchQueueRepo,

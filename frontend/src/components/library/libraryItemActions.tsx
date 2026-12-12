@@ -2,6 +2,8 @@ import { useState } from "react"
 import type { ReactNode } from "react"
 import {
   ArrowLeftRight,
+  AudioLines,
+  AudioWaveform,
   BookmarkPlus,
   Camera,
   Copy,
@@ -50,6 +52,8 @@ import {
   useRefreshLibraryItemMetadata,
 } from "@/hooks/useLibrary"
 import { upscaleConfirmText } from "./thumbnailEnhanceable"
+import { canHaveWaveform } from "./waveformEligible"
+import { useDeleteWaveform, useGenerateWaveform } from "@/hooks/useWaveform"
 import { useFeatureEnabled } from "@/hooks/useFeature"
 import { useAddToCompareList, useCompareList, useRemoveFromCompareList } from "@/hooks/useCompareList"
 import { useSettings } from "@/hooks/useSettings"
@@ -85,6 +89,7 @@ const pruneSeparators = (list: LibraryItemAction[]): LibraryItemAction[] => {
   const out: LibraryItemAction[] = []
   for (const a of list) {
     const entry = "items" in a ? { ...a, items: pruneSeparators(a.items) } : a
+    if ("items" in entry && entry.items.length === 0) continue
     if ("separator" in entry && (out.length === 0 || "separator" in out[out.length - 1])) continue
     out.push(entry)
   }
@@ -159,6 +164,8 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
   const sharpenThumbnail = useSharpenThumbnailItems()
   const upscaleThumbnail = useUpscaleThumbnailItems()
   const saveThumbnailToGallery = useSaveThumbnailToGallery()
+  const generateWaveform = useGenerateWaveform()
+  const deleteWaveform = useDeleteWaveform()
 
   const compareListEnabled = useFeatureEnabled("featureCompareListEnabled")
   const frameMatchingEnabled = useFeatureEnabled("featureFrameMatchingEnabled")
@@ -367,6 +374,16 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
             disabled: !hasThumbnail,
             onSelect: () => open(it, "deleteThumbnailWarning"),
           },
+        ]),
+      },
+      {
+        key: "waveform",
+        label: "Waveform",
+        icon: <AudioWaveform />,
+        // Manual only: nothing generates a waveform on its own. An empty submenu (a ghost, an image) is dropped.
+        items: compact([
+          canHaveWaveform(it) && !it.hasWaveform && { key: "waveform-generate", label: "Generate waveform", icon: <AudioLines />, onSelect: () => generateWaveform.mutate(it.id) },
+          !!it.hasWaveform && { key: "waveform-delete", label: "Delete waveform", icon: <Trash2 />, destructive: true, onSelect: () => deleteWaveform.mutate(it.id) },
         ]),
       },
       { key: "sep-3", separator: true },

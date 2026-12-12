@@ -7,6 +7,7 @@ import { notifyDesktop, notifyDesktopAsync, notifyEvent, notifyEventAsync } from
 import { getInvalidationScheduler, invalidateLibraryContent } from "@/lib/queryInvalidation"
 import { setSocketOpen } from "@/lib/socketState"
 import { connectDownloadsSocket } from "@/lib/ws"
+import { createWaveformProgressToast } from "@/lib/waveformProgress"
 import { downloadProgressQueryKey, downloadsQueryKey, type DownloadProgressMap } from "./useDownloads"
 import {
   thumbnailEnhancementActiveItemQueryKey,
@@ -93,6 +94,7 @@ export function useDownloadsSocket() {
     const scheduler = getInvalidationScheduler(queryClient)
     const refreshDownloads = () => scheduler.schedule([downloadsQueryKey])
     const refreshLibrary = () => invalidateLibraryContent(queryClient, { coalesce: true })
+    const waveformToast = createWaveformProgressToast()
     const dropProgress = (downloadId: number) =>
       queryClient.setQueryData<DownloadProgressMap>(downloadProgressQueryKey, (prev) => {
         if (!prev || !(downloadId in prev)) return prev
@@ -192,6 +194,12 @@ export function useDownloadsSocket() {
           )
           break
         }
+        case "waveform_progress": {
+          waveformToast.handle(event.payload)
+          // The item gained its waveform: refetch so its player picks it up without a reload.
+          if (event.payload.status === "success") refreshLibrary()
+          break
+        }
         case "backup_completed": {
           queryClient.invalidateQueries({ queryKey: backupHistoryQueryKey })
           notifyDesktop("Scheduled backup failed", event.payload.errorMessage)
@@ -248,6 +256,7 @@ export function useDownloadsSocket() {
       current.addEventListener("close", () => {
         if (stopped || retired) return
         setSocketOpen(false)
+        waveformToast.reset()
         // Desktop only (no-op on the web): a dropped socket on an idle page is often the first sign
         // the server went away — no request is in flight to notice it.
         void reportNetworkFailure()

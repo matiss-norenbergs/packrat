@@ -681,6 +681,26 @@ one request, one database transaction. If anything in it is blocked (an active d
 is not the item's) nothing is deleted and the message says why; ids that no longer exist are simply
 ignored. Files (backups, gallery images) are removed only after the rows are gone.
 
+### Waveforms
+
+An item can have a **waveform**: a row of peak bars drawn on the player's seek bar. It is generated only when you
+ask for it. Nothing does it after a download, there is no Settings switch and no "generate the missing ones".
+
+- **One item** — the actions menu has a **Waveform** submenu after Thumbnail: **Generate waveform** (when the item
+  has none) or **Delete waveform** (when it has one). Ghosts and images have no submenu, and neither does an item
+  that is being downloaded.
+- **A selection** — **Bulk operations → Waveform → Generate waveforms… / Delete waveforms…**, each confirmed in a
+  dialog showing how many items are selected. Generate skips items that already have one, images, items without a
+  file and items being downloaded, and the message afterwards says how many it left out.
+- Generation runs in the background, one item at a time, and one toast follows the run (`2 of 5`, then how many
+  were generated, skipped and failed). A file with no audio stream is skipped with that reason; it is not an error.
+- A waveform describes one version of the file, so it is removed when the media changes or goes away: an accepted
+  trim, a redownload (from the same or another URL), deleting the file, or a missing-file scan turning the item
+  into a ghost. Moving or renaming the item keeps it.
+- Waveforms are not part of a backup export; generate them again after an import.
+
+See [Media player](#media-player) for how it looks.
+
 ### Thumbnail gallery
 
 Every library item can keep a small gallery of saved candidate thumbnail images — separate from
@@ -1002,6 +1022,13 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
 - **Mini player** — a compact bar: cover (audio), play/pause, seek bar, time and volume; no settings
   cog or fullscreen (a click plays/pauses at once). The compare cells use the same compact bar plus a fullscreen
   button.
+- **Waveform** — when the item has a [waveform](#waveforms), the thin seek line is replaced by a strip of bars:
+  muted ahead, your accent color (slightly lightened) behind the playhead, with the buffered ranges as a thin line
+  underneath. It shows on the item page (video, audio and touch mode) and in the compare cells, where it is shorter
+  so the one-row bar keeps its height. Seeking, the time bubble and the keyboard work the same, and on a touch
+  screen the area you can drag is at least 44 px tall. A locked private item loads none. The Browse mini player and
+  the compare page's global bar keep the plain line. It appears or disappears as soon as the waveform is generated
+  or removed, without a reload.
 - **Can't be played** — when the browser can't decode a file (unsupported codec/container, damaged
   or unreachable file) the player shows "This file can't be played in the browser" with the reason
   when known, instead of a black box.

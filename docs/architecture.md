@@ -44,6 +44,7 @@ backend/
     strayfiles/              finds files on disk no DB record references (Settings → Library → Find
                              Stray Files); report-only until a delete is requested; paths are
                              matched case-insensitively (conservative on case-insensitive mounts)
+    waveform/                peak files for the player's seek bar and the one-at-a-time generation queue (see Waveforms)
     ratelimit/               in-memory throttling of failed logins (delays only; see Login throttling)
     twofactor/               TOTP, secret-at-rest encryption, recovery codes, login challenges
     bgtasks/                 goroutine tracker for graceful shutdown (Go/Wait) and terminal-write contexts
@@ -1710,6 +1711,29 @@ the sidecar's extension; `fsutil.IsThumbTmpName` matches that exact shape (`IsIn
 the metadata-embed temp). A crash between steps 1 and 5 leaves such a file; the importer scan and the
 stray-files scan ignore it, and the startup `fsutil.CleanStaleEmbedTemps` (regular files only, older
 than 5 minutes) removes abandoned ones along with `.packrat-embed-*`.
+
+## Waveforms (`internal/waveform`)
+
+**Derived data, manual only.** `library.waveform_path` points at `ImagesRoot/library/<id>/waveform/<uid>.json`
+(`{"peaks": [...]}`, 1500 values of 0–255, 3–6 KB), written to a temp file and renamed. It is never generated on its
+own and never exported by a backup: it can always be made again from the media. ffmpeg stays a subprocess: the
+audio is decoded to 8 kHz mono PCM through a pipe and reduced to peaks in Go, with no temporary media file and
+bounded memory whatever the length.
+
+**One at a time.** `waveform.Manager` queues and de-duplicates requests, holds the per-item lock (`itemlock`) while
+it works, and records the result with a conditional update on the media path, so a file that moved or changed
+meanwhile does not get the old file's waveform. Progress goes out as `waveform_progress`; failures leave a warning
+in the System log.
+
+**Invalidation rule:** every writer that replaces or removes an item's media sets `waveform_path = NULL` in the same
+statement as its change and removes the file: trim accept, redownload, ghost completion, delete file (single and
+bulk) and the missing-file scan. Move and rename need nothing, the file is filed under the item id. **A new code
+path that rewrites media must do the same.** The stray-files scan treats `library/<id>/waveform/*` not referenced by
+the column as stray.
+
+In the player, `useWaveform` caches peaks by item id and path (outside the `["library"]` query prefix) and
+`SeekBar` draws two SVG rows, the accent one inside the width-clipped played layer. Without peaks the seek bar's
+DOM is unchanged.
 
 ## Frame matching
 

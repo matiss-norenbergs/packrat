@@ -5,6 +5,8 @@ import type {
   ArtistImage,
   ArtistImageCandidate,
   AuthStatus,
+  GenerateWaveformsResult,
+  Waveform,
   BackupContentPreview,
   BackupEnvelope,
   BackupHistoryEntry,
@@ -777,6 +779,26 @@ export function fetchLibraryItemTrimFrames(id: number, start: number, end: numbe
 
 export function fetchLibraryItem(id: number, signal?: AbortSignal): Promise<LibraryItem> {
   return request<LibraryItem>(`/library/${id}`, { signal })
+}
+
+export function fetchWaveform(id: number, signal?: AbortSignal): Promise<Waveform> {
+  return request<Waveform>(`/library/${id}/waveform`, { signal })
+}
+
+export function generateWaveform(id: number): Promise<GenerateWaveformsResult> {
+  return request<GenerateWaveformsResult>(`/library/${id}/waveform`, { method: "POST" })
+}
+
+export function deleteWaveform(id: number): Promise<void> {
+  return request<void>(`/library/${id}/waveform`, { method: "DELETE" })
+}
+
+export function bulkGenerateWaveforms(itemIds: number[]): Promise<GenerateWaveformsResult> {
+  return request<GenerateWaveformsResult>("/library/bulk-waveform", { method: "POST", body: JSON.stringify({ itemIds }) })
+}
+
+export function bulkDeleteWaveforms(itemIds: number[]): Promise<BulkDeleteResponse> {
+  return request<BulkDeleteResponse>("/library/bulk-delete-waveform", { method: "POST", body: JSON.stringify({ itemIds }) })
 }
 
 export function redownloadLibraryItem(id: number): Promise<{ id: number }> {

@@ -1,6 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { bufferedFractions, clamp, formatTime, pointerFraction, seekBy, seekValueText } from "./playerMath"
 import { PLAYER_SEEK_STEP_LARGE_S, PLAYER_SEEK_STEP_S } from "./playerTheme"
+import { WaveformBars } from "./WaveformBars"
+
+// Before the track has been measured (and in environments that cannot measure it).
+const FALLBACK_WAVE_WIDTH_PX = 300
 
 // The player's seek slider: pointer events (mouse, pen, touch drag), buffered ranges, a floating
 // time bubble that follows the pointer, and the ARIA slider contract with arrow-key operation.
@@ -12,6 +16,7 @@ export function SeekBar({
   className = "",
   formatValue,
   alwaysShowHandle = false,
+  peaks,
 }: {
   currentTime: number
   duration: number
@@ -22,8 +27,24 @@ export function SeekBar({
   formatValue?: (value: number) => string
   /** Touch mode: there is no hover, so the handle is always drawn. */
   alwaysShowHandle?: boolean
+  /** Stored peaks (0-255). With them the track is a taller, decorative strip of bars; without them it is unchanged. */
+  peaks?: number[]
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
+  const wave = !!peaks?.length
+  // The played bars sit in a width-clipped layer, so both layers need the track's width in pixels.
+  const [trackWidth, setTrackWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = trackRef.current
+    if (!wave || !el) return
+    const measure = () => setTrackWidth(el.clientWidth)
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [wave])
+  const barsWidth = trackWidth || FALLBACK_WAVE_WIDTH_PX
   const [hover, setHover] = useState<number | null>(null) // fraction under the pointer
   const [drag, setDrag] = useState<number | null>(null) // fraction while dragging
   const dragging = useRef(false) // read by handlers (state would be stale between back-to-back events)
@@ -121,7 +142,7 @@ export function SeekBar({
       }
       aria-disabled={!known || undefined}
       data-slot="player-seek"
-      className={`group/seek relative flex h-(--player-seek-hit) min-w-0 touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ${known ? "cursor-pointer" : "cursor-default"} ${className}`}
+      className={`group/seek relative flex ${wave ? "h-[max(var(--player-seek-hit),var(--player-wave))] pointer-coarse:min-h-11" : "h-(--player-seek-hit)"} min-w-0 touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ${known ? "cursor-pointer" : "cursor-default"} ${className}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -131,21 +152,32 @@ export function SeekBar({
     >
       <div
         ref={trackRef}
-        className={`relative w-full overflow-hidden rounded-full bg-(--player-track-bg) transition-[height] duration-100 motion-reduce:transition-none ${drag != null ? "h-(--player-track-hover)" : "h-(--player-track) group-hover/seek:h-(--player-track-hover) group-focus-visible/seek:h-(--player-track-hover)"}`}
+        className={
+          wave
+            ? "relative h-(--player-wave) w-full overflow-hidden"
+            : `relative w-full overflow-hidden rounded-full bg-(--player-track-bg) transition-[height] duration-100 motion-reduce:transition-none ${drag != null ? "h-(--player-track-hover)" : "h-(--player-track) group-hover/seek:h-(--player-track-hover) group-focus-visible/seek:h-(--player-track-hover)"}`
+        }
       >
+        {wave && (
+          <div aria-hidden className="absolute inset-0">
+            <WaveformBars peaks={peaks} width={barsWidth} className="text-(--player-wave-unplayed)" />
+          </div>
+        )}
         {ranges.map(([a, b], i) => (
           <div
             key={i}
             data-slot="player-buffered"
-            className="absolute inset-y-0 bg-(--player-fg)"
+            className={wave ? "absolute bottom-0 h-0.5 bg-(--player-fg)" : "absolute inset-y-0 bg-(--player-fg)"}
             style={{ insetInlineStart: `${a * 100}%`, width: `${(b - a) * 100}%`, opacity: "var(--player-buffered-opacity)" }}
           />
         ))}
         <div
           data-slot="player-played"
-          className="absolute inset-y-0 start-0 bg-(--player-accent)"
+          className={wave ? "absolute inset-y-0 start-0 overflow-hidden" : "absolute inset-y-0 start-0 bg-(--player-accent)"}
           style={{ width: `${shownFraction * 100}%` }}
-        />
+        >
+          {wave && <WaveformBars peaks={peaks} width={barsWidth} className="text-(--player-wave-played)" />}
+        </div>
       </div>
       <div
         aria-hidden

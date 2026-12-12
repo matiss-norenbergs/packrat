@@ -25,7 +25,7 @@ function item(over: Partial<LibraryItem>): LibraryItem {
     path: "media/f.mp4",
     mediaType: "video",
     thumbnail: "thumbs/t.jpg",
-    thumbnailMediumPath: null,
+    thumbnailMediumPath: null, hasWaveform: false, waveformPath: null,
     blurred: false,
     tags: [],
     status: "ready",

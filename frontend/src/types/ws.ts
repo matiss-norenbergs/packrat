@@ -70,7 +70,20 @@ export interface LibraryChangedPayload {
   reason: "ghost_created" | "ghost_removed"
 }
 
+// WaveformProgressPayload reports one item of a waveform generation run plus the run's counters.
+export interface WaveformProgressPayload {
+  libraryItemId: number
+  status: "processing" | "success" | "skipped" | "failed"
+  reason?: string
+  done: number
+  total: number
+  generated: number
+  skipped: number
+  failed: number
+}
+
 export type WSEvent =
+  | { type: "waveform_progress"; payload: WaveformProgressPayload }
   | { type: "progress"; payload: ProgressPayload }
   | { type: "completed"; payload: CompletedPayload }
   | { type: "failed"; payload: FailedPayload }

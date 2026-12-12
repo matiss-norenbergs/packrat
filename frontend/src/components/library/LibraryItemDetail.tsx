@@ -22,6 +22,7 @@ import { LibraryItemStripTile } from "./LibraryItemStripTile"
 import { useRevealAll } from "./RevealAllContext"
 import { PlayerSkin } from "@/components/player/PlayerSkin"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
+import { useWaveform } from "@/hooks/useWaveform"
 import type { LibraryItem } from "@/types/api"
 
 // The full detail/player view for one library item — video/audio playback,
@@ -82,6 +83,7 @@ export function LibraryItemDetail({
   const videoRef = usePersistedVolume<HTMLVideoElement>()
   const isImage = item.mediaType === "image"
   const isVideo = !isImage && !isAudioFilename(item.filename)
+  const peaks = useWaveform(item, !locked && !isImage)
 
   // resumeAt (mini-player hand-off) wins when present; otherwise fall back
   // to the persisted server-side position powering Continue Watching — only
@@ -188,6 +190,7 @@ export function LibraryItemDetail({
             title={item.title}
             artist={item.artistName ? maskArtist(item.artistId, item.artistName, !locked) : (item.uploader ?? "Unknown artist")}
             coverUrl={item.thumbnail ? libraryMediumThumbnailUrl(item) : null}
+            peaks={peaks}
             className="h-full w-full"
           >
             <audio ref={audioRef}>
@@ -195,7 +198,7 @@ export function LibraryItemDetail({
             </audio>
           </PlayerSkin>
         ) : (
-          <PlayerSkin key={item.path} mediaRef={videoRef} kind="video" variant="full" className="h-full w-full">
+          <PlayerSkin key={item.path} mediaRef={videoRef} kind="video" variant="full" className="h-full w-full" peaks={peaks}>
             <video ref={videoRef} className="h-full w-full object-contain">
               <source src={mediaFileUrl(item.path)} />
             </video>

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { renderHook } from "@testing-library/react"
+import { renderHook, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { mockFetch } from "@/test/mockApi"
+import { callsTo, mockFetch } from "@/test/mockApi"
 import type { LibraryItem } from "@/types/api"
 import { toContextMenuItems, useLibraryItemActions, type LibraryItemAction } from "./libraryItemActions"
 
@@ -147,5 +147,35 @@ describe("library item actions", () => {
     expect(defs.some((d) => "separator" in d)).toBe(true)
     const del = defs.at(-1)
     expect(del && "onSelect" in del && del.destructive).toBe(true)
+  })
+})
+
+describe("library item actions: waveform", () => {
+  const submenu = (over: Partial<LibraryItem>) => {
+    const entry = actions(make(over)).find((a) => a.key === "waveform")
+    return entry && "items" in entry ? tree(entry.items) : undefined
+  }
+
+  it("offers Generate without a waveform and Delete with one, right after Thumbnail", () => {
+    expect(submenu({ hasWaveform: false })).toEqual(["Generate waveform"])
+    expect(submenu({ hasWaveform: true })).toEqual(["Delete waveform (destructive)"])
+    const keys = actions(make()).map((a) => a.key)
+    expect(keys[keys.indexOf("thumbnail") + 1]).toBe("waveform")
+  })
+
+  it("has no Waveform entry for a ghost, an image or an item being downloaded", () => {
+    for (const over of [{ status: "ghost", path: "" }, { mediaType: "image" }, { activeDownloadId: 3 }] as Partial<LibraryItem>[]) {
+      const list = actions(make(over))
+      expect(list.length).toBeGreaterThan(0)
+      expect(list.map((a) => a.key)).not.toContain("waveform")
+    }
+  })
+
+  it("asks the server for the item's waveform", async () => {
+    const fetch = mockFetch((url) => (url.endsWith("/waveform") ? { status: 202, body: { queued: 1, skippedExisting: 0, skippedIneligible: 0 } } : { status: 200, body: [] }))
+    const entry = actions(make()).find((a) => a.key === "waveform")
+    const generate = entry && "items" in entry ? entry.items[0] : undefined
+    if (generate && "onSelect" in generate) generate.onSelect?.()
+    await waitFor(() => expect(callsTo(fetch, "/library/1/waveform")).toHaveLength(1))
   })
 })

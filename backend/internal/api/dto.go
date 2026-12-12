@@ -392,6 +392,8 @@ type LibraryItemResponse struct {
 	Thumbnail               *string  `json:"thumbnail"`
 	ThumbnailSmallPath      *string  `json:"thumbnailSmallPath"`
 	ThumbnailMediumPath     *string  `json:"thumbnailMediumPath"`
+	HasWaveform             bool     `json:"hasWaveform"`
+	WaveformPath            *string  `json:"waveformPath"` // cache key: changes on every regeneration
 	ThumbnailWidth          *int     `json:"thumbnailWidth"`
 	ThumbnailHeight         *int     `json:"thumbnailHeight"`
 	Description             *string  `json:"description"`
@@ -480,6 +482,8 @@ func toLibraryItemResponse(item models.LibraryItem, blurred bool, tags []string,
 		Thumbnail:               item.Thumbnail,
 		ThumbnailSmallPath:      item.ThumbnailSmallPath,
 		ThumbnailMediumPath:     item.ThumbnailMediumPath,
+		HasWaveform:             item.WaveformPath != nil,
+		WaveformPath:            item.WaveformPath,
 		ThumbnailWidth:          item.ThumbnailWidth,
 		ThumbnailHeight:         item.ThumbnailHeight,
 		Description:             item.Description,
@@ -617,6 +621,21 @@ type BulkDeleteLibraryItemsRequest struct {
 type BulkDeleteLibraryItemFilesRequest struct {
 	ItemIDs         []int64 `json:"itemIds" binding:"required,min=1"`
 	DeleteThumbnail bool    `json:"deleteThumbnail"`
+}
+
+// BulkWaveformRequest is the body of the bulk generate and bulk delete
+// waveform endpoints.
+type BulkWaveformRequest struct {
+	ItemIDs []int64 `json:"itemIds" binding:"required,min=1"`
+}
+
+// GenerateWaveformsResponse answers a single or bulk generate request. Reason
+// is set only when a single item was skipped.
+type GenerateWaveformsResponse struct {
+	Queued            int    `json:"queued"`
+	SkippedExisting   int    `json:"skippedExisting"`
+	SkippedIneligible int    `json:"skippedIneligible"`
+	Reason            string `json:"reason,omitempty"`
 }
 
 // BulkRedownloadLibraryItemsRequest is the "Download file(s)" bulk

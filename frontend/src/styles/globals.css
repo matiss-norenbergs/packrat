@@ -358,6 +358,10 @@
     --ring: oklch(0.708 0 0);
     --player-track-bg: color-mix(in oklab, var(--player-fg) 28%, transparent);
     --player-hover-bg: color-mix(in oklab, var(--player-fg) 16%, transparent);
+    /* Waveform seek bar. Played bars are the accent, lightened because the light-mode accents alone miss 3:1
+       against the dark scrim at this size of mark. */
+    --player-wave-played: color-mix(in oklab, var(--player-accent), white 15%);
+    --player-wave-unplayed: color-mix(in oklab, var(--player-fg) 45%, transparent);
 }
 [data-accent="mono"]:not(.dark) .player-skin {
     --player-accent: var(--player-fg);

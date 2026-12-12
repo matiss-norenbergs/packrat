@@ -18,6 +18,7 @@ import {
   PLAYER_TAP_SLOP_PX,
   PLAYER_TOUCH_SKIP_S,
   PLAYER_VOLUME_STEP,
+  PLAYER_WAVE_COMPACT_PX,
   playerCssVars,
 } from "./playerTheme"
 import { PLAYER_HOT_ZONE_FRACTION } from "./playerTheme"
@@ -77,6 +78,7 @@ export function PlayerSkin({
   shortcuts = "hover-or-focus",
   titleOverlay,
   compactFullscreen = false,
+  peaks,
   className = "",
   children,
 }: {
@@ -103,6 +105,8 @@ export function PlayerSkin({
    * cells set it. Still needs a working Fullscreen API (or the iPhone native player), like the full variant.
    */
   compactFullscreen?: boolean
+  /** The item's stored waveform (0-255 per bucket); draws the seek bar as bars. */
+  peaks?: number[]
   /** Sizing of the frame (the host decides how tall the player is). */
   className?: string
   children: ReactNode
@@ -447,7 +451,7 @@ export function PlayerSkin({
   const progress = state.duration > 0 ? clamp(state.currentTime / state.duration, 0, 1) : 0
   const vars = {
     ...playerCssVars(),
-    ...(compact ? { "--player-bar-inset": `${PLAYER_COMPACT_INSET_PX}px` } : {}),
+    ...(compact ? { "--player-bar-inset": `${PLAYER_COMPACT_INSET_PX}px`, "--player-wave": `${PLAYER_WAVE_COMPACT_PX}px` } : {}),
   }
 
   const paint = barPaint({ overlay, fullscreen: inFullscreen, visible: showBar, fx })
@@ -465,6 +469,7 @@ export function PlayerSkin({
       onUnmute={onUnmute}
       onMenuOpenChange={setMenuOpen}
       menuContainer={frameEl}
+      peaks={peaks}
       onFocus={() => setKbFocus(!pointerFocusRef.current)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false)
@@ -495,6 +500,7 @@ export function PlayerSkin({
         isFullscreen={isFullscreen}
         onMenuOpenChange={setMenuOpen}
         menuContainer={frameEl}
+        peaks={peaks}
       />
     </div>
   )

@@ -29,7 +29,7 @@ const ITEM = {
   mediaType: "video",
   thumbnail: null,
   thumbnailSmallPath: null,
-  thumbnailMediumPath: null,
+  thumbnailMediumPath: null, hasWaveform: false, waveformPath: null,
   description: null,
   tags: [],
   status: "available",

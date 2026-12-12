@@ -30,7 +30,7 @@ function item(id: number, over: Partial<LibraryItem> = {}): LibraryItem {
     mediaType: "video",
     thumbnail: null,
     thumbnailSmallPath: null,
-    thumbnailMediumPath: null,
+    thumbnailMediumPath: null, hasWaveform: false, waveformPath: null,
     description: null,
     tags: [],
     status: "available",
