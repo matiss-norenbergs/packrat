@@ -34,7 +34,7 @@ const MAX_VISIBLE_TAGS = 2
 // blurred item (thumbnail hover, click-to-reveal title) subscribe, and only on blurred cards.
 // (The variants are written out in full below: Tailwind only generates classes it finds verbatim in the source.)
 
-function CardThumbnail({ item, thumbUrl, revealed }: { item: LibraryItem; thumbUrl: string; revealed: boolean }) {
+export function CardThumbnail({ item, thumbUrl, revealed }: { item: LibraryItem; thumbUrl: string; revealed: boolean }) {
   const { toggleItem } = useRevealActions()
   const props = {
     src: thumbUrl,
@@ -55,13 +55,14 @@ function BlurredCardThumbnail(props: Omit<ComponentProps<typeof BlurredThumbnail
   return <BlurredThumbnail {...props} onToggleReveal={selectionActive ? () => {} : props.onToggleReveal} interactive={!selectionActive} />
 }
 
-function CardTitle({ item, revealed }: { item: LibraryItem; revealed: boolean }) {
+// `className` is the text style (the Showcase card makes it bigger); the click-to-reveal behavior is the same.
+export function CardTitle({ item, revealed, className = "line-clamp-2 text-sm font-medium" }: { item: LibraryItem; revealed: boolean; className?: string }) {
   const { toggleItem } = useRevealActions()
   const selectionActive = useSelectionActive()
   const number = item.sequenceNumber != null && `${item.sequenceNumber}. `
   if (selectionActive || !item.blurred) {
     return (
-      <p className="line-clamp-2 text-sm font-medium">
+      <p className={className}>
         {number}
         {item.blurred && !revealed ? hashText(item.title) : item.title}
       </p>
@@ -71,7 +72,7 @@ function CardTitle({ item, revealed }: { item: LibraryItem; revealed: boolean })
     <Tooltip>
       <TooltipTrigger asChild>
         <p
-          className={cn("line-clamp-2 cursor-pointer text-sm font-medium", REVEAL_TEXT_FOCUS_CLASS)}
+          className={cn(className, "cursor-pointer", REVEAL_TEXT_FOCUS_CLASS)}
           {...revealToggleProps(revealed, () => toggleItem(item.id), "title")}
         >
           {number}

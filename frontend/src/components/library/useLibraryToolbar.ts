@@ -7,6 +7,7 @@ import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { useTags } from "@/hooks/useTags"
 import { useFeatureEnabled } from "@/hooks/useFeature"
 import type { LibrarySortDir, LibrarySortKey } from "@/lib/libraryFilters"
+import { libraryViewOf, type LibraryViewMode } from "@/lib/libraryView"
 import type { FrameMatchMode } from "@/types/api"
 import { useSelection } from "./SelectionContext"
 import { bulkEnhanceAvailable } from "./thumbnailEnhanceable"
@@ -57,7 +58,7 @@ export function useLibraryToolbar() {
   // the Filters & Sort dialog below, just surfaced in a Popover instead of a
   // Dialog, so opening the popover doesn't touch anything until Apply.
   const [draftMode, setDraftMode] = useState<"manage" | "details">("manage")
-  const [draftView, setDraftView] = useState<"grid" | "folders" | "list">("grid")
+  const [draftView, setDraftView] = useState<LibraryViewMode>("grid")
   const [draftPagination, setDraftPagination] = useState(PAGINATION_DISABLED)
   // Draft copies of the filter/sort controls that live inside the dialog —
   // edits only touch this local state, so opening the picker doesn't
@@ -70,8 +71,7 @@ export function useLibraryToolbar() {
   const [draftTags, setDraftTags] = useState<string[]>([])
   const [draftHideGhosts, setDraftHideGhosts] = useState(false)
 
-  const view =
-    settings?.libraryView === "folders" ? "folders" : settings?.libraryView === "list" ? "list" : "grid"
+  const view = libraryViewOf(settings?.libraryView)
   const mode = (settings?.libraryMode as "manage" | "details") || "manage"
   const search = searchParams.get("q") ?? ""
   const { sort, baseline: baselineSort, setSort, saveSortAsDefault } = useLibrarySort()

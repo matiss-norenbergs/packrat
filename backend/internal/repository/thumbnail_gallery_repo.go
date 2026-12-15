@@ -152,3 +152,74 @@ func scanThumbnailGalleryRow(s rowScanner) (models.ThumbnailGalleryImage, error)
 	}
 	return img, nil
 }
+
+// GalleryPreviewMaxImages is how many images of an item's set a gallery preview carries.
+const GalleryPreviewMaxImages = 8
+
+// PreviewsByLibraryItemIDs batch-fetches the gallery preview of a page of
+// library items in one grouped query (window functions), the same shape as
+// CountsByLibraryItemIDs. The set an item previews is its favorites when it
+// has any, otherwise all its images, ordered like the gallery's default view
+// (the frontend's applyGalleryView with "frame-time-saved" ascending): earliest
+// frame first, ties by id, images without a frame time last, by id. At most
+// limit images per item are returned; Total is the size of the whole set. ids
+// without gallery images are absent from the map.
+func (r *ThumbnailGalleryRepo) PreviewsByLibraryItemIDs(ctx context.Context, ids []int64, limit int) (map[int64]models.GalleryPreview, error) {
+	out := make(map[int64]models.GalleryPreview, len(ids))
+	if len(ids) == 0 || limit <= 0 {
+		return out, nil
+	}
+
+	err := inChunks(ids, inChunkSize-1, func(chunk []int64) error {
+		rows, err := r.db.QueryContext(ctx, `
+			WITH g AS (
+				SELECT *, MAX(is_favorite) OVER (PARTITION BY library_item_id) AS set_has_favorites
+				FROM thumbnail_gallery
+				WHERE library_item_id IN (`+placeholderList(len(chunk))+`)
+			), s AS (
+				SELECT g.*,
+					COUNT(*) OVER (PARTITION BY library_item_id) AS set_total,
+					ROW_NUMBER() OVER (
+						PARTITION BY library_item_id
+						ORDER BY timestamp_seconds IS NULL, timestamp_seconds, id
+					) AS rn
+				FROM g
+				WHERE set_has_favorites = 0 OR is_favorite = 1
+			)
+			SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at, set_total
+			FROM s WHERE rn <= ?
+			ORDER BY library_item_id, rn`, append(anySlice(chunk), limit)...)
+		if err != nil {
+			return fmt.Errorf("batch-loading thumbnail gallery previews: %w", err)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var total int
+			img, err := scanThumbnailGalleryRow(rowScannerWith{rows, &total})
+			if err != nil {
+				return fmt.Errorf("scanning thumbnail gallery preview row: %w", err)
+			}
+			p := out[img.LibraryItemID]
+			p.Images = append(p.Images, img)
+			p.Total = total
+			out[img.LibraryItemID] = p
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// rowScannerWith scans the eight gallery columns plus one extra trailing
+// column into extra, so the preview query reuses scanThumbnailGalleryRow.
+type rowScannerWith struct {
+	rows  *sql.Rows
+	extra *int
+}
+
+func (s rowScannerWith) Scan(dest ...any) error {
+	return s.rows.Scan(append(dest, s.extra)...)
+}

@@ -57,6 +57,7 @@ func TestValidSettingEnum(t *testing.T) {
 		{SettingDefaultDownloadType, "audio", true},
 		{SettingDefaultDownloadType, "gif", false},
 		{SettingLibraryView, "folders", true},
+		{SettingLibraryView, "showcase", true},
 		{SettingLibraryView, "table", false},
 		{SettingLibraryMode, "details", true},
 		{SettingLibraryMode, "edit", false},

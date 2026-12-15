@@ -1,6 +1,8 @@
 import { LibraryFolderView } from "@/components/library/LibraryFolderView"
 import { LibraryGrid } from "@/components/library/LibraryGrid"
 import { LibraryListView } from "@/components/library/LibraryListView"
+import { LibraryShowcaseView } from "@/components/library/LibraryShowcaseView"
+import { libraryViewOf } from "@/lib/libraryView"
 import { LibraryToolbar } from "@/components/library/LibraryToolbar"
 import { RevealAllFloatingAction } from "@/components/library/RevealAllFloatingAction"
 import { SelectionProvider } from "@/components/library/SelectionContext"
@@ -9,8 +11,7 @@ import { PageHeader } from "@/components/ui/page-header"
 
 export function LibraryPage() {
   const { data: settings } = useSettings()
-  const view =
-    settings?.libraryView === "folders" ? "folders" : settings?.libraryView === "list" ? "list" : "grid"
+  const view = libraryViewOf(settings?.libraryView)
 
   if (view === "list") {
     // The list owns its height like the table pages: a flex column that fills <main>, so only the table's scroll box scrolls.
@@ -36,7 +37,7 @@ export function LibraryPage() {
         <div className="shrink-0 border-b pb-3">
           <LibraryToolbar />
         </div>
-        {view === "folders" ? <LibraryFolderView /> : <LibraryGrid />}
+        {view === "folders" ? <LibraryFolderView /> : view === "showcase" ? <LibraryShowcaseView /> : <LibraryGrid />}
       </div>
     </SelectionProvider>
   )

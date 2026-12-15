@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-15
+- **Showcase, a fourth Library view** — pick it in the display settings cog next to Grid, Folders and List. One large card per row: the item's thumbnail, its title and artist, and a mosaic of its thumbnail-gallery images (its favorites if it has any, otherwise all of them; with more than 8, seven pictures and a "+N" that opens the gallery). A tile opens the image viewer. It always pages, 50 per page, whatever the pagination setting says (the cog disables that control while Showcase is chosen), and ignores the Manage/Details mode for now. Private items stay blurred and load no gallery image until revealed. API: `library_view` accepts `showcase`; `GET /api/library?include=galleryPreview` (requires `page`) adds a `galleryPreview` to items that have gallery images.
+
 ## 2026-12-12
 - **Autoplay switch in the player's settings menu** — the cog now has two rows: Speed, a submenu with the playback speeds, and an Autoplay switch for the same setting as Settings → Library (in the Android app, this device's override). It applies to the next item you open.
 - **Private items keep volume, resume position and autoplay after you reveal them** — on the item page these were set up only once, before a locked item had a player, so a revealed private item opened at full volume, from the start, and never autoplayed. Moving from one item to another on the page keeps the volume too.

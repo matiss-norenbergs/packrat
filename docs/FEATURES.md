@@ -390,6 +390,34 @@ not per-browser):
   with the tooltip "Inherited from <ancestor>".
 - **List** — a table of the current page (see [List view](#list-view) below). It always ends in the table footer: with
   pagination off it is count-only ("N items", no page buttons).
+- **Showcase** — one large card per row (never side by side), centered and at most about 1100 px wide, each showing the item's
+  thumbnail and a mosaic of its thumbnail-gallery images. Search, filters, sort, selection and Bulk operations work as in the
+  grid, and so do the card's checkbox, "⋮" menu and play button. It **always pages**, 50 items per page, whatever the
+  pagination setting says (the footer is always shown, even for one page); in the display settings cog the Pagination control is
+  disabled with "Showcase always shows 50 per page." while Showcase is chosen, and your saved pagination applies to the other
+  views as before. It ignores the display **Mode** for now (no details rows, chips or tags). Why it pages: see
+  [architecture](architecture.md#library-showcase-view).
+  - *The card.* Wide (the card is at least 900 px wide): the thumbnail on the left (16:9, 480×270, with the selection checkbox top
+    left and the "⋮" menu top right) and, right of it, the title (semibold) and the artist (muted; the uploader or "Uncategorized"
+    without one), with the mosaic under them. The card is a fixed 304 px tall. Narrower than 900 px the card stacks: thumbnail on
+    top at full width, then the text, then the mosaic; every stacked card has the same height (a card without a mosaic reserves
+    the space of one), and the layout follows the card's own width, not the window's. Clicking the thumbnail behaves as in the
+    grid (a private item's thumbnail reveals; the play button opens the item).
+  - *The mosaic* is a 4×2 grid of 4:3 tiles with a 6 px gap. If the item has **any favorite** gallery images, only the favorites
+    are used, otherwise all gallery images, in the gallery's default order (earliest frame first, then date saved; images without
+    a frame time last). With up to 8 images in that set they all show. With more than 8 the card shows the first 7 and a "+N" cell,
+    N = the set's size − 7 (12 images: 7 pictures and "+5"). A tile opens the fullscreen image viewer at that image, over the
+    pictures the card shows (not the whole set); "+N" opens the item's thumbnail gallery dialog (as the menu's "View Gallery…").
+    Tiles use the resized image URLs and are real buttons named "View thumbnail 3 of 12". While a tile click would otherwise
+    select (a selection is under way) it selects instead.
+  - *No gallery images* — the mosaic area is a dashed box saying "No gallery images" (an image item has no gallery, so it always
+    shows this). A **ghost** item shows the placeholder thumbnail and no mosaic.
+  - *Private items.* While locked (private and not revealed) the thumbnail is blurred and the title and artist are masked exactly
+    as on the grid card (click to reveal or hide); the mosaic shows blurred neutral placeholders and requests no image (the "+N"
+    count still shows), and nothing in it is clickable. Revealed, the real tiles appear. Accessible names never carry the real
+    name.
+  - *Windowed.* Only the cards near the window are in the page, so a page of 50 opens and scrolls smoothly. A gallery change
+    (favorite, save, remove) shows in the card without a reload.
 
 **Toolbar**: full-text search (title/uploader/artist/description, backed by SQLite FTS5), a sort
 key (date added, title, filename, year, duration, sequence #, season & episode) + ascending/descending toggle, a collection filter
@@ -404,7 +432,8 @@ The Browse item page uses the saved sort (or the default) and cannot change it.
 
 ### Cards
 
-The display settings cog (**Mode**) picks what the grid and Folders cards show. **Manage** (the default): thumbnail, title,
+The display settings cog has **Mode**, **View** (Grid, Folders, List, Showcase) and **Pagination** (disabled while Showcase is chosen; it
+always pages by 50). **Mode** picks what the grid and Folders cards show (Showcase ignores it). **Manage** (the default): thumbnail, title,
 artist or uploader, duration and tags. **Details**: the same, then a list (Collection, Artist, Year, Season/Episode, File size,
 Added, Source URL) that ends in one row of small chips. An item without a given thing has no chip for it:
 

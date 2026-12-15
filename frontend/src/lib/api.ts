@@ -484,6 +484,7 @@ export function fetchLibraryQuery(params: LibraryQueryParams, signal?: AbortSign
   if (params.sortDir) search.set("sortDir", params.sortDir)
   if (params.page != null) search.set("page", String(params.page))
   if (params.pageSize != null) search.set("pageSize", String(params.pageSize))
+  if (params.include) search.set("include", params.include)
   const qs = search.toString()
   return request<LibraryListResponse>(`/library${qs ? `?${qs}` : ""}`, { signal })
 }
