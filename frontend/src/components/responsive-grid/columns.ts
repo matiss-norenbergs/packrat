@@ -36,6 +36,14 @@ export const COLUMN_PRESETS = {
     // LibraryCard's `contain-intrinsic-size: auto 280px`.
     estimateRowHeight: 280,
   },
+  /** The Library's Showcase view: one card per row, 16px gap. The card centres itself and caps its own width. */
+  showcase: {
+    className: "grid grid-cols-1 gap-4",
+    breakpoints: [{ minWidth: 0, columns: 1 }],
+    gap: 16,
+    // The wide layout's card height (the card's `@[900px]:h-[304px]`); the stacked layout is measured.
+    estimateRowHeight: 304,
+  },
   /** The thumbnail gallery's rule: 2 / 4 / 6 columns, 12px gap (the thumbnail gallery dialog). */
   gallery: {
     className: "grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6",

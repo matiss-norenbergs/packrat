@@ -246,6 +246,8 @@ export interface LibraryQueryParams {
   sortDir?: string
   page?: number
   pageSize?: number
+  /** "galleryPreview" adds each item's `galleryPreview`; the server requires `page` with it. Part of the query key. */
+  include?: "galleryPreview"
 }
 
 export interface LibraryListResponse {
@@ -318,6 +320,11 @@ export interface LibraryItem {
   playbackPositionSeconds: number | null
   lastWatchedAt: string | null
   galleryCount: number
+  /**
+   * Only in `GET /api/library?include=galleryPreview` (the Showcase view), and only for an item that has gallery images:
+   * absent otherwise.
+   */
+  galleryPreview?: GalleryPreview
   /** Id of the item's queued/running download (a ghost being downloaded, or a redownload); null when none. */
   activeDownloadId: number | null
 }
@@ -656,6 +663,19 @@ export interface ThumbnailGalleryImage {
   timestampSeconds: number | null
   isFavorite: boolean
   createdAt: string
+}
+
+/** One image of a library item's `galleryPreview`: a gallery image without its `createdAt`. */
+export type GalleryPreviewImage = Omit<ThumbnailGalleryImage, "createdAt">
+
+/**
+ * The Showcase card's slice of an item's gallery: up to 8 images of the set it shows (the favorites when the item has any,
+ * otherwise all its images) in the gallery's default order, and `total`, the size of that whole set (so `total - 7` is the
+ * "+N" when it exceeds 8).
+ */
+export interface GalleryPreview {
+  images: GalleryPreviewImage[]
+  total: number
 }
 
 export interface MissingLibraryFile {

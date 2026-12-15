@@ -11,6 +11,7 @@ import {
   FileText,
   FileX,
   FolderTree,
+  GalleryVertical,
   GitCompare,
   Info,
   LayoutGrid,
@@ -59,6 +60,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { sortCollectionsByPath } from "@/lib/collectionTree"
 import type { LibrarySortKey } from "@/lib/libraryFilters"
+import { SHOWCASE_PAGE_SIZE } from "@/lib/libraryView"
 import { AddGhostLibraryItemDialog } from "./AddGhostLibraryItemDialog"
 import { AddToCompareListDialog } from "./AddToCompareListDialog"
 import { BulkAssignTagsDialog } from "./BulkAssignTagsDialog"
@@ -461,7 +463,7 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
             <Settings className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent aria-label="Library display settings" align="end" className="w-72 space-y-4">
+        <PopoverContent aria-label="Library display settings" align="end" className="w-80 space-y-4">
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Mode</Label>
             <div className="flex gap-1 rounded-md border p-0.5">
@@ -521,6 +523,16 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
                 <List className="h-3.5 w-3.5" />
                 List
               </Button>
+              <Button
+                type="button"
+                variant={draftView === "showcase" ? "secondary" : "ghost"}
+                size="sm"
+                className="flex-1 gap-1.5"
+                onClick={() => setDraftView("showcase")}
+              >
+                <GalleryVertical className="h-3.5 w-3.5" />
+                Showcase
+              </Button>
             </div>
           </div>
 
@@ -528,7 +540,8 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
             <Label htmlFor="library-settings-pagination" className="text-xs text-muted-foreground">
               Pagination
             </Label>
-            <Select value={draftPagination} onValueChange={setDraftPagination}>
+            {/* Showcase pages by itself (SHOWCASE_PAGE_SIZE per page): the saved setting is left alone and applies to the other views. */}
+            <Select value={draftPagination} onValueChange={setDraftPagination} disabled={draftView === "showcase"}>
               <SelectTrigger id="library-settings-pagination" className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -541,6 +554,9 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
                 ))}
               </SelectContent>
             </Select>
+            {draftView === "showcase" && (
+              <p className="text-xs text-muted-foreground">Showcase always shows {SHOWCASE_PAGE_SIZE} per page.</p>
+            )}
           </div>
 
           <Button className="w-full" size="sm" onClick={applyLibrarySettings}>

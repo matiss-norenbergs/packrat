@@ -14,6 +14,33 @@ describe("sameItem", () => {
   })
 })
 
+describe("sameItem with a gallery preview", () => {
+  const img = (id: number, over = {}) => ({ id, imagePath: `g/${id}.jpg`, width: 10, height: 5, timestampSeconds: id, isFavorite: false, ...over })
+  const preview = (images = [img(1), img(2)], total = 2) => ({ images, total })
+  const withPreview = (p?: ReturnType<typeof preview>) => item(1, p ? { galleryPreview: p } : {})
+
+  it("treats a fresh copy with the same images as the same item", () => {
+    expect(sameItem(withPreview(preview()), withPreview(preview()))).toBe(true)
+    expect(sameItem(withPreview(), withPreview())).toBe(true)
+  })
+
+  it("sees a changed total, id, path, size, frame time or favorite flag", () => {
+    const base = withPreview(preview())
+    expect(sameItem(base, withPreview(preview(undefined, 5)))).toBe(false)
+    expect(sameItem(base, withPreview(preview([img(1), img(3)])))).toBe(false)
+    expect(sameItem(base, withPreview(preview([img(1), img(2, { imagePath: "other.jpg" })])))).toBe(false)
+    expect(sameItem(base, withPreview(preview([img(1), img(2, { width: 99 })])))).toBe(false)
+    expect(sameItem(base, withPreview(preview([img(1), img(2, { timestampSeconds: null })])))).toBe(false)
+    expect(sameItem(base, withPreview(preview([img(1), img(2, { isFavorite: true })])))).toBe(false)
+    expect(sameItem(base, withPreview(preview([img(1)])))).toBe(false)
+  })
+
+  it("sees a preview appearing or going away", () => {
+    expect(sameItem(withPreview(), withPreview(preview()))).toBe(false)
+    expect(sameItem(withPreview(preview()), withPreview())).toBe(false)
+  })
+})
+
 describe("useStableItems", () => {
   it("keeps the previous object of an unchanged item and takes the new one of a changed item", () => {
     const first = [item(1), item(2)]

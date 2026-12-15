@@ -19,6 +19,16 @@ function invalidateGalleryCaches(queryClient: QueryClient, libraryItemId: number
   queryClient.invalidateQueries({ queryKey: libraryQueryKey })
 }
 
+// A favorite flag changed: the gallery itself, and the Showcase view's list (its cards show the favorites, or all images
+// when there are none). Lists without gallery previews do not show it, so only the ones that include them refetch.
+function invalidateFavoriteCaches(queryClient: QueryClient, libraryItemId: number) {
+  queryClient.invalidateQueries({ queryKey: thumbnailGalleryQueryKey(libraryItemId) })
+  queryClient.invalidateQueries({
+    queryKey: libraryQueryKey,
+    predicate: (query) => (query.queryKey[2] as { include?: string } | undefined)?.include === "galleryPreview",
+  })
+}
+
 // enabled defaults to true — false while the gallery dialog isn't open yet,
 // same precedent as useLibraryItemMetadataPreview.
 export function useThumbnailGallery(libraryItemId: number, enabled = true) {
@@ -98,7 +108,7 @@ export function useSetThumbnailGalleryFavorite() {
   return useMutation({
     mutationFn: ({ id, galleryId, isFavorite }: { id: number; galleryId: number; isFavorite: boolean }) =>
       bulkSetGalleryFavorites(id, [galleryId], isFavorite),
-    onSuccess: (_data, { id }) => queryClient.invalidateQueries({ queryKey: thumbnailGalleryQueryKey(id) }),
+    onSuccess: (_data, { id }) => invalidateFavoriteCaches(queryClient, id),
     onError: (err: Error) => toast.error(`Failed to update favorite: ${err.message}`),
   })
 }
@@ -114,11 +124,11 @@ export function useSetThumbnailGalleryFavorites() {
     onSuccess: ({ updated, isFavorite }, { id }) => {
       const verb = isFavorite ? "Added to favorites" : "Removed from favorites"
       toast.success(`${verb}: ${updated} image${updated === 1 ? "" : "s"}`)
-      queryClient.invalidateQueries({ queryKey: thumbnailGalleryQueryKey(id) })
+      invalidateFavoriteCaches(queryClient, id)
     },
     onError: (err: Error, { id }) => {
       toast.error(`Failed to update favorites: ${err.message}`)
-      queryClient.invalidateQueries({ queryKey: thumbnailGalleryQueryKey(id) })
+      invalidateFavoriteCaches(queryClient, id)
     },
   })
 }
