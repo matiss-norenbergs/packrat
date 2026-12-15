@@ -463,7 +463,7 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
             <Settings className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent aria-label="Library display settings" align="end" className="w-80 space-y-4">
+        <PopoverContent aria-label="Library display settings" align="end" className="w-72 space-y-4">
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Mode</Label>
             <div className="flex gap-1 rounded-md border p-0.5">
@@ -492,12 +492,12 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
 
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">View</Label>
-            <div className="flex gap-1 rounded-md border p-0.5">
+            <div className="grid grid-cols-2 gap-1.5 rounded-md border p-0.5">
               <Button
                 type="button"
                 variant={draftView === "grid" ? "secondary" : "ghost"}
                 size="sm"
-                className="flex-1 gap-1.5"
+                className="gap-1.5 pointer-coarse:min-h-11"
                 onClick={() => setDraftView("grid")}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
@@ -507,7 +507,7 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
                 type="button"
                 variant={draftView === "folders" ? "secondary" : "ghost"}
                 size="sm"
-                className="flex-1 gap-1.5"
+                className="gap-1.5 pointer-coarse:min-h-11"
                 onClick={() => setDraftView("folders")}
               >
                 <FolderTree className="h-3.5 w-3.5" />
@@ -517,7 +517,7 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
                 type="button"
                 variant={draftView === "list" ? "secondary" : "ghost"}
                 size="sm"
-                className="flex-1 gap-1.5"
+                className="gap-1.5 pointer-coarse:min-h-11"
                 onClick={() => setDraftView("list")}
               >
                 <List className="h-3.5 w-3.5" />
@@ -527,7 +527,7 @@ export function LibrarySettingsPopover({ t, compact = false }: { t: LibraryToolb
                 type="button"
                 variant={draftView === "showcase" ? "secondary" : "ghost"}
                 size="sm"
-                className="flex-1 gap-1.5"
+                className="gap-1.5 pointer-coarse:min-h-11"
                 onClick={() => setDraftView("showcase")}
               >
                 <GalleryVertical className="h-3.5 w-3.5" />
