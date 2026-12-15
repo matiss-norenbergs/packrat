@@ -581,6 +581,7 @@ automatic retention sweep. `200 {"deleted": <n>}`.
 | `sortDir` | `desc` (default) \| `asc` |
 | `page` | 1-based; pagination activates only when set |
 | `pageSize` | Only read when `page` is set |
+| `include` | `galleryPreview` adds a [`galleryPreview`](#gallery-preview) to each item that has gallery images (the Library's Showcase view). **Requires `page`**: without it the answer is `400 {"error":"include=galleryPreview requires page"}`; any other value is `400 {"error":"invalid include"}` (comma-separated values are accepted, each must be `galleryPreview`). Without `include` the response is unchanged and costs no extra query. |
 
 Response is always a wrapper, even with no pagination:
 
@@ -611,6 +612,25 @@ Response is always a wrapper, even with no pagination:
   "activeDownloadId": null
 }
 ```
+
+<a id="gallery-preview"></a>**`galleryPreview`** (only with `include=galleryPreview`, and only on an item that has gallery images; it is
+omitted, not `null`, on the others) is the slice of the item's gallery the Showcase card shows:
+
+```json
+"galleryPreview": {
+  "images": [ { "id": 41, "imagePath": "thumbnail-gallery/118/….jpg", "width": 1280, "height": 720,
+                "timestampSeconds": 12.5, "isFavorite": true } ],
+  "total": 12
+}
+```
+
+The **set** is the item's favorite images when it has any, otherwise all its images. `images` holds the first 8 of the set in
+the gallery's default order (earliest `timestampSeconds` first, ties by `id`; images without a frame time last, by `id`; the same
+rule as the gallery dialog's "Frame time, then date saved" ascending, which is implemented once in the frontend's
+`applyGalleryView` and once in SQL here, and pinned by a test on each side). `total` is the size of the whole set (so a client
+shows "+N" with N = `total` − 7 when it exceeds 8). `imagePath` is relative to `ImagesRoot`, as in the gallery endpoints.
+The previews of a page are loaded with one grouped query for the page's ids. The preview is built for private (`blurred`) items
+too, like the rest of the item; clients must not show it until the item is revealed.
 
 `hasWaveform` says whether the item has a stored [waveform](#waveforms); `waveformPath` is its file under
 `ImagesRoot` (`library/<id>/waveform/<uid>.json`, `null` without one). The path changes on every regeneration,
@@ -1582,7 +1602,7 @@ nothing in the request is saved:
   |---|---|
   | `defaultQuality` | `best`, `2160p`, `1440p`, `1080p`, `720p`, `480p`, `360p`, `worst` |
   | `defaultDownloadType` | `video`, `audio`, `image` |
-  | `libraryView` | `grid`, `list`, `folders` |
+  | `libraryView` | `grid`, `list`, `folders`, `showcase` |
   | `libraryMode` | `manage`, `view`, `details` |
   | `imageConvertFormat` | `original`, `jpg`, `png`, `webp` |
   | `privacyBlurStrength` | `weak`, `default`, `strong` |

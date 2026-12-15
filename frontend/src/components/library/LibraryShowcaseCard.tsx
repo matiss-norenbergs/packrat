@@ -27,7 +27,13 @@ const MOSAIC_CELLS = SHOWCASE_MOSAIC_CELLS
 const TILE_WIDTHS: readonly ResizeWidth[] = [320, 480]
 const TILE_SIZES = "(min-width: 900px) 140px, 25vw"
 
-const TILE_CLASS = "relative aspect-[4/3] min-w-0 overflow-hidden rounded-md bg-muted"
+// Stacked layout: the height the 4x2 mosaic has at the card's width (two 4:3 tiles of (width - 34 padding/border - 18 gaps) / 4,
+// plus the 6 px row gap), so a card without a mosaic (no gallery images, a ghost) is as tall as one with, and the list's rows
+// are the same height whatever the item. Container query units: the card's own width, not the window's. The wide layout has a
+// fixed card height instead.
+const STACKED_MOSAIC_HEIGHT = "h-[calc((100cqw_-_52px)_*_0.375_+_6px)] @[900px]:h-auto"
+
+const TILE_CLASS ="relative aspect-[4/3] min-w-0 overflow-hidden rounded-md bg-muted"
 const TILE_BUTTON_CLASS = cn(
   TILE_CLASS,
   "cursor-zoom-in border outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:shadow-[inset_0_0_0_3px_var(--ring),inset_0_0_0_5px_var(--background)]",
@@ -107,7 +113,7 @@ function LibraryShowcaseCardImpl({ item }: { item: LibraryItem }) {
                 {item.artistName ? maskArtist(item.artistId, item.artistName, revealed || !item.blurred) : (item.uploader ?? "Uncategorized")}
               </p>
             </div>
-            {!ghost && <Mosaic item={item} locked={locked} />}
+            {ghost ? <div aria-hidden="true" className={cn("@[900px]:hidden", STACKED_MOSAIC_HEIGHT)} /> : <Mosaic item={item} locked={locked} />}
           </div>
         </div>
       </Card>
@@ -120,7 +126,7 @@ function Mosaic({ item, locked }: { item: LibraryItem; locked: boolean }) {
   const preview = item.galleryPreview
   if (!preview || preview.images.length === 0) {
     return (
-      <div className="flex min-h-24 flex-1 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground @[900px]:min-h-0">
+      <div className={cn("flex items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground @[900px]:flex-1", STACKED_MOSAIC_HEIGHT)}>
         No gallery images
       </div>
     )
