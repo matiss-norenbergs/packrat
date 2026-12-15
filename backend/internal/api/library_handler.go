@@ -53,6 +53,8 @@ func writeRenameError(c *gin.Context, err error) {
 // the "pagination is opt-in, default off" behavior in Settings. collectionIds
 // is a separate IN-match filter (used to resolve a bulk-selected folder plus
 // its nested subcollections) that takes precedence over collectionId.
+// include=galleryPreview (requires page, else 400; any other include is 400)
+// adds a `galleryPreview` to each item that has gallery images.
 func ListLibrary(repo *repository.LibraryRepo, responder *ItemResponder) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		q := repository.LibraryQuery{
@@ -114,6 +116,22 @@ func ListLibrary(repo *repository.LibraryRepo, responder *ItemResponder) gin.Han
 			q.Page = page
 			q.PageSize, _ = strconv.Atoi(c.Query("pageSize")) // 0 falls back to Query's default
 		}
+		// include=galleryPreview adds each item's gallery preview (the Showcase view). It needs a page, so a
+		// request can never ask for the previews of the whole library.
+		withPreview := false
+		if v := c.Query("include"); v != "" {
+			for _, part := range strings.Split(v, ",") {
+				if part != "galleryPreview" {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "invalid include"})
+					return
+				}
+			}
+			if q.Page == 0 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "include=galleryPreview requires page"})
+				return
+			}
+			withPreview = true
+		}
 
 		rows, total, err := repo.Query(c.Request.Context(), q)
 		if err != nil {
@@ -121,7 +139,12 @@ func ListLibrary(repo *repository.LibraryRepo, responder *ItemResponder) gin.Han
 			return
 		}
 
-		out, err := responder.Responses(c.Request.Context(), rows)
+		var out []LibraryItemResponse
+		if withPreview {
+			out, err = responder.ResponsesWithGalleryPreview(c.Request.Context(), rows)
+		} else {
+			out, err = responder.Responses(c.Request.Context(), rows)
+		}
 		if err != nil {
 			writeServerError(c, err)
 			return

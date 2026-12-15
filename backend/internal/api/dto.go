@@ -418,6 +418,36 @@ type LibraryItemResponse struct {
 	// ActiveDownloadID is the queued/running download currently filling this
 	// item in (a ghost being downloaded, or a redownload); null when none.
 	ActiveDownloadID *int64 `json:"activeDownloadId"`
+	// GalleryPreview is only present in GET /api/library?include=galleryPreview, and
+	// only for an item that has gallery images (omitted otherwise).
+	GalleryPreview *GalleryPreviewResponse `json:"galleryPreview,omitempty"`
+}
+
+// GalleryPreviewResponse is the Library Showcase card's slice of an item's gallery:
+// up to 8 images of the set it shows (the favorites when there are any, else all
+// images) in the gallery's default order, and Total, the size of that whole set.
+type GalleryPreviewResponse struct {
+	Images []GalleryPreviewImageResponse `json:"images"`
+	Total  int                           `json:"total"`
+}
+
+// GalleryPreviewImageResponse is one preview image: the gallery image fields the
+// card and its viewer need.
+type GalleryPreviewImageResponse struct {
+	ID               int64    `json:"id"`
+	ImagePath        string   `json:"imagePath"`
+	Width            *int     `json:"width"`
+	Height           *int     `json:"height"`
+	TimestampSeconds *float64 `json:"timestampSeconds"`
+	IsFavorite       bool     `json:"isFavorite"`
+}
+
+func toGalleryPreviewResponse(p models.GalleryPreview) *GalleryPreviewResponse {
+	images := make([]GalleryPreviewImageResponse, len(p.Images))
+	for i, img := range p.Images {
+		images[i] = GalleryPreviewImageResponse{ID: img.ID, ImagePath: img.ImagePath, Width: img.Width, Height: img.Height, TimestampSeconds: img.TimestampSeconds, IsFavorite: img.IsFavorite}
+	}
+	return &GalleryPreviewResponse{Images: images, Total: p.Total}
 }
 
 // UpdateLibraryProgressRequest is POST /library/:id/progress's body — a

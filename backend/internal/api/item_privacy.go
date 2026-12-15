@@ -110,12 +110,21 @@ const nfoStatWorkers = 8
 // the others it is false without having been checked. Response (single item)
 // always checks.
 func (r *ItemResponder) Responses(ctx context.Context, items []models.LibraryItem) ([]LibraryItemResponse, error) {
-	return r.responses(ctx, items, false)
+	return r.responses(ctx, items, false, false)
+}
+
+// ResponsesWithGalleryPreview is Responses plus each item's `galleryPreview`
+// (items without gallery images get none), loaded for the whole page in one
+// grouped query. Only GET /api/library?include=galleryPreview&page=… calls it,
+// so the previews are never loaded for an unpaged list.
+func (r *ItemResponder) ResponsesWithGalleryPreview(ctx context.Context, items []models.LibraryItem) ([]LibraryItemResponse, error) {
+	return r.responses(ctx, items, false, true)
 }
 
 // responses builds the responses; statAll makes every item's .nfo existence
-// real (single-item form), otherwise only generateNfo items' (list form).
-func (r *ItemResponder) responses(ctx context.Context, items []models.LibraryItem, statAll bool) ([]LibraryItemResponse, error) {
+// real (single-item form), otherwise only generateNfo items' (list form);
+// withPreview adds the gallery previews.
+func (r *ItemResponder) responses(ctx context.Context, items []models.LibraryItem, statAll, withPreview bool) ([]LibraryItemResponse, error) {
 	ids := make([]int64, len(items))
 	for i, item := range items {
 		ids[i] = item.ID
@@ -127,6 +136,13 @@ func (r *ItemResponder) responses(ctx context.Context, items []models.LibraryIte
 	galleryCountByID, err := r.galleryRepo.CountsByLibraryItemIDs(ctx, ids)
 	if err != nil {
 		return nil, err
+	}
+	var previewByID map[int64]models.GalleryPreview
+	if withPreview {
+		previewByID, err = r.galleryRepo.PreviewsByLibraryItemIDs(ctx, ids, repository.GalleryPreviewMaxImages)
+		if err != nil {
+			return nil, err
+		}
 	}
 	activeByID, err := r.downloadsRepo.ActiveDownloadIDsByLibraryItem(ctx, ids)
 	if err != nil {
@@ -144,7 +160,11 @@ func (r *ItemResponder) responses(ctx context.Context, items []models.LibraryIte
 		if dlID, ok := activeByID[item.ID]; ok {
 			activeDownloadID = &dlID
 		}
-		out = append(out, toLibraryItemResponse(item, privacy.Blurred(item.CollectionID, item.ArtistID, tags), tags, galleryCountByID[item.ID], activeDownloadID, nfoExists[i]))
+		resp := toLibraryItemResponse(item, privacy.Blurred(item.CollectionID, item.ArtistID, tags), tags, galleryCountByID[item.ID], activeDownloadID, nfoExists[i])
+		if p, ok := previewByID[item.ID]; ok {
+			resp.GalleryPreview = toGalleryPreviewResponse(p)
+		}
+		out = append(out, resp)
 	}
 	return out, nil
 }
@@ -200,7 +220,7 @@ func (r *ItemResponder) nfoExistsFor(ctx context.Context, items []models.Library
 // Response is Responses for a single item. Tags are read from the DB, so the
 // response reflects what is actually stored.
 func (r *ItemResponder) Response(ctx context.Context, item models.LibraryItem) (LibraryItemResponse, error) {
-	out, err := r.responses(ctx, []models.LibraryItem{item}, true)
+	out, err := r.responses(ctx, []models.LibraryItem{item}, true, false)
 	if err != nil {
 		return LibraryItemResponse{}, err
 	}

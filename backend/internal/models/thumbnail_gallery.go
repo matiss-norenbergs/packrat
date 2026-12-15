@@ -21,3 +21,14 @@ type ThumbnailGalleryImage struct {
 	IsFavorite       bool
 	CreatedAt        time.Time
 }
+
+// GalleryPreview is the Library Showcase card's slice of one item's gallery:
+// the first images of the set the card shows (the favorites when the item has
+// any, otherwise every image), in the gallery's default order, and the size of
+// that whole set.
+type GalleryPreview struct {
+	Images []ThumbnailGalleryImage
+	// Total is the number of images in the set, not just those in Images, so the
+	// card can show "+N" for the rest.
+	Total int
+}

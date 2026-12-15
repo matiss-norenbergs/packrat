@@ -148,7 +148,7 @@ func TestPatchAcceptsEveryUIValue(t *testing.T) {
 	}
 	add("defaultQuality", "best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "worst")
 	add("defaultDownloadType", "video", "audio", "image")
-	add("libraryView", "grid", "folders", "list")
+	add("libraryView", "grid", "folders", "list", "showcase")
 	add("libraryMode", "manage", "details")
 	add("imageConvertFormat", "original", "jpg", "png", "webp")
 	add("privacyBlurStrength", "weak", "default", "strong")

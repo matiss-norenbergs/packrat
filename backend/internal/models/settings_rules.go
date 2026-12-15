@@ -120,7 +120,7 @@ func SettingMaxValue(key string) (max int, ok bool) {
 var SettingEnums = map[string][]string{
 	SettingDefaultQuality:                 {"best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "worst"},
 	SettingDefaultDownloadType:            {"video", "audio", "image"},
-	SettingLibraryView:                    {"grid", "list", "folders"},
+	SettingLibraryView:                    {"grid", "list", "folders", "showcase"},
 	SettingLibraryMode:                    {"manage", "view", "details"},
 	SettingImageConvertFormat:             {"original", "jpg", "png", "webp"},
 	SettingPrivacyBlurStrength:            {"weak", "default", "strong"},
