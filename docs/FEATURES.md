@@ -814,6 +814,20 @@ without re-extracting or re-fetching anything.
   the viewer on to the next one (the previous one at the end); removing the last image closes it.
   ←/→, the **‹** / **›** buttons or a swipe on a touch screen move between images; Esc, **×** or a
   click beside the picture closes it.
+- **Current thumbnail marker.** The gallery image that *is* the item's current thumbnail gets a ring and an
+  always-visible **Current thumbnail** chip on its tile (the tile's name reads "View thumbnail N (current
+  thumbnail)"), and the viewer shows the same chip in its bottom bar while that image is on screen. It is
+  **only** shown here: the Library's Showcase mosaic and the item page's favorites row mark nothing and keep
+  showing the image like any other. The link is set by **Set as thumbnail** (tile or viewer, on video, audio and image items)
+  and by **Save in Thumbnail Gallery** without a picture (the saved
+  copy *is* the current thumbnail; saving it twice makes two images, and the later one is marked). A frame saved
+  from Choose from Video or a Frame Matching result is a different image and is not marked. Any other change of
+  the thumbnail (Set thumbnail from a file or URL, Quick Grab, Choose from Video, a frame-match accept,
+  Redownload, deleting the thumbnail or the file, an AI enhancement) clears it. **Keep Original** (revert) on an
+  enhanced thumbnail marks the original's gallery image again if it was one and still exists; **Keep Enhanced**
+  leaves the item unmarked. Removing the marked image from the gallery drops the mark and keeps the thumbnail.
+  There is no backfill: an item whose thumbnail was applied or saved before this existed has no mark until the
+  next apply or save. Regenerating derivatives (import, the backfill, subscriptions) of the same image keeps it.
 - **Keyboard:** opening the gallery (from the item's ⋮ menu) moves focus into the dialog, so the first Tab
   goes to its header controls rather than the page behind it; closing it puts focus back on that ⋮ button.
   Tab reaches each tile's image (announced as "View thumbnail N", with a focus ring) and then

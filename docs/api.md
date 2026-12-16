@@ -602,6 +602,7 @@ Response is always a wrapper, even with no pagination:
   "thumbnailMediumPath": "library/118/medium/e1cdb9a8....webp",
   "thumbnailWidth": 1920, "thumbnailHeight": 1080,
   "thumbnailEnhancedMode": null,
+  "thumbnailGalleryId": null,
   "description": "...", "artistId": 3, "artistName": "Some Artist", "year": 2023,
   "sequenceNumber": null, "seasonNumber": 2, "generateNfo": true, "nfoExists": true,
   "downloadedAt": "2026-07-19T10:02:00Z", "status": "completed", "blurred": false,
@@ -669,6 +670,14 @@ derived value, regenerated the next time the thumbnail changes.
 removal of the thumbnail clear it; Keep Enhanced (`DELETE /api/thumbnail-enhancement/items/:id/original`) keeps it.
 It is read-only, present in list and single-item responses, `null` for items enhanced before it existed (no backfill),
 and not part of library backup exports.
+
+`thumbnailGalleryId` is the id of the [thumbnail gallery](#thumbnail-gallery) image that is the current thumbnail, `null` when
+it is not one (or is not known to be: no backfill, so an item whose thumbnail was applied or saved before this field
+existed is `null` until the next apply or save). Set by `POST .../thumbnail/gallery/:galleryId/apply` and by
+`POST .../thumbnail/gallery` with an empty body; cleared by every other change or removal of the thumbnail, including an
+AI enhancement; restored by a Revert when the original was a gallery image that still exists; nulled when that gallery
+image is removed. Read-only, present in list and single-item responses (also in the apply response), and not part of
+library backup exports (gallery ids are not stable across a restore). Only the gallery dialog and its viewer show it.
 
 `playbackPositionSeconds`/`lastWatchedAt` back the Browse page's "Continue Watching" row — see
 `POST /api/library/:id/progress` below. `activeDownloadId` is the id of the item's queued/running download (a ghost being downloaded — its `downloads.ghost_library_item_id` — or a redownload target), `null` when none; it is batch-loaded, one query per response. `galleryCount` is the number of saved images in this item's
@@ -1060,7 +1069,10 @@ re-extracting/re-fetching. Cascade-deleted with the library item.
   a Frame Matching result). The saved file's extension follows the image's real format, sniffed from its
   bytes (`.jpg`, `.png`, `.webp`; `.jpg` for the supplied-bytes path when the format isn't recognised). Optional `timestampSeconds` records the video position the frame came
   from (millisecond-precise float); omit/`null` when unknown. `400` item has neither a current
-  thumbnail nor a supplied image. Response `201`:
+  thumbnail nor a supplied image. A body-less save also makes the new image the item's `thumbnailGalleryId` (it is a
+  copy of the current thumbnail); one with `imageBase64` does not. The link is set only if the thumbnail has not changed
+  since the request read the item (a concurrent replace turns it into a no-op, never an error), and the response
+  stays the gallery image below, so the client refetches the item. Response `201`:
   ```json
   { "id": 12, "imagePath": "thumbnail-gallery/118/6c1f...-4a2e.jpg", "width": 1920, "height": 1080, "timestampSeconds": 83.417, "isFavorite": false, "createdAt": "2026-07-19T10:00:00Z" }
   ```
@@ -1076,7 +1088,7 @@ re-extracting/re-fetching. Cascade-deleted with the library item.
 - **`POST /api/library/:id/thumbnail/gallery/:galleryId/apply`** — no body. Makes a saved gallery
   image the item's active thumbnail (same finish as `POST .../thumbnail`: regenerates derivatives,
   clears any stale AI-enhancement backup; for an image item only the tiers change, as for
-  `POST .../thumbnail`). `400` item has no media file, or `galleryId` belongs to a
+  `POST .../thumbnail`) and sets the item's `thumbnailGalleryId` to `:galleryId` in the same write. `400` item has no media file, or `galleryId` belongs to a
   different item; `404` unknown gallery id/item; `409` the item is being updated. `200` with the full updated library item.
 - **`POST /api/library/:id/thumbnail/gallery/bulk-favorite`** — body
   `{ "galleryIds": [12, 13], "isFavorite": true }`. All-or-nothing: a gallery id that belongs to a

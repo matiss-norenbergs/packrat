@@ -1685,6 +1685,31 @@ tiers only), `ClearThumbnail`, `ClearFile(…, true)`, `ClearThumbnailPointer` (
 thumbnail, image backfill, new rows), rename and move, `ClearFile(…, false)`, `ClearFileIfPath`, trim and Keep
 Enhanced. A new writer of a thumbnail has to pick one of the two.
 
+**The gallery link (`library.thumbnail_gallery_id`, migration 000060).** The `thumbnail_gallery` row that *is* the
+current thumbnail, `NULL` when it is none or not known to be (no backfill). A second marker written in the same
+statements as the enhanced one: `Params.GalleryID` goes through the `UpdateRow` seam into `UpdateThumbnailAndTiers`,
+nil clears, and only the gallery apply passes an id (`writeThumbnailAndRespond(…, galleryID)`, which every other
+caller passes nil to). Image items go through `ReplaceThumbnailTiers(…, galleryID)` instead, with the same rule.
+Every writer that clears the enhanced marker clears the link too (`UpdateThumbnail`, `ReplaceThumbnailTiers` with nil,
+the ghost completion, `ClearFile(…, true)`, `ClearThumbnailPointer`, `ClearThumbnail`, `UpdateThumbnailAndTiers` with
+nil); the tier-only writers (`UpdateThumbnailTiers`) regenerate derivatives of the same image and leave it. The FK is
+`ON DELETE SET NULL` (foreign keys are on in the DSN), so removing a gallery image drops the mark and keeps the
+thumbnail; the index is partial (`WHERE … IS NOT NULL`) so that delete does not scan `library`. Because SQLite cannot
+`DROP COLUMN` a foreign-key column, the down migration is a marked rebuild of `library` and
+`thumbnail_enhancement_originals`.
+
+*Save in Thumbnail Gallery.* The handler takes no item lock and does not go through `thumbwrite`, so a body-less save
+(a copy of the current thumbnail) links through `LibraryRepo.LinkThumbnailToGallery(item, gallery, small, medium)`:
+`UPDATE … WHERE id = ? AND thumbnail_small_path IS ? AND thumbnail_medium_path IS ?` with the tier paths of the row
+the handler read. Tier files are uuid-named and change on every replace, so a concurrent replace makes it a 0-row
+no-op (not an error). A save with `imageBase64` is another frame and never links.
+
+*AI enhancement.* An enhancement writes with `GalleryID` nil (an enhanced image is not the gallery image), so the link
+clears. `thumbnail_enhancement_originals.original_gallery_id` keeps the link the item had when the **first** backup was
+made (`Create` stays `DO NOTHING`, so a re-enhance keeps the first row and its id); `RevertOriginal` passes it as
+`GalleryID`, which points at the original gallery image again if it still exists (the FK already nulled it if it was
+removed). Keep Enhanced just drops the backup row. The Showcase mosaic does not read the link.
+
 **Callers.** `thumbnailenhance` (enhance, sharpen, Revert; keeps the row's path, so `ThumbRel` is nil) and
 the API's `writeThumbnailAndRespond`, used by Set thumbnail, Quick Grab, Gallery apply, Frame-match
 accept and Redownload. Not touched: ghost thumbnails (`fetchGhostThumbnail`, no media file), image items
@@ -2961,6 +2986,9 @@ Still intentionally out of scope, not forgotten:
   runs during the explicit stray-file Delete and only on the images root, and the worst outcome is one failed
   thumbnail operation, which the safe-write order (`thumbwrite`) leaves with nothing half-changed; retrying fixes
   it. Not worth a lock shared between the two packages.
+- **Gallery rows do not remember their AI-enhancement mode.** The gallery link marks which gallery image is the
+  current thumbnail, but a gallery row stores no `thumbnail_enhanced_mode`, so applying an enhanced gallery image (or
+  reverting to one) shows no sparkles chip. A possible later follow-up; not done with the link.
 - **`pathsafe` does not resolve symlinks.** `ResolveUnderRoot` cleans the path lexically and checks it stays
   under the root; it does not `EvalSymlinks`. Real setups symlink media folders (a NAS or another mount point
   under the media root), and following links would break them or force every such target onto an allow-list.
