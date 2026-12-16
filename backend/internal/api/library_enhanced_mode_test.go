@@ -14,7 +14,7 @@ func TestLibraryResponsesCarryThumbnailEnhancedMode(t *testing.T) {
 	f := newPrivacyFixture(t)
 	s := f.scenario()
 	mode := "sharpen"
-	if err := f.library.UpdateThumbnailAndTiers(f.ctx, s.plain, nil, nil, nil, nil, nil, &mode); err != nil {
+	if err := f.library.UpdateThumbnailAndTiers(f.ctx, s.plain, nil, nil, nil, nil, nil, &mode, nil); err != nil {
 		t.Fatal(err)
 	}
 	responder := f.responder()

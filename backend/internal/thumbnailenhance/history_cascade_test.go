@@ -27,7 +27,7 @@ func TestDeletingLastHistoryRowWaitsForARunningEnhancement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := originals.Create(ctx, item, filepath.ToSlash(filepath.Join("library", "1", "original", "x.jpg"))); err != nil {
+	if err := originals.Create(ctx, item, filepath.ToSlash(filepath.Join("library", "1", "original", "x.jpg")), nil); err != nil {
 		t.Fatal(err)
 	}
 	entry := func() *models.ThumbnailEnhancementHistoryEntry {
@@ -82,7 +82,7 @@ func TestDeletingTheOnlyHistoryRowFreesTheBackup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := originals.Create(ctx, item, "library/1/original/x.jpg"); err != nil {
+	if err := originals.Create(ctx, item, "library/1/original/x.jpg", nil); err != nil {
 		t.Fatal(err)
 	}
 	id, err := history.Create(ctx, &models.ThumbnailEnhancementHistoryEntry{LibraryItemID: &item, ItemTitle: "a", Status: "success", TriggerType: "manual", Mode: "upscale"})

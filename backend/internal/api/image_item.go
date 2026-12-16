@@ -51,7 +51,7 @@ func rejectImageItem(c *gin.Context, item *models.LibraryItem) bool {
 // WebP derivatives and recorded. The media file and item.Thumbnail are never
 // touched; the original's recorded dimensions are kept (they describe the
 // image file, which did not change).
-func setImageItemThumbnailTiers(c *gin.Context, libraryRepo *repository.LibraryRepo, responder *ItemResponder, originalsRepo *repository.ThumbnailEnhancementOriginalsRepo, item *models.LibraryItem, imagesRoot, ffmpegPath string, data []byte) {
+func setImageItemThumbnailTiers(c *gin.Context, libraryRepo *repository.LibraryRepo, responder *ItemResponder, originalsRepo *repository.ThumbnailEnhancementOriginalsRepo, item *models.LibraryItem, imagesRoot, ffmpegPath string, data []byte, galleryID *int64) {
 	ctx := c.Request.Context()
 
 	tmpDir, err := os.MkdirTemp("", "image-item-thumb-*")
@@ -71,7 +71,7 @@ func setImageItemThumbnailTiers(c *gin.Context, libraryRepo *repository.LibraryR
 		writeServerError(c, err)
 		return
 	}
-	if err := libraryRepo.ReplaceThumbnailTiers(ctx, item.ID, &tiers[0], &tiers[1], item.ThumbnailWidth, item.ThumbnailHeight); err != nil {
+	if err := libraryRepo.ReplaceThumbnailTiers(ctx, item.ID, &tiers[0], &tiers[1], item.ThumbnailWidth, item.ThumbnailHeight, galleryID); err != nil {
 		removeThumbnailTiers(imagesRoot, &tiers[0], &tiers[1])
 		writeServerError(c, err)
 		return

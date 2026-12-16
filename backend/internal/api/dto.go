@@ -398,7 +398,10 @@ type LibraryItemResponse struct {
 	ThumbnailHeight     *int    `json:"thumbnailHeight"`
 	// ThumbnailEnhancedMode is "upscale" or "sharpen" while the current
 	// thumbnail is an AI-enhancement result; null otherwise.
-	ThumbnailEnhancedMode   *string  `json:"thumbnailEnhancedMode"`
+	ThumbnailEnhancedMode *string `json:"thumbnailEnhancedMode"`
+	// ThumbnailGalleryID is the thumbnail-gallery image that is the current
+	// thumbnail; null when it is not a gallery image (or not known to be).
+	ThumbnailGalleryID      *int64   `json:"thumbnailGalleryId"`
 	Description             *string  `json:"description"`
 	ArtistID                *int64   `json:"artistId"`
 	ArtistName              *string  `json:"artistName"`
@@ -520,6 +523,7 @@ func toLibraryItemResponse(item models.LibraryItem, blurred bool, tags []string,
 		ThumbnailWidth:          item.ThumbnailWidth,
 		ThumbnailHeight:         item.ThumbnailHeight,
 		ThumbnailEnhancedMode:   item.ThumbnailEnhancedMode,
+		ThumbnailGalleryID:      item.ThumbnailGalleryID,
 		Description:             item.Description,
 		ArtistID:                item.ArtistID,
 		ArtistName:              item.ArtistName,

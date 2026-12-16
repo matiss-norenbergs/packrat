@@ -174,6 +174,7 @@ func TestImageItemSetThumbnailIsTiersOnly(t *testing.T) {
 				data := testJPEG(t)
 				var code int
 				var body string
+				var appliedGallery int64
 				if via == "set" {
 					h := SetLibraryThumbnail(e.mediaRoot, e.imagesRoot, "ffmpeg", e.library, e.responder(), e.originals, e.mgr.ItemLocks())
 					w := e.do(t, h, http.MethodPut, fmt.Sprintf("/library/%d/thumbnail", s.id), "/library/:id/thumbnail",
@@ -192,6 +193,7 @@ func TestImageItemSetThumbnailIsTiersOnly(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					appliedGallery = gid
 					h := ApplyLibraryThumbnailFromGallery(e.mediaRoot, e.imagesRoot, "ffmpeg", e.library, gal, e.responder(), e.originals, e.mgr.ItemLocks())
 					w := e.do(t, h, http.MethodPost, fmt.Sprintf("/library/%d/thumbnail/gallery/%d/apply", s.id, gid), "/library/:id/thumbnail/gallery/:galleryId/apply", "")
 					code, body = w.Code, w.Body.String()
@@ -208,6 +210,13 @@ func TestImageItemSetThumbnailIsTiersOnly(t *testing.T) {
 					t.Fatal("new tiers missing on disk")
 				}
 				assertGone(t, s.small, s.medium)
+				// Only applying a gallery image links the item to it; a direct set leaves no link.
+				switch {
+				case via == "gallery" && (it.ThumbnailGalleryID == nil || *it.ThumbnailGalleryID != appliedGallery):
+					t.Errorf("gallery link = %v, want %d", it.ThumbnailGalleryID, appliedGallery)
+				case via == "set" && it.ThumbnailGalleryID != nil:
+					t.Errorf("gallery link = %d after a direct set, want none", *it.ThumbnailGalleryID)
+				}
 			})
 		}
 	}

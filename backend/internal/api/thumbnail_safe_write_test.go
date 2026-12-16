@@ -104,7 +104,7 @@ func newSWEnv(t *testing.T) *swEnv {
 	backupRel := fmt.Sprintf("library/%d/original.webp", id)
 	e.backup = filepath.Join(e.imagesRoot, filepath.FromSlash(backupRel))
 	writeFile(t, e.backup)
-	if err := e.originals.Create(ctx, id, backupRel); err != nil {
+	if err := e.originals.Create(ctx, id, backupRel, nil); err != nil {
 		t.Fatal(err)
 	}
 	return e
@@ -332,7 +332,7 @@ func (e *swEnv) inject(mode writeMode) {
 	e.t.Cleanup(func() { thumbwrite.RenameFile, thumbwrite.UpdateRow = oldR, oldU })
 	switch mode {
 	case modeDBFails:
-		thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int, *string) error {
+		thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int, *string, *int64) error {
 			return errors.New("db is down")
 		}
 	case modeRenameFails:

@@ -372,7 +372,7 @@ func TestEnhanceOneFailuresLeaveEverythingUntouched(t *testing.T) {
 		{name: "tier generation fails", failFFmpeg: true, upscaled: good},
 		{name: "UpdateThumbnailTiers fails", upscaled: good, hook: func(t *testing.T) {
 			old := thumbwrite.UpdateRow
-			thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int, *string) error {
+			thumbwrite.UpdateRow = func(context.Context, *repository.LibraryRepo, int64, *string, *string, *string, *int, *int, *string, *int64) error {
 				return errors.New("db is down")
 			}
 			t.Cleanup(func() { thumbwrite.UpdateRow = old })
