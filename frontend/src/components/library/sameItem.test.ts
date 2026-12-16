@@ -56,7 +56,7 @@ describe("useStableItems", () => {
 
 // The Library card is memoized with `sameItem`, so every field its chips read has to count as a change.
 describe("sameItem and the card chips", () => {
-  const base = { hasWaveform: false, nfoExists: false, resolution: "1920x1080", thumbnailWidth: 1280, thumbnailHeight: 720, galleryCount: 0, mediaType: "video", thumbnailEnhancedMode: null } as const
+  const base = { hasWaveform: false, nfoExists: false, resolution: "1920x1080", thumbnailWidth: 1280, thumbnailHeight: 720, galleryCount: 0, mediaType: "video", thumbnailEnhancedMode: null, thumbnailGalleryId: null } as const
 
   it.each<[keyof typeof base, Partial<LibraryItem>]>([
     ["hasWaveform", { hasWaveform: true }],
@@ -67,6 +67,7 @@ describe("sameItem and the card chips", () => {
     ["galleryCount", { galleryCount: 1 }],
     ["mediaType", { mediaType: "audio" }],
     ["thumbnailEnhancedMode", { thumbnailEnhancedMode: "upscale" }],
+    ["thumbnailGalleryId", { thumbnailGalleryId: 7 }],
   ])("sees a change of %s", (_field, change) => {
     expect(sameItem(item(1, base), item(1, base))).toBe(true)
     expect(sameItem(item(1, base), item(1, { ...base, ...change }))).toBe(false)

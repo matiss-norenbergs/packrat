@@ -16,7 +16,7 @@ function renderTile(image: ThumbnailGalleryImage = IMG) {
   render(
     <TooltipProvider>
       <ThumbnailGalleryTile
-        image={image} index={0} manageMode={false} selected={false} applyDisabled={false}
+        image={image} index={0} manageMode={false} selected={false} current={false} applyDisabled={false}
         onSelect={vi.fn()} onOpen={vi.fn()} onApply={vi.fn()} onToggleFavorite={vi.fn()} onRemove={vi.fn()}
       />
     </TooltipProvider>,

@@ -47,6 +47,8 @@ interface ThumbnailGalleryDialogProps {
 
 export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGalleryDialogProps) {
   const { data, isLoading } = useThumbnailGallery(item.id, open)
+  // The gallery image that is the item's current thumbnail: highlighted here and in the viewer. Not shown anywhere else.
+  const currentGalleryId = item.thumbnailGalleryId ?? null
   const applyThumbnail = useApplyThumbnailFromGallery()
   const deleteImages = useDeleteThumbnailGalleryImages()
   const setFavorite = useSetThumbnailGalleryFavorite()
@@ -146,6 +148,7 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
         index={index}
         manageMode={manageMode}
         selected={selectedIds.has(img.id)}
+        current={img.id === currentGalleryId}
         applyDisabled={applyPending}
         onSelect={onSelectTile}
         onOpen={setViewerIndex}
@@ -154,7 +157,7 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
         onRemove={onRemoveTile}
       />
     ),
-    [manageMode, selectedIds, applyPending, onSelectTile, onApplyTile, onFavoriteTile, onRemoveTile],
+    [manageMode, selectedIds, currentGalleryId, applyPending, onSelectTile, onApplyTile, onFavoriteTile, onRemoveTile],
   )
 
   return (
@@ -345,6 +348,7 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
       <ThumbnailGalleryViewerDialog
         images={images}
         initialIndex={viewerIndex ?? 0}
+        currentId={currentGalleryId}
         open={viewerIndex != null}
         onOpenChange={(open) => !open && setViewerIndex(null)}
         isApplying={applyThumbnail.isPending}

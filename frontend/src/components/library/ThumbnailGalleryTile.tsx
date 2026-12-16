@@ -1,5 +1,5 @@
 import { memo, useState, type ImgHTMLAttributes, type KeyboardEvent, type MouseEvent } from "react"
-import { CheckCircle2, Heart, Trash2 } from "lucide-react"
+import { CheckCircle2, Heart, Pin, Trash2 } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ThumbnailDimensionsValue } from "@/components/ThumbnailDimensionsValue"
@@ -14,6 +14,8 @@ interface ThumbnailGalleryTileProps {
   index: number
   manageMode: boolean
   selected: boolean
+  /** This image is the item's current thumbnail (library item's thumbnailGalleryId): ringed and labeled. */
+  current: boolean
   /** Disables "Set as thumbnail" while an apply is in flight. */
   applyDisabled: boolean
   // All callbacks must be stable (the dialog passes refs-backed ones), or memo() does nothing and every tile
@@ -32,6 +34,7 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
   index,
   manageMode,
   selected,
+  current,
   applyDisabled,
   onSelect,
   onOpen,
@@ -46,6 +49,8 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
           "group relative overflow-hidden rounded-md border",
           manageMode && "cursor-pointer select-none",
           manageMode && selected && "ring-2 ring-primary",
+          // --ring is the primary-derived token the contrast test validates at 3:1 (primary itself can fall under it in dark).
+          current && "ring-2 ring-ring",
         )}
         // In manage mode the whole tile is the selection
         // target (so shift-click ranges work from anywhere
@@ -80,7 +85,7 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
           {...(!manageMode && {
             role: "button",
             tabIndex: 0,
-            "aria-label": `View thumbnail ${index + 1}`,
+            "aria-label": `View thumbnail ${index + 1}${current ? " (current thumbnail)" : ""}`,
             // A tap (or Safari's click) doesn't focus an <img>: focus it first, so the viewer hands focus back to this tile.
             onClick: (e: MouseEvent<HTMLImageElement>) => {
               e.currentTarget.focus({ preventScroll: true })
@@ -97,6 +102,17 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
             !manageMode && "cursor-zoom-in focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring/80",
           )}
         />
+        {current && (
+          // Always visible (never hover-only). Outside manage mode the image's own label already says it, so the chip is
+          // hidden from assistive tech there; in manage mode the tile is a checkbox whose name is its content.
+          <span
+            aria-hidden={!manageMode}
+            className="pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium leading-4 text-primary-foreground shadow-sm"
+          >
+            <Pin className="size-3" aria-hidden />
+            Current thumbnail
+          </span>
+        )}
         {manageMode ? (
           <>
             <Checkbox
