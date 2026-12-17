@@ -12,7 +12,7 @@ import type { ThumbnailGalleryImage } from "@/types/api"
 import { FavoriteThumbnailsStrip } from "./FavoriteThumbnailsStrip"
 
 function image(id: number, over: Partial<ThumbnailGalleryImage> = {}): ThumbnailGalleryImage {
-  return { id, imagePath: `g/${id}.jpg`, width: 1280, height: 720, timestampSeconds: null, isFavorite: false, createdAt: "", ...over }
+  return { id, imagePath: `g/${id}.jpg`, width: 1280, height: 720, timestampSeconds: null, isFavorite: false, createdAt: "", enhancedMode: null, ...over }
 }
 
 // The gallery's default order is earliest frame first (ties by date saved), untimed images after, oldest saved first.

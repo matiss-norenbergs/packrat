@@ -19,12 +19,24 @@ export const defaultSortDirection: Record<GallerySort, GallerySortDirection> = {
 // page's favorites strip) use the same order so the two read alike.
 export const DEFAULT_GALLERY_SORT: GallerySort = "frame-time-saved"
 
-// A gallery image's caption in a viewer: "1280×720 — frame at 0:12.345", only the parts that are known (undefined when
-// neither is). Shared by the gallery's viewer and the item page's favorites strip so the two can't drift apart. The
+type EnhancedMode = NonNullable<ThumbnailGalleryImage["enhancedMode"]>
+
+/** The short word for an enhanced gallery image: "Upscaled" / "Sharpened". */
+export const enhancedModeWord = (mode: EnhancedMode): string => (mode === "sharpen" ? "Sharpened" : "Upscaled")
+
+/** The accessible wording of the enhanced marker, the same as the library card's chip. */
+export const enhancedModeLabel = (mode: EnhancedMode): string => `Thumbnail enhanced (${mode === "sharpen" ? "sharpened" : "upscaled"})`
+
+// A gallery image's caption in a viewer: "1280×720 — Sharpened — frame at 0:12.345", only the parts that are known
+// (undefined when none is; the enhanced word only for images that carry enhancedMode, so Showcase preview images read as
+// before). Shared by the gallery's viewer and the item page's favorites strip so the two can't drift apart. The
 // "n / N" counter is the viewer's own, so it is not part of it.
-export function galleryImageCaption(img: Pick<ThumbnailGalleryImage, "width" | "height" | "timestampSeconds">): string | undefined {
+export function galleryImageCaption(
+  img: Pick<ThumbnailGalleryImage, "width" | "height" | "timestampSeconds"> & { enhancedMode?: ThumbnailGalleryImage["enhancedMode"] },
+): string | undefined {
   const parts: string[] = []
   if (img.width && img.height) parts.push(`${img.width}×${img.height}`)
+  if (img.enhancedMode) parts.push(enhancedModeWord(img.enhancedMode))
   if (img.timestampSeconds != null) parts.push(`frame at ${formatPreciseTime(img.timestampSeconds)}`)
   return parts.length > 0 ? parts.join(" — ") : undefined
 }

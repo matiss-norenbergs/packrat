@@ -9,6 +9,7 @@ const img = (id: number, timestampSeconds: number | null, isFavorite = false): T
   height: null,
   timestampSeconds,
   isFavorite,
+  enhancedMode: null,
   createdAt: "",
 })
 
@@ -21,6 +22,15 @@ describe("galleryImageCaption", () => {
     expect(galleryImageCaption({ width: 1280, height: 720, timestampSeconds: null })).toBe("1280×720")
     expect(galleryImageCaption({ width: null, height: null, timestampSeconds: 0 })).toBe("frame at 0:00.000")
     expect(galleryImageCaption({ width: 1280, height: null, timestampSeconds: null })).toBeUndefined()
+  })
+
+  it("adds the enhanced word between size and frame time, only when the image carries enhancedMode", () => {
+    expect(galleryImageCaption({ width: 1280, height: 720, timestampSeconds: 12.345, enhancedMode: "sharpen" })).toBe("1280×720 — Sharpened — frame at 0:12.345")
+    expect(galleryImageCaption({ width: 1280, height: 720, timestampSeconds: null, enhancedMode: "upscale" })).toBe("1280×720 — Upscaled")
+    expect(galleryImageCaption({ width: null, height: null, timestampSeconds: null, enhancedMode: "upscale" })).toBe("Upscaled")
+    // null (a plain row) and a missing field (a Showcase preview image) read as before
+    expect(galleryImageCaption({ width: 1280, height: 720, timestampSeconds: 12.345, enhancedMode: null })).toBe("1280×720 — frame at 0:12.345")
+    expect(galleryImageCaption({ width: 1280, height: 720, timestampSeconds: 12.345 })).toBe("1280×720 — frame at 0:12.345")
   })
 })
 

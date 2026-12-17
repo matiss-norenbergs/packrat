@@ -42,7 +42,7 @@ Element.prototype.releasePointerCapture ??= () => {}
 const item = { id: 7, title: "Some video" } as LibraryItem
 
 function image(id: number, over: Partial<ThumbnailGalleryImage> = {}): ThumbnailGalleryImage {
-  return { id, imagePath: `g/${id}.jpg`, width: 1280, height: 720, timestampSeconds: null, isFavorite: false, createdAt: "", ...over }
+  return { id, imagePath: `g/${id}.jpg`, width: 1280, height: 720, timestampSeconds: null, isFavorite: false, createdAt: "", enhancedMode: null, ...over }
 }
 
 // Displayed order under the default sort (frame time ascending, then date saved): 2, 5, 4, 1, 3.

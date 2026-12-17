@@ -63,7 +63,7 @@ beforeAll(() => {
 })
 
 function image(id: number, over: Partial<ThumbnailGalleryImage> = {}): ThumbnailGalleryImage {
-  return { id, imagePath: `g/${id}.jpg`, width: 1280, height: 720, timestampSeconds: null, isFavorite: false, createdAt: "", ...over }
+  return { id, imagePath: `g/${id}.jpg`, width: 1280, height: 720, timestampSeconds: null, isFavorite: false, createdAt: "", enhancedMode: null, ...over }
 }
 
 const viewer = () => screen.getByTestId("image-viewer")
