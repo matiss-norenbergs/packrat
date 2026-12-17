@@ -71,6 +71,10 @@ func imageExtFor(data []byte, fallback string) string {
 //   - The "Choose from Video" dialog's floating per-frame icon calls it
 //     with {imageBase64} — the exact bytes already displayed for that
 //     candidate, saved as-is.
+//
+// The no-body copy is the current thumbnail, so it becomes the item's
+// thumbnail_gallery_id (see LinkThumbnailToGallery); a body is a different frame
+// and leaves the link alone.
 func SaveLibraryThumbnailToGallery(mediaRoot, imagesRoot string, libraryRepo *repository.LibraryRepo, galleryRepo *repository.ThumbnailGalleryRepo) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
@@ -143,6 +147,15 @@ func SaveLibraryThumbnailToGallery(mediaRoot, imagesRoot string, libraryRepo *re
 		if err != nil {
 			writeServerError(c, err)
 			return
+		}
+		// A copy of the CURRENT thumbnail is that thumbnail: mark the new row as it. A client-sent
+		// frame (imageBase64) is a different image and is not linked. No item lock is held here, so
+		// the link is guarded by the tier paths read above: a concurrent replace changes them and
+		// this becomes a no-op. Failing to link must not fail the save (the image is already saved).
+		if req.ImageBase64 == "" {
+			if _, err := libraryRepo.LinkThumbnailToGallery(ctx, id, galleryID, item.ThumbnailSmallPath, item.ThumbnailMediumPath); err != nil {
+				log.Printf("thumbnail gallery: linking item %d to gallery image %d failed: %v", id, galleryID, err)
+			}
 		}
 		c.JSON(http.StatusCreated, toThumbnailGalleryImageResponse(img))
 	}
@@ -232,7 +245,7 @@ func ApplyLibraryThumbnailFromGallery(mediaRoot, imagesRoot, ffmpegPath string, 
 		}
 
 		if isImageItem(item) {
-			setImageItemThumbnailTiers(c, libraryRepo, responder, originalsRepo, item, imagesRoot, ffmpegPath, data)
+			setImageItemThumbnailTiers(c, libraryRepo, responder, originalsRepo, item, imagesRoot, ffmpegPath, data, &galleryID)
 			return
 		}
 
@@ -243,7 +256,7 @@ func ApplyLibraryThumbnailFromGallery(mediaRoot, imagesRoot, ffmpegPath string, 
 			return
 		}
 
-		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, id, item.Path, thumbAbs, data, false)
+		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, id, item.Path, thumbAbs, data, false, &galleryID)
 	}
 }
 

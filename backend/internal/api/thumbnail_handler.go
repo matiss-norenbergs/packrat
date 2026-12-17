@@ -208,7 +208,7 @@ func RedownloadLibraryThumbnail(mediaRoot, imagesRoot string, libraryRepo *repos
 			return
 		}
 
-		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ytdlp.FFmpegPath}, id, item.Path, thumbAbs, data, false)
+		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ytdlp.FFmpegPath}, id, item.Path, thumbAbs, data, false, nil)
 	}
 }
 
@@ -292,7 +292,7 @@ func QuickGrabLibraryThumbnail(mediaRoot, imagesRoot string, libraryRepo *reposi
 			return
 		}
 
-		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ytdlp.FFmpegPath}, id, item.Path, thumbAbs, frame, false)
+		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ytdlp.FFmpegPath}, id, item.Path, thumbAbs, frame, false, nil)
 	}
 }
 
@@ -556,7 +556,7 @@ func SetLibraryThumbnail(mediaRoot, imagesRoot, ffmpegPath string, libraryRepo *
 		}
 
 		if isImageItem(item) {
-			setImageItemThumbnailTiers(c, libraryRepo, responder, originalsRepo, item, imagesRoot, ffmpegPath, data)
+			setImageItemThumbnailTiers(c, libraryRepo, responder, originalsRepo, item, imagesRoot, ffmpegPath, data, nil)
 			return
 		}
 
@@ -568,7 +568,7 @@ func SetLibraryThumbnail(mediaRoot, imagesRoot, ffmpegPath string, libraryRepo *
 		}
 
 		// The bytes come from the client: undecodable data is a 400.
-		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, id, item.Path, thumbAbs, data, true)
+		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, id, item.Path, thumbAbs, data, true, nil)
 	}
 }
 
@@ -654,7 +654,7 @@ var errThumbnailBusy = errors.New(itemBusyMessage)
 // concurrent rename/move relocates). Only the swap is locked — callers fetch
 // or extract the image before. mediaPath is the item's path as the caller saw
 // it; if it changed by the time the lock is held, the item is busy.
-func (tc thumbnailCommit) replaceThumbnail(ctx context.Context, id int64, mediaPath, thumbAbs string, data []byte) error {
+func (tc thumbnailCommit) replaceThumbnail(ctx context.Context, id int64, mediaPath, thumbAbs string, data []byte, galleryID *int64) error {
 	if !tc.locks.TryLock(id) {
 		return errThumbnailBusy
 	}
@@ -678,6 +678,7 @@ func (tc thumbnailCommit) replaceThumbnail(ctx context.Context, id int64, mediaP
 		ThumbAbs:   thumbAbs,
 		ThumbRel:   &thumbRel,
 		Data:       data,
+		GalleryID:  galleryID,
 	})
 	return err
 }
@@ -689,12 +690,15 @@ func (tc thumbnailCommit) replaceThumbnail(ctx context.Context, id int64, mediaP
 // failure nothing was changed and the AI backup is untouched. It reports
 // whether the 200 response was sent.
 //
+// galleryID is the thumbnail-gallery row data was copied from (applying a gallery
+// image); every other caller passes nil, which clears the item's gallery link.
+//
 // Failures: busy item 409; with clientData, undecodable data 400; otherwise 500
 // with the error message.
-func writeThumbnailAndRespond(c *gin.Context, tc thumbnailCommit, id int64, mediaPath, thumbAbs string, data []byte, clientData bool) bool {
+func writeThumbnailAndRespond(c *gin.Context, tc thumbnailCommit, id int64, mediaPath, thumbAbs string, data []byte, clientData bool, galleryID *int64) bool {
 	ctx := c.Request.Context()
 
-	if err := tc.replaceThumbnail(ctx, id, mediaPath, thumbAbs, data); err != nil {
+	if err := tc.replaceThumbnail(ctx, id, mediaPath, thumbAbs, data, galleryID); err != nil {
 		switch {
 		case errors.Is(err, errThumbnailBusy):
 			writeItemBusy(c)

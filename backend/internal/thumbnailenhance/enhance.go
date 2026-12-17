@@ -635,10 +635,11 @@ func MaybeAutoEnhanceOnDownload(ctx context.Context, deps Deps, libraryItemID in
 // longer reflecting the item's current thumbnail — see
 // ThumbnailEnhancementHistoryRepo.MarkReverted.
 func RevertOriginal(ctx context.Context, deps Deps, libraryItemID int64) error {
-	backupRel, backupCreatedAt, err := deps.OriginalsRepo.GetWithCreatedAt(ctx, libraryItemID)
+	backup, err := deps.OriginalsRepo.GetWithCreatedAt(ctx, libraryItemID)
 	if err != nil {
 		return fmt.Errorf("no original backup for item %d: %w", libraryItemID, err)
 	}
+	backupRel, backupCreatedAt := backup.OriginalPath, backup.CreatedAt
 	item, err := deps.LibraryRepo.Get(ctx, libraryItemID)
 	if err != nil {
 		return fmt.Errorf("loading item: %w", err)
@@ -654,8 +655,9 @@ func RevertOriginal(ctx context.Context, deps Deps, libraryItemID int64) error {
 	}
 
 	thumbAbs := filepath.Join(deps.MediaRoot, filepath.FromSlash(*item.Thumbnail))
-	// No mode: the restored original is not enhanced, so the marker is cleared.
-	if _, _, _, err := writeThumbnailFile(ctx, deps, libraryItemID, thumbAbs, data, ""); err != nil {
+	// No mode: the restored original is not enhanced, so the marker is cleared. The link goes back
+	// to the gallery image the original was (nil once that image is deleted).
+	if _, _, _, err := writeThumbnailFile(ctx, deps, libraryItemID, thumbAbs, data, "", backup.OriginalGalleryID); err != nil {
 		return fmt.Errorf("restoring original: %w", err)
 	}
 
@@ -869,7 +871,7 @@ func enhanceItem(ctx context.Context, deps Deps, client *Client, cfg config, ite
 		backupCreated = created
 	}
 
-	newW, newH, newSize, err := writeThumbnailFile(ctx, deps, item.ID, thumbAbs, upscaled, mode)
+	newW, newH, newSize, err := writeThumbnailFile(ctx, deps, item.ID, thumbAbs, upscaled, mode, nil)
 	if err != nil {
 		// writeThumbnailFile leaves the thumbnail untouched on error, so a backup made for this
 		// run would offer a "Revert" to an identical image — take it back out.
@@ -909,7 +911,9 @@ func recordFailure(ctx context.Context, deps Deps, entry *models.ThumbnailEnhanc
 // backup already exists for this item, so the original is only ever
 // captured once — the true pre-AI version, not whatever it looked like
 // before the most recent re-enhancement. created reports whether this call
-// wrote the backup (false for the no-op and for any error).
+// wrote the backup (false for the no-op and for any error). The item's current gallery link is
+// read fresh (not from the caller's possibly stale row) and stored with the backup, so a revert
+// can restore it.
 func backupOriginalIfAbsent(ctx context.Context, deps Deps, id int64, originalData []byte) (created bool, err error) {
 	if _, err := deps.OriginalsRepo.Get(ctx, id); err == nil {
 		return false, nil
@@ -931,7 +935,13 @@ func backupOriginalIfAbsent(ctx context.Context, deps Deps, id int64, originalDa
 		os.Remove(destAbs)
 		return false, fmt.Errorf("computing original backup relative path: %w", err)
 	}
-	if err := deps.OriginalsRepo.Create(ctx, id, filepath.ToSlash(rel)); err != nil {
+	var galleryID *int64
+	if cur, err := deps.LibraryRepo.Get(ctx, id); err == nil {
+		galleryID = cur.ThumbnailGalleryID
+	} else {
+		log.Printf("thumbnailenhance: item %d: reading the gallery link for the backup failed: %v", id, err)
+	}
+	if err := deps.OriginalsRepo.Create(ctx, id, filepath.ToSlash(rel), galleryID); err != nil {
 		os.Remove(destAbs)
 		return false, err
 	}
@@ -957,8 +967,9 @@ func removeBackup(ctx context.Context, deps Deps, id int64) {
 // the library row are untouched on error. Gin-context-free so it's callable from
 // a background sweep; shared between enhancement (writes the upscaled result)
 // and revert (writes the backed-up original back). The row keeps its existing
-// thumbnail path. enhancedMode is the mode that produced data, "" for a revert.
-func writeThumbnailFile(ctx context.Context, deps Deps, id int64, thumbAbs string, data []byte, enhancedMode string) (width, height int, size int64, err error) {
+// thumbnail path. enhancedMode is the mode that produced data, "" for a revert; galleryID
+// is the gallery row the written image is (a revert to a gallery original), nil otherwise.
+func writeThumbnailFile(ctx context.Context, deps Deps, id int64, thumbAbs string, data []byte, enhancedMode string, galleryID *int64) (width, height int, size int64, err error) {
 	res, err := thumbwrite.Replace(ctx, thumbwrite.Params{
 		Repo:         deps.LibraryRepo,
 		FFmpegPath:   deps.FFmpegPath,
@@ -968,6 +979,7 @@ func writeThumbnailFile(ctx context.Context, deps Deps, id int64, thumbAbs strin
 		ThumbAbs:     thumbAbs,
 		Data:         data,
 		EnhancedMode: enhancedMode,
+		GalleryID:    galleryID,
 	})
 	if err != nil {
 		return 0, 0, 0, err

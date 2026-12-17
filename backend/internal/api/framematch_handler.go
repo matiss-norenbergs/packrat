@@ -263,7 +263,7 @@ func AcceptFrameMatchQueueItem(mediaRoot, imagesRoot, ffmpegPath string, queueRe
 		}
 
 		if isImageItem(item) {
-			setImageItemThumbnailTiers(c, libraryRepo, responder, originalsRepo, item, imagesRoot, ffmpegPath, data)
+			setImageItemThumbnailTiers(c, libraryRepo, responder, originalsRepo, item, imagesRoot, ffmpegPath, data, nil)
 		} else {
 			mediaAbs := filepath.Join(mediaRoot, filepath.FromSlash(item.Path))
 			thumbAbs := thumbnailAbsPathFor(mediaAbs)
@@ -271,7 +271,7 @@ func AcceptFrameMatchQueueItem(mediaRoot, imagesRoot, ffmpegPath string, queueRe
 				c.JSON(http.StatusBadRequest, gin.H{"error": errImageItemThumbnail})
 				return
 			}
-			if !writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, row.LibraryItemID, item.Path, thumbAbs, data, false) {
+			if !writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, row.LibraryItemID, item.Path, thumbAbs, data, false, nil) {
 				// The writer already sent its own error response and changed
 				// nothing — leave the queue row in place so the user can retry.
 				return

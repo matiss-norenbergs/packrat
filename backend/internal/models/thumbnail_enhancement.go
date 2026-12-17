@@ -52,5 +52,9 @@ type ThumbnailEnhancementHistoryEntry struct {
 type ThumbnailEnhancementOriginal struct {
 	LibraryItemID int64
 	OriginalPath  string
-	CreatedAt     time.Time
+	// OriginalGalleryID is the thumbnail_gallery row the original thumbnail was
+	// (library.thumbnail_gallery_id when the first backup was taken); nil when
+	// it was none, or once that gallery image is deleted (ON DELETE SET NULL).
+	OriginalGalleryID *int64
+	CreatedAt         time.Time
 }

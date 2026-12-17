@@ -55,14 +55,15 @@ const IMAGES = [
 ]
 const DEFAULT_ORDER = [2, 5, 4, 1, 3]
 
-function renderDialog() {
+function renderDialog(libraryItem: LibraryItem = item) {
   const user = userEvent.setup()
-  render(
+  const ui = (it: LibraryItem) => (
     <TooltipProvider>
-      <ThumbnailGalleryDialog item={item} open onOpenChange={() => {}} />
-    </TooltipProvider>,
+      <ThumbnailGalleryDialog item={it} open onOpenChange={() => {}} />
+    </TooltipProvider>
   )
-  return user
+  const { rerender } = render(ui(libraryItem))
+  return Object.assign(user, { rerenderItem: (it: LibraryItem) => rerender(ui(it)) })
 }
 
 // The ids of the tiles in the order they are in the DOM.
@@ -525,5 +526,88 @@ describe("renderItem stability", () => {
     await user.click(manageTiles()[0])
     expect(selectedIds()).toEqual([2]) // sentinel: the click was handled
     expect(dimensionRenders.count - afterModeChange).toBe(1)
+  })
+})
+
+describe("current thumbnail marker", () => {
+  const withCurrent = (id: number | null) => ({ ...item, thumbnailGalleryId: id }) as LibraryItem
+  const chips = () => screen.queryAllByText("Current thumbnail")
+
+  it("rings and labels only the tile whose id is the item's thumbnailGalleryId", () => {
+    renderDialog(withCurrent(4))
+    // Displayed order 2, 5, 4, 1, 3: the third tile is image 4.
+    const tiles = screen.getAllByRole("button", { name: /^View thumbnail/ })
+    expect(tiles.map((t) => t.getAttribute("aria-label"))).toEqual([
+      "View thumbnail 1",
+      "View thumbnail 2",
+      "View thumbnail 3 (current thumbnail)",
+      "View thumbnail 4",
+      "View thumbnail 5",
+    ])
+    expect(chips()).toHaveLength(1)
+    const ring = tiles[2].closest(".ring-ring")
+    expect(ring).not.toBeNull()
+    expect(document.querySelectorAll(".ring-ring")).toHaveLength(1)
+    // Not hover-only: no opacity-0 on the chip or its wrapper.
+    expect(chips()[0].closest("[class*=opacity-0]")).toBeNull()
+  })
+
+  it.each([null, undefined, 99])("marks nothing for %s", (id) => {
+    renderDialog(id === undefined ? item : withCurrent(id))
+    // Sentinel: the tiles rendered.
+    expect(screen.getAllByRole("button", { name: /^View thumbnail/ })).toHaveLength(5)
+    expect(chips()).toHaveLength(0)
+    expect(screen.queryByLabelText(/current thumbnail/)).toBeNull()
+  })
+
+  it("names the marked tile in manage mode through its content, and follows a changed item", async () => {
+    const user = renderDialog(withCurrent(2))
+    await user.click(screen.getByRole("switch"))
+    expect(within(manageTiles()[0]).getByText("Current thumbnail")).toBeInTheDocument()
+    expect(chips()).toHaveLength(1)
+
+    user.rerenderItem(withCurrent(null)) // e.g. the highlighted image was deleted and the item refetched
+    await waitFor(() => expect(chips()).toHaveLength(0))
+    expect(manageTiles()).toHaveLength(5)
+  })
+
+  it("keeps the selection ring on a tile that is both selected and current", async () => {
+    const user = renderDialog(withCurrent(2))
+    await user.click(screen.getByRole("switch"))
+    const [current, other] = manageTiles() // displayed order 2, 5, ...: the first tile is image 2
+    expect(current).toHaveClass("ring-ring")
+    expect(current).not.toHaveClass("outline-ring")
+
+    await user.click(current)
+    await user.click(other)
+    expect(selectedIds()).toEqual([2, 5]) // sentinel: both clicks were handled
+    // ring-primary and ring-ring are both ring colors (the last class wins), so the current marker moves to an outline.
+    expect(current).toHaveClass("ring-primary", "outline-ring")
+    expect(current).not.toHaveClass("ring-ring")
+    expect(other).toHaveClass("ring-primary")
+    expect(other).not.toHaveClass("outline-ring")
+  })
+
+  it("shows the chip in the viewer for the current image only", async () => {
+    const user = renderDialog(withCurrent(5))
+    await user.click(screen.getAllByAltText("Saved thumbnail")[0]) // image 2
+    const viewer = await screen.findByTestId("image-viewer")
+    expect(within(viewer).queryByText("Current thumbnail")).toBeNull()
+    expect(within(viewer).getByText(/^1 \/ 5/)).toBeInTheDocument() // sentinel: the viewer is on the first image
+    expect(viewer.querySelector("img")).toHaveAttribute("alt", "Saved thumbnail")
+
+    await user.keyboard("{ArrowRight}") // image 5
+    expect(await within(viewer).findByText(/^2 \/ 5/)).toBeInTheDocument()
+    expect(within(viewer).getByText("Current thumbnail")).toBeInTheDocument()
+    expect(viewer.querySelector("img")).toHaveAttribute("alt", "Saved thumbnail (current thumbnail)")
+  })
+
+  it("re-renders only the tiles whose current flag changed", async () => {
+    const user = renderDialog(withCurrent(2))
+    expect(chips()).toHaveLength(1)
+    const before = dimensionRenders.count
+    user.rerenderItem(withCurrent(4)) // 2 loses it, 4 gains it; the other three keep equal props
+    await waitFor(() => expect(screen.getByRole("button", { name: "View thumbnail 3 (current thumbnail)" })).toBeInTheDocument())
+    expect(dimensionRenders.count - before).toBe(2)
   })
 })

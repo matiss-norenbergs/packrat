@@ -108,7 +108,7 @@ func (e *cleanupEnv) seedItem(t *testing.T, name string) seeded {
 	for _, p := range []string{s.media, s.nfo, s.thumb, s.small, s.medium, s.orig, s.gallery} {
 		writeFile(t, p)
 	}
-	if err := e.originals.Create(ctx, id, "library/"+sid+"/original.webp"); err != nil {
+	if err := e.originals.Create(ctx, id, "library/"+sid+"/original.webp", nil); err != nil {
 		t.Fatalf("recording original: %v", err)
 	}
 	qid, err := e.queue.Create(ctx, id, name, "current")

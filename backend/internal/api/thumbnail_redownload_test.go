@@ -91,7 +91,7 @@ func TestRedownloadThumbnailGhost(t *testing.T) {
 		id, oldSmall, oldMedium := seedGhost(e)
 		backup := "library/1/original.webp"
 		seedTierFile(t, e.imagesRoot, backup)
-		if err := e.originals.Create(ctx, id, backup); err != nil {
+		if err := e.originals.Create(ctx, id, backup, nil); err != nil {
 			t.Fatal(err)
 		}
 

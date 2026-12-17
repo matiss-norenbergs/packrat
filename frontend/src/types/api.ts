@@ -298,6 +298,11 @@ export interface LibraryItem {
   thumbnailHeight: number | null
   /** The AI enhancement that produced the current thumbnail; null once it was replaced any other way. */
   thumbnailEnhancedMode: "upscale" | "sharpen" | null
+  /**
+   * The thumbnail-gallery image that is the current thumbnail (applied from, or saved as, a gallery image); null when
+   * the thumbnail is not one, or is not known to be (no backfill). Optional: older cached/mock items lack it.
+   */
+  thumbnailGalleryId?: number | null
   description: string | null
   artistId: number | null
   artistName: string | null

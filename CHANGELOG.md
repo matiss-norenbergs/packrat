@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-16
+- **The gallery marks which image is the item's current thumbnail** — in the thumbnail gallery dialog and its viewer, the image that is the item's thumbnail gets a ring and a "Current thumbnail" chip. It is set by Set as thumbnail and by Save in Thumbnail Gallery (without a picture), cleared by any other thumbnail change or an AI enhancement, and restored by a revert when the original was a gallery image; removing the image drops the mark and keeps the thumbnail. Items whose thumbnail was applied or saved before this have no mark until the next apply or save (no backfill), and the Showcase view shows none. API: `thumbnailGalleryId` on library items. Adds migration 000060.
+
 ## 2026-12-15
 - **Showcase, a fourth Library view** — pick it in the display settings cog next to Grid, Folders and List. One large card per row: the item's thumbnail, its title and artist, and a mosaic of its thumbnail-gallery images (its favorites if it has any, otherwise all of them; with more than 8, seven pictures and a "+N" that opens the gallery). A tile opens the image viewer. It always pages, 50 per page, whatever the pagination setting says (the cog disables that control while Showcase is chosen), and ignores the Manage/Details mode for now. Private items stay blurred and load no gallery image until revealed. API: `library_view` accepts `showcase`; `GET /api/library?include=galleryPreview` (requires `page`) adds a `galleryPreview` to items that have gallery images.
 
