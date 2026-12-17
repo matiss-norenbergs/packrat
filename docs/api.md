@@ -1072,14 +1072,18 @@ re-extracting/re-fetching. Cascade-deleted with the library item.
   thumbnail nor a supplied image. A body-less save also makes the new image the item's `thumbnailGalleryId` (it is a
   copy of the current thumbnail); one with `imageBase64` does not. The link is set only if the thumbnail has not changed
   since the request read the item (a concurrent replace turns it into a no-op, never an error), and the response
-  stays the gallery image below, so the client refetches the item. Response `201`:
+  stays the gallery image below, so the client refetches the item. When that link took and the item's `thumbnailEnhancedMode`
+  is set, the new row also records it as `enhancedMode` (the 201 body already has it); a failed link, a body save or an
+  image item leaves it `null`. Response `201`:
   ```json
-  { "id": 12, "imagePath": "thumbnail-gallery/118/6c1f...-4a2e.jpg", "width": 1920, "height": 1080, "timestampSeconds": 83.417, "isFavorite": false, "createdAt": "2026-07-19T10:00:00Z" }
+  { "id": 12, "imagePath": "thumbnail-gallery/118/6c1f...-4a2e.jpg", "width": 1920, "height": 1080, "timestampSeconds": 83.417, "isFavorite": false, "createdAt": "2026-07-19T10:00:00Z", "enhancedMode": null }
   ```
 - **`GET /api/library/:id/thumbnail/gallery`** — no params.
   ```json
-  { "images": [ { "id": 12, "imagePath": "thumbnail-gallery/118/6c1f...-4a2e.jpg", "width": 1920, "height": 1080, "timestampSeconds": 83.417, "isFavorite": false, "createdAt": "..." } ] }
+  { "images": [ { "id": 12, "imagePath": "thumbnail-gallery/118/6c1f...-4a2e.jpg", "width": 1920, "height": 1080, "timestampSeconds": 83.417, "isFavorite": false, "createdAt": "...", "enhancedMode": "sharpen" } ] }
   ```
+  `enhancedMode` is `"upscale"` or `"sharpen"` for a copy of an AI-enhanced thumbnail, `null` for every other image
+  (including all rows saved before it existed). The `galleryPreview` images of `GET /api/library` do **not** carry it.
   Newest first. `timestampSeconds` is `null` for rows saved before the field existed and for saves
   that carry no source time (a copy of the current thumbnail, an enhancement compare image).
   Sorting/filtering by frame time or favorite is done client-side.
@@ -1088,7 +1092,8 @@ re-extracting/re-fetching. Cascade-deleted with the library item.
 - **`POST /api/library/:id/thumbnail/gallery/:galleryId/apply`** — no body. Makes a saved gallery
   image the item's active thumbnail (same finish as `POST .../thumbnail`: regenerates derivatives,
   clears any stale AI-enhancement backup; for an image item only the tiers change, as for
-  `POST .../thumbnail`) and sets the item's `thumbnailGalleryId` to `:galleryId` in the same write. `400` item has no media file, or `galleryId` belongs to a
+  `POST .../thumbnail`) and sets the item's `thumbnailGalleryId` to `:galleryId` in the same write; a video or audio
+  item's `thumbnailEnhancedMode` becomes the row's `enhancedMode` (`null` clears it). `400` item has no media file, or `galleryId` belongs to a
   different item; `404` unknown gallery id/item; `409` the item is being updated. `200` with the full updated library item.
 - **`POST /api/library/:id/thumbnail/gallery/bulk-favorite`** — body
   `{ "galleryIds": [12, 13], "isFavorite": true }`. All-or-nothing: a gallery id that belongs to a

@@ -828,6 +828,18 @@ without re-extracting or re-fetching anything.
   leaves the item unmarked. Removing the marked image from the gallery drops the mark and keeps the thumbnail.
   There is no backfill: an item whose thumbnail was applied or saved before this existed has no mark until the
   next apply or save. Regenerating derivatives (import, the backfill, subscriptions) of the same image keeps it.
+- **Enhanced copies keep their marker.** Saving an AI-enhanced thumbnail to the gallery (**Save in Thumbnail Gallery**
+  without a picture) stores *which* enhancement it was on the new image, and its tile says so after the size:
+  `1280×720 · ✦ Sharpened` / `Upscaled` (the viewer's caption says it too, between the size and the frame time). On a
+  tile too narrow for the word plus the frame time (about 200px: 6 columns just past `lg`, 4 just past `sm`, 2 on a
+  360px phone) the word shrinks to the sparkles icon alone, which is a button named "Thumbnail enhanced (sharpened)":
+  a tap, a hover or Enter opens the same text. **Set as thumbnail** on such a copy gives the item its sparkles chip
+  back (applying a plain image clears it), and **Keep Original** (revert) on an item whose original was an enhanced
+  gallery copy restores the chip along with the mark; if that copy was removed meanwhile the revert still works and
+  leaves no chip. The mode is only recorded when the save provably copied the current, still-enhanced thumbnail: a
+  frame saved from Choose from Video or a Frame Matching result, an image item's thumbnail (never enhanced) and a
+  save that raced a thumbnail change carry none. No backfill: images saved before this show nothing and apply as plain.
+  Showcase's mosaic and the item page's favorites row show no sparkles (the favorites row's viewer caption does).
 - **Keyboard:** opening the gallery (from the item's ⋮ menu) moves focus into the dialog, so the first Tab
   goes to its header controls rather than the page behind it; closing it puts focus back on that ⋮ button.
   Tab reaches each tile's image (announced as "View thumbnail N", with a focus ring) and then

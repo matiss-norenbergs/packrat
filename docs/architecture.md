@@ -1704,6 +1704,21 @@ thumbnail; the index is partial (`WHERE … IS NOT NULL`) so that delete does no
 the handler read. Tier files are uuid-named and change on every replace, so a concurrent replace makes it a 0-row
 no-op (not an error). A save with `imageBase64` is another frame and never links.
 
+*Enhanced mode on gallery rows (`thumbnail_gallery.enhanced_mode`, migration 000061).* `'upscale'` / `'sharpen'` /
+`NULL` = plain or unknown; no FK, no index, so the down migration is a plain `DROP COLUMN`; no backfill. Three rules
+keep it honest. **Copy on a guarded link:** a body-less save copies the item's `thumbnail_enhanced_mode` onto the new
+row only when `LinkThumbnailToGallery` reports it linked (`ThumbnailGalleryRepo.SetEnhancedMode`, then the row is
+re-read so the 201 already has it). The same guard that proves the tier paths are unchanged since the read proves the
+bytes still match the marker read with them; when it did not link, a concurrent change happened and the row keeps no
+mode. **Apply passes the row's mode:** `ApplyLibraryThumbnailFromGallery` hands `img.EnhancedMode` to
+`writeThumbnailAndRespond(…, galleryID, enhancedMode)` (and on to `thumbwrite.Params.EnhancedMode`); every other caller
+passes `""`, which keeps "every other thumbnail write clears the marker". The image-item path never carries one.
+**Revert reads the original's row:** `RevertOriginal` looks up `backup.OriginalGalleryID`'s `enhanced_mode`
+(`LibraryRepo.GalleryEnhancedMode`, `""` for a missing or plain row) and restores it with the link, so an original that
+was itself an enhanced copy keeps its chip, and a deleted copy (FK-nulled id) restores no mode and no error. Frame saves
+and imports never set it. It is on `ThumbnailGalleryImageResponse` and deliberately not on `GalleryPreviewImageResponse`
+(the Showcase mosaic shows no chip; the preview query selects the column only because it shares the row scanner).
+
 *AI enhancement.* An enhancement writes with `GalleryID` nil (an enhanced image is not the gallery image), so the link
 clears. `thumbnail_enhancement_originals.original_gallery_id` keeps the link the item had when the **first** backup was
 made (`Create` stays `DO NOTHING`, so a re-enhance keeps the first row and its id); `RevertOriginal` passes it as
@@ -2986,9 +3001,6 @@ Still intentionally out of scope, not forgotten:
   runs during the explicit stray-file Delete and only on the images root, and the worst outcome is one failed
   thumbnail operation, which the safe-write order (`thumbwrite`) leaves with nothing half-changed; retrying fixes
   it. Not worth a lock shared between the two packages.
-- **Gallery rows do not remember their AI-enhancement mode.** The gallery link marks which gallery image is the
-  current thumbnail, but a gallery row stores no `thumbnail_enhanced_mode`, so applying an enhanced gallery image (or
-  reverting to one) shows no sparkles chip. A possible later follow-up; not done with the link.
 - **`pathsafe` does not resolve symlinks.** `ResolveUnderRoot` cleans the path lexically and checks it stays
   under the root; it does not `EvalSymlinks`. Real setups symlink media folders (a NAS or another mount point
   under the media root), and following links would break them or force every such target onto an allow-list.

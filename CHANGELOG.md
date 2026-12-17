@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-17
+- **Enhanced copies in the thumbnail gallery keep their "enhanced" state** — saving an AI-enhanced thumbnail to the gallery now remembers whether it was upscaled or sharpened: its tile reads `1280×720 · ✦ Sharpened` (just the icon, tappable, on narrow tiles) and the viewer caption says it too. Setting such a copy as the thumbnail, or reverting to it, brings the item's sparkles chip back instead of silently dropping it. Images saved before this show nothing (no backfill), frame saves and image items carry none, and the Showcase mosaic shows no chip. API: `enhancedMode` on gallery images. Adds migration 000061.
+
 ## 2026-12-16
 - **The gallery marks which image is the item's current thumbnail** — in the thumbnail gallery dialog and its viewer, the image that is the item's thumbnail gets a ring and a "Current thumbnail" chip. It is set by Set as thumbnail and by Save in Thumbnail Gallery (without a picture), cleared by any other thumbnail change or an AI enhancement, and restored by a revert when the original was a gallery image; removing the image drops the mark and keeps the thumbnail. Items whose thumbnail was applied or saved before this have no mark until the next apply or save (no backfill), and the Showcase view shows none. API: `thumbnailGalleryId` on library items. Adds migration 000060.
 
