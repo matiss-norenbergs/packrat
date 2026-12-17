@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-17
+- **An open Library tab updates itself when an AI enhancement finishes** — the card, item page, Showcase and gallery dialog now pick up the new thumbnail, its dimensions, the enhanced chip and the cleared "Current thumbnail" marker on their own (a coalesced Library refetch on a successful enhancement, from any trigger), instead of showing the old ones until a reload.
 - **Enhanced copies in the thumbnail gallery keep their "enhanced" state** — saving an AI-enhanced thumbnail to the gallery now remembers whether it was upscaled or sharpened: its tile reads `1280×720 · ✦ Sharpened` (just the icon, tappable, on narrow tiles) and the viewer caption says it too. Setting such a copy as the thumbnail, or reverting to it, brings the item's sparkles chip back instead of silently dropping it. Images saved before this show nothing (no backfill), frame saves and image items carry none, and the Showcase mosaic shows no chip. API: `enhancedMode` on gallery images. Adds migration 000061.
 
 ## 2026-12-16

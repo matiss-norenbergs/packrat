@@ -167,6 +167,9 @@ export function useDownloadsSocket() {
         case "enhance_progress": {
           handleEnhanceProgress(queryClient, event.payload)
           if (event.payload.status === "success") {
+            // The thumbnail tiers, dimensions and enhanced mode changed and the gallery marker was cleared:
+            // refetch so open Library / item / gallery views show them without a reload (a failed run changes nothing).
+            refreshLibrary()
             const { libraryItemId, itemTitle } = event.payload
             notifyDesktopAsync("Thumbnail enhanced", () =>
               fetchLibraryItem(libraryItemId).then((item) => (item.blurred ? undefined : itemTitle)),

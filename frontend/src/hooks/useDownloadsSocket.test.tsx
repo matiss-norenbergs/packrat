@@ -6,6 +6,7 @@ import { INVALIDATION_WINDOW_MS } from "@/lib/queryInvalidation"
 import { collectionsQueryKey } from "@/lib/queryKeys"
 import type { WSEvent } from "@/types/ws"
 import { downloadPreviewQueryKey, downloadsQueryKey } from "./useDownloads"
+import { thumbnailEnhancementActiveItemQueryKey, thumbnailEnhancementHistoryQueryKey } from "./useThumbnailEnhancement"
 import { libraryMetadataPreviewQueryKey, libraryQueryKey } from "./useLibrary"
 import { useDownloadsSocket } from "./useDownloadsSocket"
 
@@ -105,6 +106,45 @@ describe("useDownloadsSocket library refresh", () => {
     expect(invalidate).not.toHaveBeenCalled()
     setHidden(false)
     expect(invalidatedKeys()).toHaveLength(3)
+  })
+})
+
+describe("useDownloadsSocket enhance_progress", () => {
+  const enhance = (status: "processing" | "success" | "failed"): WSEvent => ({
+    type: "enhance_progress",
+    payload: { libraryItemId: 7, itemTitle: "item 7", status },
+  })
+
+  it("refreshes the library (and collections) once when an enhancement succeeds, coalescing a bulk run", () => {
+    for (let id = 1; id <= 5; id++) {
+      emit({ type: "enhance_progress", payload: { libraryItemId: id, itemTitle: `item ${id}`, status: "success" } })
+    }
+    expect(invalidatedKeys()).toEqual(Array(5).fill(JSON.stringify(thumbnailEnhancementHistoryQueryKey))) // the history handler ran, the library waits
+    flush()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: libraryQueryKey, refetchType: "active" })
+    expect(invalidatedKeys().filter((k: string) => k === JSON.stringify(libraryQueryKey))).toHaveLength(1)
+  })
+
+  it("does not refetch the library while the tab is hidden, only once it is visible again", () => {
+    setHidden(true)
+    emit(enhance("success"))
+    vi.advanceTimersByTime(60_000)
+    expect(invalidatedKeys()).toEqual([JSON.stringify(thumbnailEnhancementHistoryQueryKey)]) // handled, library untouched
+    setHidden(false)
+    expect(invalidatedKeys()).toContain(JSON.stringify(libraryQueryKey))
+  })
+
+  it("does not refresh the library on processing (the active-item cache entry proves it was handled)", () => {
+    emit(enhance("processing"))
+    flush()
+    expect(client.getQueryData(thumbnailEnhancementActiveItemQueryKey)).toMatchObject({ libraryItemId: 7, status: "processing" })
+    expect(invalidatedKeys()).toEqual([])
+  })
+
+  it("does not refresh the library on failed (the history invalidation proves it was handled)", () => {
+    emit(enhance("failed"))
+    flush()
+    expect(invalidatedKeys()).toEqual([JSON.stringify(thumbnailEnhancementHistoryQueryKey)])
   })
 })
 
