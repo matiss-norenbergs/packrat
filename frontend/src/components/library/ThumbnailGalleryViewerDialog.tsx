@@ -38,10 +38,13 @@ function GalleryViewerActions({
 >) {
   const favoriteLabel = image.isFavorite ? "Remove from favorites" : "Add to favorites"
   return (
-    <>
+    // The viewer's action slot is shrink-0, so on a phone the chip plus the three buttons (about 395px) would run off the
+    // 375px screen. Capping this row at the bar's inner width (the bar has px-4) makes it wrap: below sm the chip takes
+    // the first row on its own, and the buttons keep theirs.
+    <div className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-2">
       {isCurrent && (
         // Static text in the bar (not hover-only), on the primary pair the contrast test validates.
-        <span className="flex h-8 items-center gap-1 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground ring-2 ring-ring pointer-coarse:min-h-11">
+        <span className="flex h-8 items-center justify-center gap-1 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground ring-2 ring-ring max-sm:basis-full pointer-coarse:min-h-11">
           <Pin className="size-3.5" aria-hidden />
           Current thumbnail
         </span>
@@ -75,7 +78,7 @@ function GalleryViewerActions({
       >
         <Trash2 className="size-3.5" />
       </TooltipIconButton>
-    </>
+    </div>
   )
 }
 

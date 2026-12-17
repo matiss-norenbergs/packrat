@@ -571,6 +571,23 @@ describe("current thumbnail marker", () => {
     expect(manageTiles()).toHaveLength(5)
   })
 
+  it("keeps the selection ring on a tile that is both selected and current", async () => {
+    const user = renderDialog(withCurrent(2))
+    await user.click(screen.getByRole("switch"))
+    const [current, other] = manageTiles() // displayed order 2, 5, ...: the first tile is image 2
+    expect(current).toHaveClass("ring-ring")
+    expect(current).not.toHaveClass("outline-ring")
+
+    await user.click(current)
+    await user.click(other)
+    expect(selectedIds()).toEqual([2, 5]) // sentinel: both clicks were handled
+    // ring-primary and ring-ring are both ring colors (the last class wins), so the current marker moves to an outline.
+    expect(current).toHaveClass("ring-primary", "outline-ring")
+    expect(current).not.toHaveClass("ring-ring")
+    expect(other).toHaveClass("ring-primary")
+    expect(other).not.toHaveClass("outline-ring")
+  })
+
   it("shows the chip in the viewer for the current image only", async () => {
     const user = renderDialog(withCurrent(5))
     await user.click(screen.getAllByAltText("Saved thumbnail")[0]) // image 2

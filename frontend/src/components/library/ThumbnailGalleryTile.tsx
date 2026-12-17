@@ -46,11 +46,13 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
     <div className="space-y-1.5">
       <div
         className={cn(
-          "group relative overflow-hidden rounded-md border",
+          "@container group relative overflow-hidden rounded-md border",
           manageMode && "cursor-pointer select-none",
           manageMode && selected && "ring-2 ring-primary",
           // --ring is the primary-derived token the contrast test validates at 3:1 (primary itself can fall under it in dark).
-          current && "ring-2 ring-ring",
+          // Both are ring colors on one element (the last wins), so a tile that is selected AND current keeps the selection
+          // ring and shows the current marker as a second, outer outline with a gap.
+          current && (manageMode && selected ? "outline-2 outline-offset-2 outline-ring" : "ring-2 ring-ring"),
         )}
         // In manage mode the whole tile is the selection
         // target (so shift-click ranges work from anywhere
@@ -110,7 +112,12 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
             className="pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium leading-4 text-primary-foreground shadow-sm"
           >
             <Pin className="size-3" aria-hidden />
-            Current thumbnail
+            {/* On a tile narrower than the full chip plus the favorite button (about 165px: 6 columns just past lg,
+                4 just past sm, 2 on a 360px phone) the label shortens to "Current" so the chip never runs under the heart. */}
+            <span className="@max-[10.75rem]:sr-only">Current thumbnail</span>
+            <span aria-hidden className="hidden @max-[10.75rem]:inline">
+              Current
+            </span>
           </span>
         )}
         {manageMode ? (
