@@ -655,9 +655,18 @@ func RevertOriginal(ctx context.Context, deps Deps, libraryItemID int64) error {
 	}
 
 	thumbAbs := filepath.Join(deps.MediaRoot, filepath.FromSlash(*item.Thumbnail))
-	// No mode: the restored original is not enhanced, so the marker is cleared. The link goes back
-	// to the gallery image the original was (nil once that image is deleted).
-	if _, _, _, err := writeThumbnailFile(ctx, deps, libraryItemID, thumbAbs, data, "", backup.OriginalGalleryID); err != nil {
+	// The link goes back to the gallery image the original was (nil once that image is deleted).
+	// The original is plain unless that image was itself a copy of an enhanced thumbnail: then it
+	// keeps that mode (and its chip). A deleted image, or one with no mode, restores no mode.
+	restoreMode := ""
+	if backup.OriginalGalleryID != nil {
+		m, err := deps.LibraryRepo.GalleryEnhancedMode(ctx, *backup.OriginalGalleryID)
+		if err != nil {
+			return fmt.Errorf("reading original gallery image: %w", err)
+		}
+		restoreMode = m
+	}
+	if _, _, _, err := writeThumbnailFile(ctx, deps, libraryItemID, thumbAbs, data, restoreMode, backup.OriginalGalleryID); err != nil {
 		return fmt.Errorf("restoring original: %w", err)
 	}
 

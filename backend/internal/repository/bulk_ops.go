@@ -212,7 +212,7 @@ func galleryForItem(ctx context.Context, tx *sql.Tx, itemID int64, ids []int64) 
 	byID := make(map[int64]models.ThumbnailGalleryImage, len(ids))
 	err = inChunks(ids, inChunkSize, func(chunk []int64) error {
 		rows, err := tx.QueryContext(ctx, `
-			SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at
+			SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at, enhanced_mode
 			FROM thumbnail_gallery WHERE id IN (`+placeholderList(len(chunk))+`)`, anySlice(chunk)...)
 		if err != nil {
 			return err

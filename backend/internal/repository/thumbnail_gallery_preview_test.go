@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -134,5 +135,48 @@ func TestPreviewsByLibraryItemIDs(t *testing.T) {
 
 	if m, err := gallery.PreviewsByLibraryItemIDs(ctx, nil, 8); err != nil || len(m) != 0 {
 		t.Errorf("no ids: %v %v", m, err)
+	}
+}
+
+// enhanced_mode round-trips through Get/List/SetEnhancedMode, and the preview query (which shares
+// the row scanner and appends set_total) still scans.
+func TestThumbnailGalleryEnhancedModeRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	conn := openTestDB(t).db
+	repo := NewThumbnailGalleryRepo(conn)
+	itemID, err := NewLibraryRepo(conn).Create(ctx, &models.LibraryItem{Title: "x", Filename: "x.mp4", Path: "x.mp4", Status: "completed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gid, err := repo.Create(ctx, itemID, "g.jpg", nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.Get(ctx, gid)
+	if err != nil || got.EnhancedMode != nil {
+		t.Fatalf("new row = %+v (%v), want no mode", got, err)
+	}
+	if err := repo.SetEnhancedMode(ctx, gid, "sharpen"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = repo.Get(ctx, gid); got.EnhancedMode == nil || *got.EnhancedMode != "sharpen" {
+		t.Fatalf("after set = %+v", got)
+	}
+	list, err := repo.ListByLibraryItemID(ctx, itemID)
+	if err != nil || len(list) != 1 || list[0].EnhancedMode == nil || *list[0].EnhancedMode != "sharpen" {
+		t.Fatalf("list = %+v (%v)", list, err)
+	}
+	previews, err := repo.PreviewsByLibraryItemIDs(ctx, []int64{itemID}, 8)
+	if err != nil || previews[itemID].Total != 1 || len(previews[itemID].Images) != 1 {
+		t.Fatalf("previews = %+v (%v)", previews, err)
+	}
+	if err := repo.SetEnhancedMode(ctx, gid, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = repo.Get(ctx, gid); got.EnhancedMode != nil {
+		t.Fatalf("after clear = %+v", got)
+	}
+	if err := repo.SetEnhancedMode(ctx, 9999, "upscale"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing row: err = %v, want ErrNotFound", err)
 	}
 }

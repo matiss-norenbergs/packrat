@@ -20,6 +20,9 @@ type ThumbnailGalleryImage struct {
 	TimestampSeconds *float64
 	IsFavorite       bool
 	CreatedAt        time.Time
+	// EnhancedMode is "upscale" or "sharpen" when the image's bytes came from the
+	// AI enhancer (a copy of an enhanced thumbnail); nil = plain or unknown.
+	EnhancedMode *string
 }
 
 // GalleryPreview is the Library Showcase card's slice of one item's gallery:

@@ -29,10 +29,31 @@ func (r *ThumbnailGalleryRepo) Create(ctx context.Context, libraryItemID int64, 
 	return res.LastInsertId()
 }
 
+// SetEnhancedMode records that a gallery image's bytes came from the AI enhancer
+// ("upscale" or "sharpen"); "" clears it. ErrNotFound when the row is gone.
+func (r *ThumbnailGalleryRepo) SetEnhancedMode(ctx context.Context, id int64, mode string) error {
+	var v *string
+	if mode != "" {
+		v = &mode
+	}
+	res, err := r.db.ExecContext(ctx, `UPDATE thumbnail_gallery SET enhanced_mode = ? WHERE id = ?`, v, id)
+	if err != nil {
+		return fmt.Errorf("setting thumbnail gallery enhanced mode: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // ListByLibraryItemID returns an item's saved gallery images, newest first.
 func (r *ThumbnailGalleryRepo) ListByLibraryItemID(ctx context.Context, libraryItemID int64) ([]models.ThumbnailGalleryImage, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at
+		SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at, enhanced_mode
 		FROM thumbnail_gallery WHERE library_item_id = ? ORDER BY id DESC`, libraryItemID,
 	)
 	if err != nil {
@@ -54,7 +75,7 @@ func (r *ThumbnailGalleryRepo) ListByLibraryItemID(ctx context.Context, libraryI
 // Get returns one gallery image by id, or ErrNotFound.
 func (r *ThumbnailGalleryRepo) Get(ctx context.Context, id int64) (models.ThumbnailGalleryImage, error) {
 	row := r.db.QueryRowContext(ctx, `
-		SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at
+		SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at, enhanced_mode
 		FROM thumbnail_gallery WHERE id = ?`, id,
 	)
 	img, err := scanThumbnailGalleryRow(row)
@@ -125,8 +146,9 @@ func scanThumbnailGalleryRow(s rowScanner) (models.ThumbnailGalleryImage, error)
 	var width, height sql.NullInt64
 	var timestamp sql.NullFloat64
 	var favorite int
+	var enhancedMode sql.NullString
 
-	if err := s.Scan(&img.ID, &img.LibraryItemID, &img.ImagePath, &width, &height, &timestamp, &favorite, &createdAt); err != nil {
+	if err := s.Scan(&img.ID, &img.LibraryItemID, &img.ImagePath, &width, &height, &timestamp, &favorite, &createdAt, &enhancedMode); err != nil {
 		return models.ThumbnailGalleryImage{}, err
 	}
 
@@ -144,6 +166,10 @@ func scanThumbnailGalleryRow(s rowScanner) (models.ThumbnailGalleryImage, error)
 		img.TimestampSeconds = &ts
 	}
 	img.IsFavorite = favorite != 0
+	if enhancedMode.Valid {
+		m := enhancedMode.String
+		img.EnhancedMode = &m
+	}
 
 	var err error
 	img.CreatedAt, err = parseSQLiteTime(createdAt)
@@ -186,7 +212,7 @@ func (r *ThumbnailGalleryRepo) PreviewsByLibraryItemIDs(ctx context.Context, ids
 				FROM g
 				WHERE set_has_favorites = 0 OR is_favorite = 1
 			)
-			SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at, set_total
+			SELECT id, library_item_id, image_path, width, height, timestamp_seconds, is_favorite, created_at, enhanced_mode, set_total
 			FROM s WHERE rn <= ?
 			ORDER BY library_item_id, rn`, append(anySlice(chunk), limit)...)
 		if err != nil {
@@ -213,7 +239,7 @@ func (r *ThumbnailGalleryRepo) PreviewsByLibraryItemIDs(ctx context.Context, ids
 	return out, nil
 }
 
-// rowScannerWith scans the eight gallery columns plus one extra trailing
+// rowScannerWith scans the nine gallery columns plus one extra trailing
 // column into extra, so the preview query reuses scanThumbnailGalleryRow.
 type rowScannerWith struct {
 	rows  *sql.Rows

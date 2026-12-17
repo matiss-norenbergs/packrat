@@ -1,11 +1,14 @@
 import { memo, useState, type ImgHTMLAttributes, type KeyboardEvent, type MouseEvent } from "react"
-import { CheckCircle2, Heart, Pin, Trash2 } from "lucide-react"
+import { CheckCircle2, Heart, Pin, Sparkles, Trash2 } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ThumbnailDimensionsValue } from "@/components/ThumbnailDimensionsValue"
 import { type ResizeWidth, imageUrl, resizedImageSrcSet } from "@/lib/api"
 import { cn, formatDuration, formatPreciseTime } from "@/lib/utils"
-import { touchRevealedHitArea } from "@/lib/touchTarget"
+import { TOUCH_HIT_CENTERED, touchRevealedHitArea } from "@/lib/touchTarget"
+import { enhancedModeLabel, enhancedModeWord } from "@/lib/thumbnailGalleryView"
+import { useHoverPopover } from "@/lib/useHoverPopover"
 import type { ThumbnailGalleryImage } from "@/types/api"
 
 interface ThumbnailGalleryTileProps {
@@ -184,15 +187,71 @@ export const ThumbnailGalleryTile = memo(function ThumbnailGalleryTile({
           </>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <ThumbnailDimensionsValue width={img.width} height={img.height} className="text-xs text-muted-foreground" />
-        {img.timestampSeconds != null && (
-          <span title={`Frame at ${formatPreciseTime(img.timestampSeconds)}`}>{formatDuration(img.timestampSeconds)}</span>
-        )}
+      {/* Its own container (the image box's is not an ancestor of this row): the enhanced word collapses to the icon on a
+          tile too narrow for size + word + frame time (see EnhancedMark). */}
+      <div className="@container">
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-1">
+            <ThumbnailDimensionsValue width={img.width} height={img.height} className="text-xs text-muted-foreground" />
+            {img.enhancedMode && <EnhancedMark mode={img.enhancedMode} />}
+          </span>
+          {img.timestampSeconds != null && (
+            <span className="shrink-0" title={`Frame at ${formatPreciseTime(img.timestampSeconds)}`}>
+              {formatDuration(img.timestampSeconds)}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   )
 })
+
+// "· ✦ Sharpened" after the size: a copy of an AI-enhanced thumbnail. On a tile narrower than size + word + frame time
+// (about 200px: 6 columns just past lg, 4 just past sm, 2 on a 360px phone) the word is replaced by an icon-only button
+// that names the fact (aria-label) and opens it as a popover on tap, hover and Enter/Space, as the library card's
+// InfoChip does. Only one of the two is displayed at a time (display:none also keeps the hidden one out of the tab order).
+function EnhancedMark({ mode }: { mode: NonNullable<ThumbnailGalleryImage["enhancedMode"]> }) {
+  const { open, onOpenChange, hoverProps } = useHoverPopover()
+  const label = enhancedModeLabel(mode)
+  return (
+    <>
+      <span data-testid="enhanced-word" className="flex items-center gap-1 whitespace-nowrap @max-[12.5rem]:hidden">
+        <span aria-hidden>·</span>
+        <Sparkles className="size-3" aria-hidden />
+        {enhancedModeWord(mode)}
+      </span>
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            data-testid="enhanced-icon"
+            aria-label={label}
+            onBlur={() => onOpenChange(false)}
+            className={cn(
+              "hidden items-center gap-1 rounded-sm @max-[12.5rem]:flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              TOUCH_HIT_CENTERED,
+            )}
+            {...hoverProps}
+          >
+            <span aria-hidden>·</span>
+            <Sparkles className="size-3" aria-hidden />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label={label}
+          side="top"
+          className="w-auto px-2.5 py-1.5 text-xs"
+          // Focus stays on the button: the popover holds only text.
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          {...hoverProps}
+        >
+          {label}
+        </PopoverContent>
+      </Popover>
+    </>
+  )
+}
 
 // Candidate widths for a grid tile's srcset (the whitelisted widths that
 // cover a tile at 1x and 2x pixel density).

@@ -668,10 +668,12 @@ export interface ThumbnailGalleryImage {
   timestampSeconds: number | null
   isFavorite: boolean
   createdAt: string
+  // The AI enhancement that produced the image (a copy of an enhanced thumbnail); null = plain or unknown.
+  enhancedMode: "upscale" | "sharpen" | null
 }
 
-/** One image of a library item's `galleryPreview`: a gallery image without its `createdAt`. */
-export type GalleryPreviewImage = Omit<ThumbnailGalleryImage, "createdAt">
+/** One image of a library item's `galleryPreview`: a gallery image without its `createdAt` and `enhancedMode` (the Showcase shows no chip). */
+export type GalleryPreviewImage = Omit<ThumbnailGalleryImage, "createdAt" | "enhancedMode">
 
 /**
  * The Showcase card's slice of an item's gallery: up to 8 images of the set it shows (the favorites when the item has any,

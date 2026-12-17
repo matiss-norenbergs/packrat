@@ -806,6 +806,8 @@ type ThumbnailGalleryImageResponse struct {
 	TimestampSeconds *float64 `json:"timestampSeconds"`
 	IsFavorite       bool     `json:"isFavorite"`
 	CreatedAt        string   `json:"createdAt"`
+	// EnhancedMode is "upscale" or "sharpen" for a copy of an AI-enhanced thumbnail, else null.
+	EnhancedMode *string `json:"enhancedMode"`
 }
 
 func toThumbnailGalleryImageResponse(img models.ThumbnailGalleryImage) ThumbnailGalleryImageResponse {
@@ -817,6 +819,7 @@ func toThumbnailGalleryImageResponse(img models.ThumbnailGalleryImage) Thumbnail
 		TimestampSeconds: img.TimestampSeconds,
 		IsFavorite:       img.IsFavorite,
 		CreatedAt:        img.CreatedAt.Format(time.RFC3339),
+		EnhancedMode:     img.EnhancedMode,
 	}
 }
 
