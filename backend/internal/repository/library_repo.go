@@ -628,6 +628,20 @@ func (r *LibraryRepo) LinkThumbnailToGallery(ctx context.Context, itemID, galler
 	return n > 0, nil
 }
 
+// GalleryEnhancedMode returns the enhanced_mode of a thumbnail gallery row ("" when the
+// row is plain, unknown, or gone): the mode a thumbnail restored from that row carries.
+func (r *LibraryRepo) GalleryEnhancedMode(ctx context.Context, galleryID int64) (string, error) {
+	var mode sql.NullString
+	err := r.db.QueryRowContext(ctx, `SELECT enhanced_mode FROM thumbnail_gallery WHERE id = ?`, galleryID).Scan(&mode)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("reading thumbnail gallery enhanced mode: %w", err)
+	}
+	return mode.String, nil
+}
+
 // UpdateThumbnailDimensions sets only the original thumbnail's probed pixel
 // dimensions, leaving the small/medium derivative paths untouched — used by
 // the backfill sweep for items that already have derivatives generated but

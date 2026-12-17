@@ -152,9 +152,20 @@ func SaveLibraryThumbnailToGallery(mediaRoot, imagesRoot string, libraryRepo *re
 		// frame (imageBase64) is a different image and is not linked. No item lock is held here, so
 		// the link is guarded by the tier paths read above: a concurrent replace changes them and
 		// this becomes a no-op. Failing to link must not fail the save (the image is already saved).
+		//
+		// The copy keeps the item's enhanced marker, but only when the guarded link took: the guard
+		// (tier paths unchanged since the read) also proves the bytes still match the marker read
+		// with the item. A failed link means a concurrent change, so the row stays without a mode.
 		if req.ImageBase64 == "" {
-			if _, err := libraryRepo.LinkThumbnailToGallery(ctx, id, galleryID, item.ThumbnailSmallPath, item.ThumbnailMediumPath); err != nil {
+			linked, err := libraryRepo.LinkThumbnailToGallery(ctx, id, galleryID, item.ThumbnailSmallPath, item.ThumbnailMediumPath)
+			if err != nil {
 				log.Printf("thumbnail gallery: linking item %d to gallery image %d failed: %v", id, galleryID, err)
+			} else if linked && item.ThumbnailEnhancedMode != nil {
+				if err := galleryRepo.SetEnhancedMode(ctx, galleryID, *item.ThumbnailEnhancedMode); err != nil {
+					log.Printf("thumbnail gallery: recording enhanced mode on gallery image %d failed: %v", galleryID, err)
+				} else if fresh, err := galleryRepo.Get(ctx, galleryID); err == nil {
+					img = fresh
+				}
 			}
 		}
 		c.JSON(http.StatusCreated, toThumbnailGalleryImageResponse(img))
@@ -256,8 +267,16 @@ func ApplyLibraryThumbnailFromGallery(mediaRoot, imagesRoot, ffmpegPath string, 
 			return
 		}
 
-		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, id, item.Path, thumbAbs, data, false, &galleryID)
+		writeThumbnailAndRespond(c, thumbnailCommit{libraryRepo, responder, originalsRepo, locks, mediaRoot, imagesRoot, ffmpegPath}, id, item.Path, thumbAbs, data, false, &galleryID, enhancedModeValue(img.EnhancedMode))
 	}
+}
+
+// enhancedModeValue is a gallery row's enhanced mode as thumbwrite wants it ("" for none).
+func enhancedModeValue(m *string) string {
+	if m == nil {
+		return ""
+	}
+	return *m
 }
 
 // writeGalleryForeign answers the 400 for gallery ids that do not belong to the

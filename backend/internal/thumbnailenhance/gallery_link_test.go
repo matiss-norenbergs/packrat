@@ -127,3 +127,78 @@ func TestBackupWithoutAGalleryLinkAndKeepEnhanced(t *testing.T) {
 		t.Errorf("link = %d, want none", got)
 	}
 }
+
+func (f *fixture) enhancedMode() string {
+	f.t.Helper()
+	if m := f.item().ThumbnailEnhancedMode; m != nil {
+		return *m
+	}
+	return ""
+}
+
+// An original that was itself an enhanced gallery copy keeps its chip after a revert: the revert
+// reads the mode of the gallery row the backup points at.
+func TestRevertToAnEnhancedGalleryCopyRestoresTheMode(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t, false)
+	gid := f.setGalleryLink()
+	if err := repository.NewThumbnailGalleryRepo(f.conn).SetEnhancedMode(ctx, gid, "sharpen"); err != nil {
+		t.Fatal(err)
+	}
+	upscaled := pngBytes(t, 8, color.RGBA{G: 200, A: 255})
+	if err := f.run(f.upscaler(upscaled), false); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.enhancedMode(); got != "upscale" {
+		t.Fatalf("mode after enhance = %q, want upscale", got)
+	}
+	if err := RevertOriginal(ctx, f.deps, f.itemID); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.galleryLink(); got != gid {
+		t.Errorf("link after revert = %d, want %d", got, gid)
+	}
+	if got := f.enhancedMode(); got != "sharpen" {
+		t.Errorf("mode after revert = %q, want sharpen (the copy's mode)", got)
+	}
+}
+
+// A plain original gallery row restores no mode, and with the row deleted the revert does not
+// error and clears the mode.
+func TestRevertWithAPlainOrDeletedOriginalGalleryRowClearsTheMode(t *testing.T) {
+	ctx := context.Background()
+	upscaled := pngBytes(t, 8, color.RGBA{G: 200, A: 255})
+
+	f := newFixture(t, false)
+	f.setGalleryLink()
+	if err := f.run(f.upscaler(upscaled), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := RevertOriginal(ctx, f.deps, f.itemID); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.enhancedMode(); got != "" {
+		t.Errorf("plain original row: mode after revert = %q, want none", got)
+	}
+
+	f = newFixture(t, false)
+	gid := f.setGalleryLink()
+	if err := repository.NewThumbnailGalleryRepo(f.conn).SetEnhancedMode(ctx, gid, "upscale"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.run(f.upscaler(upscaled), false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.conn.Exec(`DELETE FROM thumbnail_gallery WHERE id = ?`, gid); err != nil {
+		t.Fatal(err)
+	}
+	if err := RevertOriginal(ctx, f.deps, f.itemID); err != nil {
+		t.Fatalf("revert with the gallery row deleted: %v", err)
+	}
+	if got := f.enhancedMode(); got != "" {
+		t.Errorf("deleted original row: mode after revert = %q, want none", got)
+	}
+	if got := f.galleryLink(); got != 0 {
+		t.Errorf("link = %d, want none", got)
+	}
+}
