@@ -58,6 +58,8 @@ func writeRenameError(c *gin.Context, err error) {
 // the "pagination is opt-in, default off" behavior in Settings. collectionIds
 // is a separate IN-match filter (used to resolve a bulk-selected folder plus
 // its nested subcollections) that takes precedence over collectionId.
+// artistId=none matches items without an artist; includeSubcollections=true
+// widens a numeric collectionId to the collection and all its descendants.
 // include=galleryPreview (requires page, else 400; any other include is 400)
 // adds a `galleryPreview` to each item that has gallery images.
 func ListLibrary(repo *repository.LibraryRepo, responder *ItemResponder) gin.HandlerFunc {
@@ -91,7 +93,13 @@ func ListLibrary(repo *repository.LibraryRepo, responder *ItemResponder) gin.Han
 			}
 			q.CollectionID = &id
 		}
-		if v := c.Query("artistId"); v != "" {
+		// includeSubcollections only widens a numeric collectionId; it is ignored with collectionId=none
+		// and with collectionIds. Only "true" counts, like hideGhosts.
+		q.IncludeSubcollections = q.CollectionID != nil && len(q.CollectionIDs) == 0 && c.Query("includeSubcollections") == "true"
+		if v := c.Query("artistId"); v == "none" {
+			// "none" = items without an artist (artist_id IS NULL), like collectionId=none.
+			q.ArtistIDIsNull = true
+		} else if v != "" {
 			id, err := strconv.ParseInt(v, 10, 64)
 			if err != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid artistId"})

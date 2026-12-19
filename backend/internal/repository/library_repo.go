@@ -300,19 +300,21 @@ func (r *LibraryRepo) List(ctx context.Context) ([]models.LibraryItem, error) {
 // the library — built by Query into one parameterized SQL statement rather
 // than fetching everything and filtering in Go/JS.
 type LibraryQuery struct {
-	Search             string   // matched via FTS5 MATCH against library_fts (title/filename/uploader/description/folder/original_url); empty = no filter
-	CollectionID       *int64   // exact match; nil (with CollectionIDIsNull false) = no filter
-	CollectionIDIsNull bool     // true = filter to collection_id IS NULL (uncategorized items) — folder view's root, distinct from "no filter at all"
-	CollectionIDs      []int64  // IN-match against a set of ids; used by bulk-selection resolution (a folder + its nested subcollections), independent of CollectionID/CollectionIDIsNull — takes precedence over both when non-empty
-	ArtistID           *int64   // exact match on artist_id; nil = no filter
-	Year               *int     // exact match on release_year; nil = no filter
-	Tags               []string // AND semantics — an item must have every tag
-	InProgress         bool     // true = filter to items eligible for "Continue Watching": a position tracked, past the barely-started floor, and short of the credits-rolled ceiling (see continueWatching* constants)
-	HideGhosts         bool     // true = exclude ghost (no-file placeholder) items; false = no filter (ghosts show inline like any other item, the default)
-	SortKey            string   // downloadedAt|title|filename|year|duration|sequenceNumber|lastWatchedAt
-	SortDir            string   // asc|desc
-	Page               int      // 1-based; 0 means "no pagination", return every matching row
-	PageSize           int      // only used when Page > 0; defaults to 48 if <= 0
+	Search                string   // matched via FTS5 MATCH against library_fts (title/filename/uploader/description/folder/original_url); empty = no filter
+	CollectionID          *int64   // exact match; nil (with CollectionIDIsNull false) = no filter
+	CollectionIDIsNull    bool     // true = filter to collection_id IS NULL (uncategorized items) — folder view's root, distinct from "no filter at all"
+	CollectionIDs         []int64  // IN-match against a set of ids; used by bulk-selection resolution (a folder + its nested subcollections), independent of CollectionID/CollectionIDIsNull — takes precedence over both when non-empty
+	ArtistID              *int64   // exact match on artist_id; nil = no filter
+	ArtistIDIsNull        bool     // true = filter to artist_id IS NULL (items without an artist), distinct from "no filter"; ignored when ArtistID is set
+	IncludeSubcollections bool     // with CollectionID only: match that collection and all its descendants (recursive CTE on parent_id); no effect with CollectionIDs / CollectionIDIsNull
+	Year                  *int     // exact match on release_year; nil = no filter
+	Tags                  []string // AND semantics — an item must have every tag
+	InProgress            bool     // true = filter to items eligible for "Continue Watching": a position tracked, past the barely-started floor, and short of the credits-rolled ceiling (see continueWatching* constants)
+	HideGhosts            bool     // true = exclude ghost (no-file placeholder) items; false = no filter (ghosts show inline like any other item, the default)
+	SortKey               string   // downloadedAt|title|filename|year|duration|sequenceNumber|lastWatchedAt
+	SortDir               string   // asc|desc
+	Page                  int      // 1-based; 0 means "no pagination", return every matching row
+	PageSize              int      // only used when Page > 0; defaults to 48 if <= 0
 }
 
 // Mirrors BrowsePage.tsx's former client-side Continue Watching filter
@@ -407,12 +409,25 @@ func (r *LibraryRepo) Query(ctx context.Context, q LibraryQuery) ([]models.Libra
 	} else if q.CollectionIDIsNull {
 		conditions = append(conditions, `l.collection_id IS NULL`)
 	} else if q.CollectionID != nil {
-		conditions = append(conditions, `l.collection_id = ?`)
+		if q.IncludeSubcollections {
+			// The collection and every descendant, resolved server-side. UNION (not UNION ALL) drops
+			// repeated ids, so a parent_id cycle ends instead of looping; the walk uses idx_collections_parent_id.
+			conditions = append(conditions, `l.collection_id IN (
+				WITH RECURSIVE sub(id) AS (
+					SELECT ?
+					UNION
+					SELECT c.id FROM collections c JOIN sub ON c.parent_id = sub.id
+				) SELECT id FROM sub)`)
+		} else {
+			conditions = append(conditions, `l.collection_id = ?`)
+		}
 		args = append(args, *q.CollectionID)
 	}
 	if q.ArtistID != nil {
 		conditions = append(conditions, `l.artist_id = ?`)
 		args = append(args, *q.ArtistID)
+	} else if q.ArtistIDIsNull {
+		conditions = append(conditions, `l.artist_id IS NULL`)
 	}
 	if q.Year != nil {
 		conditions = append(conditions, `l.release_year = ?`)
