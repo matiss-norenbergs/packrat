@@ -349,7 +349,7 @@ export function LibraryFiltersButton({ t, className }: { t: LibraryToolbarState;
             </div>
           </div>
 
-          {(view === "grid" || view === "list") && (
+          {view !== "folders" && (
             <div className="space-y-2">
               <Label>Collection</Label>
               <Select value={draftCollectionId} onValueChange={setDraftCollectionId}>

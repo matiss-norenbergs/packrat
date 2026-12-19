@@ -2,6 +2,7 @@ import { AudioWaveform, FileImage, FileText, Images, Scan, Sparkles } from "luci
 import { InfoChip } from "@/components/ui/info-chip"
 import { useSettings } from "@/hooks/useSettings"
 import { getResolutionTier, getThumbnailResolutionTier, resolutionLabel } from "@/lib/resolution"
+import { enhancedModeLabel } from "@/lib/thumbnailGalleryView"
 import { cn } from "@/lib/utils"
 import type { LibraryItem } from "@/types/api"
 
@@ -39,7 +40,7 @@ export function LibraryCardChips({ item, className }: { item: LibraryItem; class
         />
       )}
       {enhanced && (
-        <InfoChip icon={Sparkles} tooltip={`Thumbnail enhanced (${enhanced === "sharpen" ? "sharpened" : "upscaled"})`} />
+        <InfoChip icon={Sparkles} tooltip={enhancedModeLabel(enhanced)} />
       )}
       <InfoChip
         icon={Images}

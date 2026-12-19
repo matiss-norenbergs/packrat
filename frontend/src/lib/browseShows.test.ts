@@ -72,6 +72,7 @@ function makeItem(overrides: Partial<LibraryItem> & { id: number }): LibraryItem
     thumbnailWidth: null,
     thumbnailHeight: null,
     thumbnailEnhancedMode: null,
+    thumbnailGalleryId: null,
     ...overrides,
   }
 }

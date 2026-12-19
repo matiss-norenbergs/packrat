@@ -204,7 +204,7 @@ function OpenMosaic({ item, images, total, more }: { item: LibraryItem; images: 
       {more > 0 && (
         <button
           type="button"
-          aria-label={`View all ${total} thumbnails`}
+          aria-label="View gallery"
           onClick={guarded(openGallery)}
           className="flex aspect-[4/3] cursor-pointer items-center justify-center rounded-md border bg-muted text-sm font-medium text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-11"
         >

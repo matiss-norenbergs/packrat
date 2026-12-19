@@ -123,6 +123,8 @@ describe("useDownloadsSocket enhance_progress", () => {
     flush()
     expect(invalidate).toHaveBeenCalledWith({ queryKey: libraryQueryKey, refetchType: "active" })
     expect(invalidatedKeys().filter((k: string) => k === JSON.stringify(libraryQueryKey))).toHaveLength(1)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionsQueryKey, refetchType: "active" })
+    expect(invalidatedKeys().filter((k: string) => k === JSON.stringify(collectionsQueryKey))).toHaveLength(1)
   })
 
   it("does not refetch the library while the tab is hidden, only once it is visible again", () => {

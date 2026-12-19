@@ -116,9 +116,9 @@ export function useLibraryToolbar() {
 
     // Preserve the two side effects the old per-control setters used to
     // apply immediately on every click — now applied once at commit time.
-    if (draftView !== view) {
-      // Switching views makes a stale "collection" filter/location ambiguous
-      // between the two views' different meanings for that param — clear it.
+    // Folders reads ?collection= as the folder you are in; grid, list and showcase read it as a filter.
+    // Only crossing into or out of Folders makes a stale value ambiguous, so only then is it cleared.
+    if ((draftView === "folders") !== (view === "folders")) {
       const params = new URLSearchParams(searchParams)
       params.delete("collection")
       setSearchParams(params, { replace: true })

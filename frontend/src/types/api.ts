@@ -300,9 +300,9 @@ export interface LibraryItem {
   thumbnailEnhancedMode: "upscale" | "sharpen" | null
   /**
    * The thumbnail-gallery image that is the current thumbnail (applied from, or saved as, a gallery image); null when
-   * the thumbnail is not one, or is not known to be (no backfill). Optional: older cached/mock items lack it.
+   * the thumbnail is not one, or is not known to be (no backfill). Always sent by the server.
    */
-  thumbnailGalleryId?: number | null
+  thumbnailGalleryId: number | null
   description: string | null
   artistId: number | null
   artistName: string | null

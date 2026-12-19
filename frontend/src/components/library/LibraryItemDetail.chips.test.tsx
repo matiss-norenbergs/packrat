@@ -119,6 +119,13 @@ describe("LibraryItemDetail info chips", () => {
     expect(await screen.findByRole("dialog", { name: "Thumbnail enhanced (sharpened)" })).toHaveTextContent("Thumbnail enhanced (sharpened)")
   })
 
+  it("shows no enhanced chip for an item that was not enhanced", () => {
+    renderDetail(item({ thumbnailEnhancedMode: null, galleryCount: 2 }))
+    // Sentinel: the rest of the chips rendered, so the absence below is not a render that never happened.
+    expect(chipNames()).toEqual(["Video resolution 1920x1080", "Thumbnail resolution 1280x720", "2 gallery images"])
+    expect(screen.queryByRole("button", { name: /enhanced/i })).toBeNull()
+  })
+
   it("shows a chip's tooltip on keyboard focus", async () => {
     renderDetail(item())
     const gallery = chip("No gallery images")
