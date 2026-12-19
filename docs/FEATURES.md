@@ -420,8 +420,8 @@ not per-browser):
     (favorite, save, remove) shows in the card without a reload.
 
 **Toolbar**: full-text search (title/uploader/artist/description, backed by SQLite FTS5), a sort
-key (date added, title, filename, year, duration, sequence #, season & episode) + ascending/descending toggle, a collection filter
-(Grid view only), and a year filter. **Date added** is when the item's library entry was created
+key (date added, title, filename, year, duration, sequence #, season & episode) + ascending/descending toggle, and the
+**Filters & Sort** dialog's filters (below). **Date added** is when the item's library entry was created
 (downloaded, imported, restored or added as a ghost; filling a ghost or redownloading doesn't change it); the card's
 details row, the item page ("Added <date>"), the Edit dialog and the list's **Added** column show the same date. The sort is a **working choice**, not a remembered setting: it applies instantly, is shared by the
 grid, the folders, the list (its header clicks change the same sort) and the "More from this collection" strip on the item page, survives
@@ -429,6 +429,24 @@ opening an item and coming back, and goes back to the **baseline** on a reload. 
 layout, else date added descending. **Save as default** in the Filters & Sort dialog (enabled when the chosen sort differs from the
 baseline) applies the dialog and stores just the sort; other saved parts of the layout are kept, and saving the built-in default clears it.
 The Browse item page uses the saved sort (or the default) and cannot change it.
+
+**Filters & Sort dialog** (Grid, List and Showcase; the badge on its button counts the active filters). Top to bottom:
+**Sort by** (+ direction); **Collection** ("All collections" or one) with **Include subcollections** directly under it, which is
+disabled and unticked while "All collections" is chosen and, when ticked, matches the chosen collection *and every collection
+nested under it* (resolved on the server; without it a collection means just its own items); **Artist**; **Year**; **Tags**
+(an item needs every ticked tag); **Hide ghost items**. All filters are ANDed. **Artist** is a searchable picker (artist lists
+get long): type to narrow it, arrows move, Enter picks, Escape closes just the picker. It offers **All artists**, **No
+artist** (items without an artist) and then every artist with its item count. It shows the artists' **real names** like the
+other pickers (see [Artists](#artists)); the cards still mask them. The badge counts Collection and its Include
+box as **one** (the box alone never counts) and Artist as one. The dialog edits a draft: **Apply** commits it to the URL
+(`?collection=`, `?subcollections=1`, `?artist=<id>` or `?artist=none`, next to `?year=`, `?tags=`, `?hideGhosts=true` and `?q=`),
+closing it any other way discards it, reopening shows what is applied, and **Save as default** stores only the sort. The page
+goes back to 1 whenever a filter changes, and the empty-state text ("No library items match these filters.") counts the new
+filters. A stale link degrades: `?subcollections=1` without a collection is ignored, a malformed `?artist=` is ignored, and an
+artist that no longer exists matches nothing (the dialog shows "All artists" and Apply drops it). **Folders** shows neither
+control (there `?collection=` is the folder you are in); crossing to or from Folders clears `collection`, `subcollections` and
+`artist`, while Grid, List and Showcase keep them. Bulk operations act on the selection, never on "everything matching" the
+filters, so they need no filter of their own.
 
 ### Cards
 
@@ -481,7 +499,7 @@ The list is the shared table (see [Table layouts](#table-layouts) below) with th
   operations**, **Clear** and "N selected" (only with a selection) on the left; **Filters & Sort**, the search box and one
   joined group of three icon buttons on the right: **Columns**, **Layout** and the **display settings cog** (Mode / View /
   Pagination, same Apply behaviour as in the grid). The search is the Library's shared one (the URL `q`), so switching views keeps
-  the query, and the Collection filter (`?collection=`) too between Grid, List and Showcase, where it means the same; going to or from Folders, where it is the folder you are in, clears it. On a narrow window the right-hand controls (Filters & Sort, the search and the button group) wrap onto their own
+  the query, and the Collection filter (`?collection=`, with `?subcollections=` and `?artist=`) too between Grid, List and Showcase, where they mean the same; going to or from Folders, where `collection` is the folder you are in, clears them. On a narrow window the right-hand controls (Filters & Sort, the search and the button group) wrap onto their own
   line(s) and stay right-aligned. The grid and the Folders view use a separate Library toolbar (the same controls) in a fixed
   row under the title.
 - **Columns**: Thumb, Title, Season/Episode, Year, Duration, Added, Artist, Collection, Size and Tags (there is no "⋮" column). Year,
@@ -1052,7 +1070,7 @@ collection's Artist default — see Collections above).
   open (selecting another artist, clearing or multi-selecting, or closing the panel re-blurs). The
   [reveal-all floating button](#reveal-all-floating-button) reveals them too, and turning it off re-blurs
   everything, including click-revealed images. The artist dialog (and its images), the Edit item / Bulk edit dialogs, the artist
-  picker, the Library filter, Downloads, Browse and the dashboard charts keep showing real names. Library backups carry the flag (see [Backup](#backup)).
+  picker, the Library filter (Artist), Downloads, Browse and the dashboard charts keep showing real names. Library backups carry the flag (see [Backup](#backup)).
 
 **Image gallery (optional)** — build a gallery of images for an artist and pick one as their
 display picture (shown wherever the artist is represented, e.g. Browse). Add images from suggested
