@@ -59,6 +59,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { sortCollectionsByPath } from "@/lib/collectionTree"
+import { touchHitArea } from "@/lib/touchTarget"
 import type { LibrarySortKey } from "@/lib/libraryFilters"
 import { SHOWCASE_PAGE_SIZE } from "@/lib/libraryView"
 import { AddGhostLibraryItemDialog } from "./AddGhostLibraryItemDialog"
@@ -375,11 +376,12 @@ export function LibraryFiltersButton({ t, className }: { t: LibraryToolbarState;
               <div className="flex items-center gap-1.5">
                 <Checkbox
                   id="library-filters-include-subcollections"
+                  className={`pointer-coarse:relative ${touchHitArea(16)}`}
                   checked={draftIncludeSubcollections}
                   disabled={draftCollectionId === NONE}
                   onCheckedChange={(v) => setDraftIncludeSubcollections(v === true)}
                 />
-                <Label htmlFor="library-filters-include-subcollections" className="font-normal">
+                <Label htmlFor="library-filters-include-subcollections" className="flex-1 font-normal pointer-coarse:min-h-11">
                   Include subcollections
                 </Label>
               </div>

@@ -107,7 +107,9 @@ export function ArtistFilterSelect({ value, onValueChange, artists, id }: Artist
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) min-w-56 p-1"
+        collisionPadding={8}
+        // Never taller than the room on its side of the trigger, so on a short window the search box is not cut off: the list shrinks and scrolls.
+        className="flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) min-w-56 flex-col p-1"
         onOpenAutoFocus={(e) => {
           e.preventDefault()
           inputRef.current?.focus()
@@ -129,9 +131,9 @@ export function ArtistFilterSelect({ value, onValueChange, artists, id }: Artist
             setActiveIndex(0)
           }}
           onKeyDown={onKeyDown}
-          className="mb-1 pointer-coarse:h-11"
+          className="mb-1 shrink-0 pointer-coarse:h-11"
         />
-        <ul ref={listRef} id={listId} role="listbox" aria-label="Artists" className="max-h-60 overflow-y-auto overscroll-contain">
+        <ul ref={listRef} id={listId} role="listbox" aria-label="Artists" className="max-h-60 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {options.length === 0 && <li className="px-2 py-1.5 text-sm text-muted-foreground">No artists found</li>}
           {options.map((option, i) => (
             <li
