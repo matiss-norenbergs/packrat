@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -84,6 +85,48 @@ func TestListLibraryGalleryPreview(t *testing.T) {
 			w := serve(t, mount, http.MethodGet, url, nil)
 			if w.Code != http.StatusBadRequest {
 				t.Fatalf("%s: status %d body %s", url, w.Code, w.Body.String())
+			}
+		}
+	})
+}
+
+func TestListLibraryGalleryPreviewPageSizeCap(t *testing.T) {
+	f := newPrivacyFixture(t)
+	mount := func(r *gin.Engine) { r.GET("/api/library", ListLibrary(f.library, f.responder())) }
+	const total = galleryPreviewMaxPageSize + 5
+	for i := 0; i < total; i++ {
+		f.item("item-"+strconv.Itoa(i), nil)
+	}
+	count := func(t *testing.T, url string) (int, int) {
+		t.Helper()
+		var got LibraryListResponse
+		w := serve(t, mount, http.MethodGet, url, &got)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: status %d: %s", url, w.Code, w.Body.String())
+		}
+		return len(got.Items), got.Total
+	}
+
+	t.Run("a pageSize above the cap is clamped with include", func(t *testing.T) {
+		n, tot := count(t, "/api/library?page=1&pageSize=1000000&include=galleryPreview")
+		if n != galleryPreviewMaxPageSize || tot != total {
+			t.Fatalf("items = %d, total = %d, want %d of %d", n, tot, galleryPreviewMaxPageSize, total)
+		}
+	})
+	t.Run("a pageSize at the cap is honoured", func(t *testing.T) {
+		if n, _ := count(t, "/api/library?page=1&pageSize=200&include=galleryPreview"); n != galleryPreviewMaxPageSize {
+			t.Fatalf("items = %d, want %d", n, galleryPreviewMaxPageSize)
+		}
+	})
+	t.Run("the same request without include is unchanged", func(t *testing.T) {
+		if n, _ := count(t, "/api/library?page=1&pageSize=1000000"); n != total {
+			t.Fatalf("items = %d, want all %d", n, total)
+		}
+	})
+	t.Run("an invalid, zero or negative pageSize still falls back to the default", func(t *testing.T) {
+		for _, ps := range []string{"abc", "0", "-5", ""} {
+			if n, _ := count(t, "/api/library?page=1&include=galleryPreview&pageSize="+ps); n != 48 {
+				t.Errorf("pageSize=%q: items = %d, want the default 48", ps, n)
 			}
 		}
 	})

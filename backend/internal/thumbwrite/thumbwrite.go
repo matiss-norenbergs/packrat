@@ -66,8 +66,10 @@ type Params struct {
 	ThumbRel *string
 	Data     []byte
 	// EnhancedMode is the AI enhancement ("upscale" or "sharpen") that produced
-	// Data. Empty means Data is not an enhancement result, and the row's marker
-	// is cleared: every other way of changing the thumbnail passes nothing.
+	// Data. Empty means the row's marker is cleared. Only an enhancement run sets
+	// it from scratch; applying a gallery copy that carries a mode passes it, and
+	// Revert passes the mode of the original's gallery copy when it was one.
+	// Every other way of changing the thumbnail passes nothing.
 	EnhancedMode string
 	// GalleryID is the thumbnail_gallery row Data was copied from (applying a
 	// gallery image, or reverting to an original that was one). Nil means Data

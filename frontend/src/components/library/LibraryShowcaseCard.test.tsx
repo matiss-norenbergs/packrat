@@ -114,7 +114,7 @@ describe("LibraryShowcaseCard mosaic", () => {
     await settleQueries()
     expect(tiles()).toHaveLength(7)
     expect(tiles()[2]).toHaveAccessibleName("View thumbnail 3 of 12")
-    expect(screen.getByRole("button", { name: "View all 12 thumbnails" })).toHaveTextContent("+5")
+    expect(screen.getByRole("button", { name: "View gallery" })).toHaveTextContent("+5")
     expect(galleryImgs(container)).toHaveLength(7)
   })
 
@@ -193,7 +193,7 @@ describe("LibraryShowcaseCard clicks", () => {
     const user = userEvent.setup()
     renderCard(makeItem({ title: "Gallery Item" }, 12))
     await settleQueries()
-    await user.click(screen.getByRole("button", { name: "View all 12 thumbnails" }))
+    await user.click(screen.getByRole("button", { name: "View gallery" }))
     expect(await screen.findByText(/Thumbnail gallery — Gallery Item/)).toBeInTheDocument()
   })
 
@@ -226,7 +226,7 @@ describe("LibraryShowcaseCard touch", () => {
     expect(screen.getByRole("checkbox", { name: "Select Clip" })).toHaveClass("pointer-coarse:after:-inset-3.5")
     expect(screen.getByRole("button", { name: "Actions" })).toHaveClass("pointer-coarse:size-11")
     expect(tiles()[0]).toHaveClass("pointer-coarse:min-h-11")
-    expect(screen.getByRole("button", { name: "View all 12 thumbnails" })).toHaveClass("pointer-coarse:min-h-11")
+    expect(screen.getByRole("button", { name: "View gallery" })).toHaveClass("pointer-coarse:min-h-11")
   })
 })
 
@@ -245,7 +245,7 @@ describe("LibraryShowcaseCard private item", () => {
     expect(screen.getByText("+5")).toBeInTheDocument()
     expect(container.innerHTML).not.toContain("gal/")
     expect(tiles()).toHaveLength(0)
-    expect(screen.queryByRole("button", { name: /View all/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /View gallery/ })).toBeNull()
   })
 
   it("revealed (click on the title): the real text and the real tiles", async () => {
@@ -256,7 +256,7 @@ describe("LibraryShowcaseCard private item", () => {
     expect(await screen.findByText(TITLE)).toBeInTheDocument()
     await waitFor(() => expect(tiles()).toHaveLength(7))
     expect(galleryImgs(container)).toHaveLength(7)
-    expect(screen.getByRole("button", { name: "View all 12 thumbnails" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "View gallery" })).toBeInTheDocument()
     // The tiles' names stay generic.
     expect(tiles().every((t) => !t.getAttribute("aria-label")!.includes(TITLE))).toBe(true)
     // Hiding again takes the images away.

@@ -12,6 +12,11 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-19
+- **The Showcase view has the Collection filter** — Filters & Sort now offers Collection in Showcase as in Grid and List (the view always read `?collection=`, the toolbar just hid the control). Switching between Grid, List and Showcase keeps the filter; going to or from Folders, where the same parameter is the folder you are in, still clears it.
+- **`GET /api/library?include=galleryPreview` caps `pageSize` at 200** — a larger value is clamped (not rejected), so one request can no longer build the previews of the whole library. Lists without `include` are unchanged. The Showcase view asks for 50.
+- **Docs correction** — the enhanced-chip rule now says that applying an enhanced gallery copy and Revert (to an enhanced gallery original) restore the mark; the Showcase "+N" button is announced as "View gallery" (it used to read the favorites count as the gallery size).
+
 ## 2026-12-17
 - **An open Library tab updates itself when an AI enhancement finishes** — the card, item page, Showcase and gallery dialog now pick up the new thumbnail, its dimensions, the enhanced chip and the cleared "Current thumbnail" marker on their own (a coalesced Library refetch on a successful enhancement, from any trigger), instead of showing the old ones until a reload.
 - **Enhanced copies in the thumbnail gallery keep their "enhanced" state** — saving an AI-enhanced thumbnail to the gallery now remembers whether it was upscaled or sharpened: its tile reads `1280×720 · ✦ Sharpened` (just the icon, tappable, on narrow tiles) and the viewer caption says it too. Setting such a copy as the thumbnail, or reverting to it, brings the item's sparkles chip back instead of silently dropping it. Images saved before this show nothing (no backfill), frame saves and image items carry none, and the Showcase mosaic shows no chip. API: `enhancedMode` on gallery images. Adds migration 000061.

@@ -391,7 +391,7 @@ not per-browser):
 - **List** — a table of the current page (see [List view](#list-view) below). It always ends in the table footer: with
   pagination off it is count-only ("N items", no page buttons).
 - **Showcase** — one large card per row (never side by side), centered and at most about 1100 px wide, each showing the item's
-  thumbnail and a mosaic of its thumbnail-gallery images. Search, filters, sort, selection and Bulk operations work as in the
+  thumbnail and a mosaic of its thumbnail-gallery images. Search, filters (the Collection filter included), sort, selection and Bulk operations work as in the
   grid, and so do the card's checkbox, "⋮" menu and play button. It **always pages**, 50 items per page, whatever the
   pagination setting says (the footer is always shown, even for one page); in the display settings cog the Pagination control is
   disabled with "Showcase always shows 50 per page." while Showcase is chosen, and your saved pagination applies to the other
@@ -453,9 +453,10 @@ The NFO chip follows what the Library list knows: it only looks on disk for item
 the setting off and a leftover `.nfo` file has no chip.
 
 **When an item counts as enhanced.** A successful **Upscale** or **Sharpen** (manual, bulk or automatic) marks the item;
-the latest run decides which of the two the tooltip says. **Keep Enhanced** keeps the mark. **Keep Original** (revert)
-removes it, and so does replacing or removing the thumbnail any other way: Set thumbnail, Quick Grab, a gallery frame,
-a frame match, Redownload from URL, a redownload that overwrites the thumbnail, filling a ghost item, or deleting the
+the latest run decides which of the two the tooltip says. **Keep Enhanced** keeps the mark. Applying a gallery copy that was
+itself enhanced gives the mark back, and **Keep Original** (revert) restores the mark of the original's gallery copy when
+the original was one, and removes it otherwise. Replacing or removing the thumbnail any other way removes it too: Set
+thumbnail, Quick Grab, a plain gallery image or frame, a frame match, Redownload from URL, a redownload that overwrites the thumbnail, filling a ghost item, or deleting the
 thumbnail. A failed run changes nothing, and renaming or moving the item, or deleting only its media file while keeping
 the thumbnail, keeps the mark. Items enhanced before this was recorded have no chip (nothing is backfilled); enhancing
 them again marks them. Revert goes back to what the thumbnail was before the enhancement that made the backup, so after
@@ -480,7 +481,7 @@ The list is the shared table (see [Table layouts](#table-layouts) below) with th
   operations**, **Clear** and "N selected" (only with a selection) on the left; **Filters & Sort**, the search box and one
   joined group of three icon buttons on the right: **Columns**, **Layout** and the **display settings cog** (Mode / View /
   Pagination, same Apply behaviour as in the grid). The search is the Library's shared one (the URL `q`), so switching views keeps
-  the query. On a narrow window the right-hand controls (Filters & Sort, the search and the button group) wrap onto their own
+  the query, and the Collection filter (`?collection=`) too between Grid, List and Showcase, where it means the same; going to or from Folders, where it is the folder you are in, clears it. On a narrow window the right-hand controls (Filters & Sort, the search and the button group) wrap onto their own
   line(s) and stay right-aligned. The grid and the Folders view use a separate Library toolbar (the same controls) in a fixed
   row under the title.
 - **Columns**: Thumb, Title, Season/Episode, Year, Duration, Added, Artist, Collection, Size and Tags (there is no "⋮" column). Year,
