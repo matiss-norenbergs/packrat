@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom"
+import { useLibraryUrlFilters } from "@/hooks/useLibraryUrlFilters"
 import { useLibraryQuery } from "@/hooks/useLibrary"
 import { usePageState } from "@/hooks/usePageState"
 import { useSettings } from "@/hooks/useSettings"
@@ -16,30 +16,21 @@ const NO_ITEMS: readonly LibraryItem[] = []
 
 export function LibraryGrid() {
   const { data: settings, isLoading: settingsLoading } = useSettings()
-  const [searchParams] = useSearchParams()
+  const filters = useLibraryUrlFilters()
 
-  const search = searchParams.get("q") ?? ""
   const { sort, ready: sortReady } = useLibrarySort()
   const { key: sortKey, dir: sortDir } = sort
-  const collectionId = searchParams.get("collection")
-  const year = searchParams.get("year")
-  const tagNames = (searchParams.get("tags") ?? "").split(",").filter(Boolean)
-  const hideGhosts = searchParams.get("hideGhosts") === "true"
   const paginationEnabled = settings?.libraryPaginationEnabled ?? false
   const pageSize = settings?.libraryPageSize || 48
-  const hasFilters = Boolean(search || collectionId || year || tagNames.length > 0 || hideGhosts)
+  const { hasFilters } = filters
 
   // Back to page 1 whenever a filter/search/sort changes underneath the
   // current page — otherwise "page 3" could point at nothing once the
   // result set shrinks.
-  const [page, setPage] = usePageState(JSON.stringify([search, collectionId, year, tagNames.join(","), hideGhosts, sortKey, sortDir]))
+  const [page, setPage] = usePageState(JSON.stringify([filters.key, sortKey, sortDir]))
 
   const { data, isLoading, isError, error: queryError } = useLibraryQuery({
-    q: search || undefined,
-    collectionId: collectionId ? Number(collectionId) : undefined,
-    year: year ? Number(year) : undefined,
-    tags: tagNames.length > 0 ? tagNames : undefined,
-    hideGhosts: hideGhosts || undefined,
+    ...filters.queryParams,
     sortKey,
     sortDir,
     page: paginationEnabled ? page : undefined,
@@ -47,7 +38,7 @@ export function LibraryGrid() {
   }, sortReady)
 
   // Everything that starts a new view at the top (the page is already 1 in the pass that sees a changed filter).
-  const resetKey = JSON.stringify([page, search, collectionId, year, tagNames.join(","), hideGhosts, sortKey, sortDir])
+  const resetKey = JSON.stringify([page, filters.key, sortKey, sortDir])
 
   const loading = isLoading || settingsLoading || !sortReady
   const error = !loading && isError ? <p className="text-sm text-destructive">Failed to load library: {(queryError as Error).message}</p> : undefined

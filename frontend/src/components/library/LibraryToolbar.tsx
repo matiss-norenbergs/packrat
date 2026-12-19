@@ -77,6 +77,7 @@ import { BulkSetYearDialog } from "./BulkSetYearDialog"
 import { BulkWaveformDialog } from "./BulkWaveformDialog"
 import { BulkEnhanceThumbnailsDialog } from "./BulkEnhanceThumbnailsDialog"
 import { EditSequenceDialog } from "./EditSequenceDialog"
+import { ArtistFilterSelect } from "./ArtistFilterSelect"
 import { NONE, PAGINATION_DISABLED, type LibraryToolbarState, useLibraryToolbar } from "./useLibraryToolbar"
 
 const SORT_OPTIONS: { value: LibrarySortKey; label: string }[] = [
@@ -292,6 +293,11 @@ export function LibraryFiltersButton({ t, className }: { t: LibraryToolbarState;
     setDraftSortDir,
     draftCollectionId,
     setDraftCollectionId,
+    draftArtist,
+    setDraftArtist,
+    draftIncludeSubcollections,
+    setDraftIncludeSubcollections,
+    artists,
     draftYear,
     setDraftYear,
     draftTags,
@@ -366,6 +372,24 @@ export function LibraryFiltersButton({ t, className }: { t: LibraryToolbarState;
                   ))}
                 </SelectContent>
               </Select>
+              <div className="flex items-center gap-1.5">
+                <Checkbox
+                  id="library-filters-include-subcollections"
+                  checked={draftIncludeSubcollections}
+                  disabled={draftCollectionId === NONE}
+                  onCheckedChange={(v) => setDraftIncludeSubcollections(v === true)}
+                />
+                <Label htmlFor="library-filters-include-subcollections" className="font-normal">
+                  Include subcollections
+                </Label>
+              </div>
+            </div>
+          )}
+
+          {view !== "folders" && (
+            <div className="space-y-2">
+              <Label htmlFor="library-filters-artist">Artist</Label>
+              <ArtistFilterSelect id="library-filters-artist" value={draftArtist} onValueChange={setDraftArtist} artists={artists} />
             </div>
           )}
 

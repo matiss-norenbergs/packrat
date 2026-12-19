@@ -475,6 +475,7 @@ export function fetchLibraryQuery(params: LibraryQueryParams, signal?: AbortSign
   if (params.collectionIds && params.collectionIds.length > 0) search.set("collectionIds", params.collectionIds.join(","))
   else if (params.collectionId === null) search.set("collectionId", "none")
   else if (params.collectionId != null) search.set("collectionId", String(params.collectionId))
+  if (params.includeSubcollections && typeof params.collectionId === "number" && !params.collectionIds?.length) search.set("includeSubcollections", "true")
   if (params.artistId != null) search.set("artistId", String(params.artistId))
   if (params.year != null) search.set("year", String(params.year))
   if (params.tags && params.tags.length > 0) search.set("tags", params.tags.join(","))
