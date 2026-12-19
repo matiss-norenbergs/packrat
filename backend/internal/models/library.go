@@ -37,7 +37,10 @@ type LibraryItem struct {
 	ThumbnailHeight *int
 	// ThumbnailEnhancedMode is "upscale" or "sharpen" while the current
 	// thumbnail is an AI-enhancement result, nil otherwise. thumbwrite.Replace
-	// owns it; every other thumbnail change clears it. Never exported.
+	// owns it. Only an enhancement run sets it from scratch; applying a gallery
+	// copy that carries a mode restores it, and Revert restores the mode of the
+	// original's gallery copy when the original was one. Every other thumbnail
+	// change clears it. Never exported.
 	ThumbnailEnhancedMode *string
 	// ThumbnailGalleryID is the thumbnail_gallery row that IS the current
 	// thumbnail (applied from, or saved as, a gallery image); nil when the

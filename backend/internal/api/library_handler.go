@@ -29,6 +29,11 @@ import (
 // is in flight. Requests never wait for the lock — a remux can take minutes.
 const itemBusyMessage = "This item is being updated. Try again in a moment."
 
+// galleryPreviewMaxPageSize caps pageSize when a list asks for include=galleryPreview: a larger
+// value is clamped to it (not rejected), so the previews of a request are always bounded.
+// Lists without include keep their own, unbounded pageSize.
+const galleryPreviewMaxPageSize = 200
+
 // writeItemBusy answers 409 with itemBusyMessage.
 func writeItemBusy(c *gin.Context) {
 	c.JSON(http.StatusConflict, gin.H{"error": itemBusyMessage})
@@ -116,8 +121,9 @@ func ListLibrary(repo *repository.LibraryRepo, responder *ItemResponder) gin.Han
 			q.Page = page
 			q.PageSize, _ = strconv.Atoi(c.Query("pageSize")) // 0 falls back to Query's default
 		}
-		// include=galleryPreview adds each item's gallery preview (the Showcase view). It needs a page, so a
-		// request can never ask for the previews of the whole library.
+		// include=galleryPreview adds each item's gallery preview (the Showcase view). It needs a page, and
+		// its pageSize is clamped to galleryPreviewMaxPageSize, so a request can never ask for the previews
+		// of the whole library.
 		withPreview := false
 		if v := c.Query("include"); v != "" {
 			for _, part := range strings.Split(v, ",") {
@@ -129,6 +135,9 @@ func ListLibrary(repo *repository.LibraryRepo, responder *ItemResponder) gin.Han
 			if q.Page == 0 {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "include=galleryPreview requires page"})
 				return
+			}
+			if q.PageSize > galleryPreviewMaxPageSize {
+				q.PageSize = galleryPreviewMaxPageSize
 			}
 			withPreview = true
 		}
