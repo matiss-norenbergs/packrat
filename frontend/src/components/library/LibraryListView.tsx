@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useLibraryUrlFilters } from "@/hooks/useLibraryUrlFilters"
 import { DataTable } from "@/components/data-table"
 import type { ColumnDef } from "@/components/data-table"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -179,31 +179,22 @@ function ListSkeleton() {
 
 export function LibraryListView() {
   const { data: settings, isLoading: settingsLoading } = useSettings()
-  const [searchParams] = useSearchParams()
+  const filters = useLibraryUrlFilters()
   const { isRevealed } = useRevealAll()
   const { approxCount } = useSelection()
   // The Library toolbar's state, rendered through DataTable's slots (the classic sticky toolbar is not mounted in this view).
   const toolbar = useLibraryToolbar()
 
-  const search = searchParams.get("q") ?? ""
   const { sort, ready: sortReady, layout, setLayout } = useLibrarySort()
   const { key: sortKey, dir: sortDir } = sort
-  const collectionId = searchParams.get("collection")
-  const year = searchParams.get("year")
-  const tagNames = (searchParams.get("tags") ?? "").split(",").filter(Boolean)
-  const hideGhosts = searchParams.get("hideGhosts") === "true"
   const paginationEnabled = settings?.libraryPaginationEnabled ?? false
   const pageSize = settings?.libraryPageSize || 48
-  const hasFilters = Boolean(search || collectionId || year || tagNames.length > 0 || hideGhosts)
+  const { hasFilters } = filters
 
-  const [page, setPage] = usePageState(JSON.stringify([search, collectionId, year, tagNames.join(","), hideGhosts, sortKey, sortDir]))
+  const [page, setPage] = usePageState(JSON.stringify([filters.key, sortKey, sortDir]))
 
   const { data, isLoading, isError, error } = useLibraryQuery({
-    q: search || undefined,
-    collectionId: collectionId ? Number(collectionId) : undefined,
-    year: year ? Number(year) : undefined,
-    tags: tagNames.length > 0 ? tagNames : undefined,
-    hideGhosts: hideGhosts || undefined,
+    ...filters.queryParams,
     sortKey,
     sortDir,
     page: paginationEnabled ? page : undefined,

@@ -56,6 +56,7 @@ function Controls() {
       <button type="button" onClick={() => set("q", "abc")}>search</button>
       <button type="button" onClick={() => set("collection", "7")}>collection</button>
       <button type="button" onClick={() => set("year", "1999")}>year</button>
+      <button type="button" onClick={() => set("artist", "none")}>artist</button>
       <button type="button" onClick={() => set("tags", "a,b")}>tags</button>
       <button type="button" onClick={() => set("hideGhosts", "true")}>ghosts</button>
       <button type="button" onClick={() => setSort({ key: "title", dir: "asc" })}>sort</button>
@@ -88,9 +89,9 @@ const common: Case["actions"] = [
   ["sort", "sortKey", "title"],
 ]
 const cases: Case[] = [
-  { name: "grid", view: <LibraryGrid key="g" />, actions: [...common, ["collection", "collectionId", "7"], ["year", "year", "1999"]] },
+  { name: "grid", view: <LibraryGrid key="g" />, actions: [...common, ["collection", "collectionId", "7"], ["year", "year", "1999"], ["artist", "artistId", "none"]] },
   { name: "folder view", view: <LibraryFolderView key="f" />, actions: [...common, ["collection", "collectionId", "7"]] },
-  { name: "list view", view: <LibraryListView key="l" />, actions: [...common, ["collection", "collectionId", "7"], ["year", "year", "1999"]] },
+  { name: "list view", view: <LibraryListView key="l" />, actions: [...common, ["collection", "collectionId", "7"], ["year", "year", "1999"], ["artist", "artistId", "none"]] },
 ]
 
 describe.each(cases)("$name footer", ({ name, view, actions }) => {

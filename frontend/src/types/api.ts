@@ -235,7 +235,10 @@ export interface LibraryQueryParams {
   collectionId?: number | null
   /** IN-match against a set of collection ids — used only to resolve a bulk-selected folder plus its nested subcollections into concrete items; takes precedence over collectionId when set. */
   collectionIds?: number[]
-  artistId?: number
+  /** with a numeric collectionId only: match that collection and all its descendants (server-side); no effect otherwise */
+  includeSubcollections?: boolean
+  /** number = exact artist; "none" = items without an artist; undefined = no filter */
+  artistId?: number | "none"
   year?: number
   tags?: string[]
   /** true = only items eligible for "Continue Watching" (tracked position, past the barely-started floor, short of the credits-rolled ceiling) */

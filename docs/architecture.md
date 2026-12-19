@@ -1312,6 +1312,13 @@ on the server at once.
   results; writes chunk inside the same transaction. Filter conditions inside one larger list query
   (`FindDuplicates`, `LibraryQuery.CollectionIDs`) bind a single JSON array instead:
   `col IN (SELECT value FROM json_each(?))`. Callers must not ignore the returned error.
+- **"Include subcollections" is resolved on the server.** `LibraryQuery.IncludeSubcollections` (with `CollectionID`
+  only; the handler drops it for `collectionId=none` and `collectionIds`) turns the collection condition into
+  `l.collection_id IN (WITH RECURSIVE sub(id) AS (SELECT ? UNION SELECT c.id FROM collections c JOIN sub ON
+  c.parent_id = sub.id) SELECT id FROM sub)`. The browser sends one flag, not a list of ids, so a deep tree
+  costs one request; `UNION` (not `UNION ALL`) discards repeated ids so a `parent_id` cycle would end instead of
+  looping, and the walk uses `idx_collections_parent_id`. `artistId=none` is `artist_id IS NULL`
+  (`ArtistIDIsNull`), the same idiom as `collectionId=none`.
 - **Sort columns that are `NOT NULL` skip the `IS NULL` term.** `libraryOrderBy` emits
   `ORDER BY <col> IS NULL, <col>` only for nullable columns (nulls last in both directions); for
   `downloaded_at`, `title` and `filename` that term did nothing but force a full scan + temp b-tree, so

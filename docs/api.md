@@ -575,6 +575,8 @@ automatic retention sweep. `200 {"deleted": <n>}`.
 | `q` | Full-text search (title/uploader/artist/description) |
 | `collectionId` | Filter to one collection; `"none"` = uncategorized only |
 | `collectionIds` | Comma-separated ids, IN-match; takes precedence over `collectionId` |
+| `includeSubcollections` | `true` together with a numeric `collectionId`: match that collection **and all its descendants** (one recursive query on `parent_id`, cycle-safe). Only the string `true` counts (like `hideGhosts`). It does nothing with `collectionId=none`, with `collectionIds` or alone, and plain `collectionId=<id>` stays an exact match. An unknown collection id is an empty page, not an error |
+| `artistId` | Filter to one artist (an id); `"none"` = items **without** an artist (`artist_id IS NULL`), like `collectionId=none`. Anything else is `400 {"error":"invalid artistId"}` |
 | `year` | Filter by release year |
 | `tags` | Comma-separated tag names |
 | `sortKey` | `downloadedAt` (default) \| `title` \| `filename` \| `year` \| `duration` \| `sequenceNumber` |

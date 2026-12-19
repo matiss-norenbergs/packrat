@@ -1,12 +1,15 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
+import { useArtists } from "@/hooks/useArtists"
 import { useCollections } from "@/hooks/useCollections"
 import { useLibraryFacets } from "@/hooks/useLibrary"
+import { useLibraryUrlFilters } from "@/hooks/useLibraryUrlFilters"
 import { useSettings, useUpdateSettings } from "@/hooks/useSettings"
 import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { useTags } from "@/hooks/useTags"
 import { useFeatureEnabled } from "@/hooks/useFeature"
 import type { LibrarySortDir, LibrarySortKey } from "@/lib/libraryFilters"
+import { LIBRARY_FILTER_PARAMS_CLEARED_AT_FOLDERS } from "@/lib/libraryUrlFilters"
 import { libraryViewOf, type LibraryViewMode } from "@/lib/libraryView"
 import type { FrameMatchMode } from "@/types/api"
 import { useSelection } from "./SelectionContext"
@@ -14,6 +17,8 @@ import { bulkEnhanceAvailable } from "./thumbnailEnhanceable"
 
 export const PAGINATION_DISABLED = "disabled"
 export const NONE = "none"
+/** The artist draft/param value for "items without an artist"; the draft is "" for "All artists". */
+export const NO_ARTIST_FILTER = "none"
 
 /**
  * All state and handlers of the Library toolbar (bulk dialogs, the Filters & Sort draft, the display settings draft, the
@@ -24,6 +29,8 @@ export function useLibraryToolbar() {
   const { data: collections } = useCollections()
   const { data: facets } = useLibraryFacets()
   const { data: allTags } = useTags()
+  const { data: artists } = useArtists()
+  const filters = useLibraryUrlFilters()
   // view/sort are DB-backed settings (remembered across reloads and
   // browsers) rather than URL params — q/collection/year stay URL-only
   // since they're per-visit filters, not a "remembered preference," and
@@ -70,24 +77,29 @@ export function useLibraryToolbar() {
   const [draftYear, setDraftYear] = useState(NONE)
   const [draftTags, setDraftTags] = useState<string[]>([])
   const [draftHideGhosts, setDraftHideGhosts] = useState(false)
+  const [draftArtist, setDraftArtist] = useState("")
+  const [draftIncludeSubcollections, setDraftIncludeSubcollections] = useState(false)
 
   const view = libraryViewOf(settings?.libraryView)
   const mode = (settings?.libraryMode as "manage" | "details") || "manage"
   const search = searchParams.get("q") ?? ""
   const { sort, baseline: baselineSort, setSort, saveSortAsDefault } = useLibrarySort()
   const { key: sortKey, dir: sortDir } = sort
-  const collectionId = searchParams.get("collection") ?? NONE
-  const year = searchParams.get("year") ?? NONE
-  const selectedTags = (searchParams.get("tags") ?? "").split(",").filter(Boolean)
-  const hideGhosts = searchParams.get("hideGhosts") === "true"
+  const collectionId = filters.collection ?? NONE
+  const year = filters.year ?? NONE
+  const selectedTags = filters.tagNames
+  const hideGhosts = filters.hideGhosts
+  const artistFilter = filters.artist ?? ""
+  const includeSubcollections = filters.includeSubcollections
   const paginationEnabled = settings?.libraryPaginationEnabled ?? false
   const pageSize = settings?.libraryPageSize || 48
 
   const years = facets?.years ?? []
   // Sort isn't counted here — it always has a value, so it wouldn't make a
-  // meaningful "N active" indicator the way an unset-by-default filter does.
+  // meaningful "N active" indicator the way an unset-by-default filter does. "Include subcollections" is part of
+  // the Collection filter (it means nothing alone), so it adds nothing.
   const activeFilterCount =
-    (collectionId !== NONE ? 1 : 0) + (year !== NONE ? 1 : 0) + selectedTags.length + (hideGhosts ? 1 : 0)
+    (collectionId !== NONE ? 1 : 0) + (artistFilter !== "" ? 1 : 0) + (year !== NONE ? 1 : 0) + selectedTags.length + (hideGhosts ? 1 : 0)
 
   const update = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams)
@@ -116,11 +128,12 @@ export function useLibraryToolbar() {
 
     // Preserve the two side effects the old per-control setters used to
     // apply immediately on every click — now applied once at commit time.
-    // Folders reads ?collection= as the folder you are in; grid, list and showcase read it as a filter.
-    // Only crossing into or out of Folders makes a stale value ambiguous, so only then is it cleared.
+    // Folders reads ?collection= as the folder you are in; grid, list and showcase read it as a filter (with
+    // ?subcollections= and ?artist= as its companions). Only crossing into or out of Folders makes a stale value
+    // ambiguous, so only then are they cleared.
     if ((draftView === "folders") !== (view === "folders")) {
       const params = new URLSearchParams(searchParams)
-      params.delete("collection")
+      for (const key of LIBRARY_FILTER_PARAMS_CLEARED_AT_FOLDERS) params.delete(key)
       setSearchParams(params, { replace: true })
     }
     if (draftMode !== mode && draftMode !== "manage") {
@@ -139,7 +152,16 @@ export function useLibraryToolbar() {
     setDraftYear(year)
     setDraftTags(selectedTags)
     setDraftHideGhosts(hideGhosts)
+    // A ?artist= that no longer exists is shown (and, on Apply, written back) as "All artists".
+    setDraftArtist(artistFilter === NO_ARTIST_FILTER || !artists || artists.some((a) => String(a.id) === artistFilter) ? artistFilter : "")
+    setDraftIncludeSubcollections(collectionId !== NONE && includeSubcollections)
     setFiltersOpen(true)
+  }
+
+  // Include subcollections belongs to a chosen collection: clearing the collection clears it too.
+  const changeDraftCollection = (value: string) => {
+    setDraftCollectionId(value)
+    if (value === NONE) setDraftIncludeSubcollections(false)
   }
 
   const toggleDraftTag = (name: string) => {
@@ -158,10 +180,14 @@ export function useLibraryToolbar() {
       ["year", draftYear],
       ["tags", draftTags.join(",")],
       ["hideGhosts", draftHideGhosts ? "true" : ""],
+      ["subcollections", draftCollectionId !== NONE && draftIncludeSubcollections ? "1" : ""],
     ] as const) {
       if (value === "" || value === NONE) next.delete(key)
       else next.set(key, value)
     }
+    // "none" is a real artist value here (no artist), so it is not part of the loop above.
+    if (draftArtist === "") next.delete("artist")
+    else next.set("artist", draftArtist)
     setSearchParams(next, { replace: true })
     setFiltersOpen(false)
     if (saveSort) void saveSortAsDefault({ key: draftSortKey, dir: draftSortDir })
@@ -218,7 +244,12 @@ export function useLibraryToolbar() {
     draftSortDir,
     setDraftSortDir,
     draftCollectionId,
-    setDraftCollectionId,
+    setDraftCollectionId: changeDraftCollection,
+    draftArtist,
+    setDraftArtist,
+    draftIncludeSubcollections,
+    setDraftIncludeSubcollections,
+    artists,
     draftYear,
     setDraftYear,
     draftTags,
