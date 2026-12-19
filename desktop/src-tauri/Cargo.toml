@@ -46,7 +46,7 @@ dbus = "0.9"
 tauri-plugin-autostart = "2"
 
 [target.'cfg(windows)'.dependencies]
-windows-registry = "0.100"
+windows-registry = "0.101"
 windows-result = "0.100"
 # Raw Win32 for the taskbar (ICON_BIG) icon, which tao has but Tauri does not expose (src/icon.rs).
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
