@@ -580,7 +580,7 @@ automatic retention sweep. `200 {"deleted": <n>}`.
 | `sortKey` | `downloadedAt` (default) \| `title` \| `filename` \| `year` \| `duration` \| `sequenceNumber` |
 | `sortDir` | `desc` (default) \| `asc` |
 | `page` | 1-based; pagination activates only when set |
-| `pageSize` | Only read when `page` is set |
+| `pageSize` | Only read when `page` is set; an invalid, zero or negative value falls back to 48. With `include=galleryPreview` a value above **200** is **clamped** to 200 (not an error), so the previews of one request are bounded; without `include` it is not capped |
 | `include` | `galleryPreview` adds a [`galleryPreview`](#gallery-preview) to each item that has gallery images (the Library's Showcase view). **Requires `page`**: without it the answer is `400 {"error":"include=galleryPreview requires page"}`; any other value is `400 {"error":"invalid include"}` (comma-separated values are accepted, each must be `galleryPreview`). Without `include` the response is unchanged and costs no extra query. |
 
 Response is always a wrapper, even with no pagination:
@@ -666,8 +666,9 @@ These two fields are deliberately omitted from library backup exports — they'r
 derived value, regenerated the next time the thumbnail changes.
 
 `thumbnailEnhancedMode` is `"upscale"` or `"sharpen"` while the current thumbnail is the result of an AI enhancement
-(the latest run's kind), and `null` otherwise. A successful enhancement sets it; Revert and every other change or
-removal of the thumbnail clear it; Keep Enhanced (`DELETE /api/thumbnail-enhancement/items/:id/original`) keeps it.
+(the latest run's kind), and `null` otherwise. Only a successful enhancement sets it from scratch; applying a gallery
+copy that carries a mode restores it, and Revert restores the mode of the original's gallery copy when the original was
+one; every other change or removal of the thumbnail clears it. Keep Enhanced (`DELETE /api/thumbnail-enhancement/items/:id/original`) keeps it.
 It is read-only, present in list and single-item responses, `null` for items enhanced before it existed (no backfill),
 and not part of library backup exports.
 
