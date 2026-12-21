@@ -148,6 +148,15 @@ export class App {
     await el.sendKeys(value)
   }
 
+  /**
+   * Waits until no dialog overlay is left in the page. A closing dialog keeps its overlay, which
+   * still takes clicks, mounted until the exit animation ends.
+   */
+  async waitForDialogClosed(timeoutMs = 10_000) {
+    const overlays = By.css('[data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]')
+    await this.driver.wait(async () => (await this.driver.findElements(overlays)).length === 0, timeoutMs, "the dialog should close")
+  }
+
   async waitForText(text, timeoutMs = 20_000) {
     return this.find(this.containsText(text), timeoutMs)
   }

@@ -55,10 +55,10 @@ const renderPanel = (key = KEY, open = true, props: SizingProps = {}) =>
 const outer = (c: HTMLElement) => c.querySelector<HTMLElement>(".relative.shrink-0")!
 const widthVar = (c: HTMLElement) => outer(c).style.getPropertyValue("--panel-w")
 const handle = () => screen.getByRole("separator", { name: "Resize artist images panel" })
-// Pointer events: jsdom lacks PointerEvent (clientX would be lost), so the
-// events are dispatched as mouse events carrying the pointer event name.
+// jsdom models a single mouse with pointer id 1, and setPointerCapture throws
+// NotFoundError for any other id (as a browser does for an inactive pointer).
 const pointer = (el: Element, type: string, clientX: number) =>
-  fireEvent(el, new MouseEvent(type, { bubbles: true, clientX, button: 0 }))
+  fireEvent(el, new PointerEvent(type, { bubbles: true, clientX, button: 0, pointerId: 1, pointerType: "mouse" }))
 
 describe("CollapsiblePanel", () => {
   it("renders the resize handle only when open", () => {
