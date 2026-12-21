@@ -49,7 +49,7 @@ tauri-plugin-autostart = "2"
 windows-registry = "0.100"
 windows-result = "0.100"
 # Raw Win32 for the taskbar (ICON_BIG) icon, which tao has but Tauri does not expose (src/icon.rs).
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 # The window's own AppUserModelID (a COM property store), so the taskbar stops using the Start-menu
 # shortcut's icon for it (src/icon.rs). Same version tauri already pulls in.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com"] }
