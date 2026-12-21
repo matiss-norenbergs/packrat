@@ -48,6 +48,7 @@ scenario("3. two servers: switch, stay signed in, rename, remove", async (s) => 
   await app.fill(By.id("edit-server-name"), "Beta renamed")
   await app.click(app.text("Save", "button"))
   await app.find(By.css('[aria-label="Edit Beta renamed"]'))
+  await app.waitForDialogClosed()
   assert.ok((await profiles()).some((p) => p.name === "Beta renamed"))
 
   // Remove it: the profile and its token go, Alpha stays signed in.
@@ -55,6 +56,7 @@ scenario("3. two servers: switch, stay signed in, rename, remove", async (s) => 
   await app.click(By.css('[aria-label="Remove Beta renamed"]'))
   await app.click(app.text("Remove", "button"))
   await app.driver.wait(async () => (await profiles()).length === 1, 10_000, "the profile should be removed")
+  await app.waitForDialogClosed()
   const ls = await app.localStorage()
   assert.ok(!(`packrat.token.${betaId}` in ls), "the removed server's token should be gone")
   assert.equal(tokenKeys(ls).length, 1)
