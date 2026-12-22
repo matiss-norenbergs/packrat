@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { mediaFileUrl, tierFileUrl } from "@/lib/api"
 import { capThroughput, onMediaEvent, pickStart, rungsOf, startAuto, tick, type AutoEvent, type Connection, type Sample } from "@/lib/autoQuality"
-import { probeThroughput } from "@/lib/qualityProbe"
+import { forgetThroughput, probeThroughput, recallThroughput, rememberThroughput } from "@/lib/qualityProbe"
 import { readQualityPreference, resolveTier, writeQualityPreference } from "@/lib/tiers"
 import type { LibraryItem } from "@/types/api"
 
@@ -27,6 +27,8 @@ interface State {
   height: number | null | undefined
   /** Auto is measuring the connection before it picks. */
   probing: boolean
+  /** Auto was just chosen in the menu: measure, whatever was measured recently. */
+  remeasure?: boolean
   probed: number | null
 }
 
@@ -55,7 +57,7 @@ function initialState(item: QualityItem): State {
   const preference = readQualityPreference()
   const base = { path: item.path, probed: null }
   if (preference !== "auto") return { ...base, auto: false, probing: false, height: resolveTier(preference, item.tiers) }
-  // Without tiers there is nothing to pick from.
+  // Without tiers there is nothing to pick from: the original, with no measuring.
   const probing = (item.tiers?.length ?? 0) > 0
   return { ...base, auto: true, probing, height: probing ? undefined : null }
 }
@@ -81,6 +83,9 @@ export function useVideoQuality(
   if (state.path !== item.path) setState(initialState(item))
   else if (state.height != null && !heights.includes(state.height)) {
     setState(state.auto ? { ...state, height: null } : initialState(item))
+  } else if (state.probing && heights.length === 0) {
+    // The last tier went away while Auto was measuring.
+    setState({ ...state, probing: false, height: state.height ?? null })
   }
   const src = state.height === undefined ? null : state.height === null ? mediaFileUrl(item.path) : tierFileUrl(item.id, state.height)
 
@@ -122,26 +127,44 @@ export function useVideoQuality(
     latest.current = { item, state }
   })
 
-  // Auto, first: measure the connection, then pick.
-  useEffect(() => {
+  // Auto, first: measure the connection (or recall a recent measurement), then pick. A layout effect, so that a recalled
+  // one is applied before the browser paints.
+  useLayoutEffect(() => {
     if (!state.probing || !mediaKey) return
-    const abort = new AbortController()
     const { item } = latest.current
     const rungs = rungsOf(item)
     const lowest = rungs[0]?.height ?? null
-    const saveData = connection()?.saveData === true
-    void (saveData || lowest == null ? Promise.resolve(null) : probeThroughput(tierFileUrl(item.id, lowest), abort.signal)).then((measured) => {
-      if (abort.signal.aborted) return
-      const probed = measured == null ? null : capThroughput(measured, connection())
-      // A failed probe plays the original; a "save data" device gets the smallest file without one.
-      const height = saveData ? lowest : probed == null ? null : pickStart(rungs, probed, displaySide(videoRef.current))
+    if (lowest == null) return
+    const settle = (height: number | null, probed: number | null) =>
       setState((s) => (s.probing && s.path === item.path ? { ...s, probing: false, height, probed } : s))
+    const start = (bps: number) => settle(pickStart(rungs, bps, displaySide(videoRef.current)), bps)
+    // A "save data" device gets the smallest file without measuring.
+    if (connection()?.saveData === true) {
+      forgetThroughput()
+      settle(lowest, null)
+      return
+    }
+    // A new video may start from a recent measurement.
+    const recalled = latest.current.state.remeasure ? null : recallThroughput(Date.now())
+    if (recalled != null) {
+      start(recalled)
+      return
+    }
+    const abort = new AbortController()
+    void probeThroughput(tierFileUrl(item.id, lowest), abort.signal).then((measured) => {
+      if (abort.signal.aborted) return
+      const bps = measured == null ? null : capThroughput(measured.bps, connection())
+      if (bps != null && measured?.complete) rememberThroughput(bps, Date.now())
+      else forgetThroughput()
+      // A failed probe plays the original.
+      if (bps == null) settle(null, null)
+      else start(bps)
     })
     return () => abort.abort()
   }, [videoRef, state.probing, state.path, mediaKey])
 
   // Auto, then: watch the element and change one step at a time.
-  const adapting = state.auto && !state.probing
+  const adapting = state.auto && !state.probing && heights.length > 0
   useEffect(() => {
     const el = videoRef.current
     if (!adapting || !el || !mediaKey) return
@@ -156,6 +179,8 @@ export function useVideoQuality(
       // The rung can also change under us: its file was deleted.
       if (state.height !== undefined && state.height !== auto.height) auto = { ...auto, height: state.height }
       const result = tick(auto, sampleOf(el), rungsOf(item), connection()?.saveData === true, Date.now())
+      // A step down: the remembered measurement was too optimistic, so the next video measures again.
+      if (result.state.downs > auto.downs) forgetThroughput()
       auto = result.state
       const { switchTo } = result
       if (switchTo === undefined) return
@@ -168,7 +193,8 @@ export function useVideoQuality(
     }
   }, [videoRef, adapting, state.path, mediaKey])
 
-  if (heights.length === 0 && !state.auto) return undefined
+  // Nothing to choose from: no Quality row. The saved choice stays for the next video that has tiers.
+  if (heights.length === 0) return undefined
   return {
     value: state.height,
     auto: state.auto,
@@ -176,11 +202,9 @@ export function useVideoQuality(
     onChange: (choice) => {
       if (choice === "auto" && state.auto) return
       writeQualityPreference(choice)
-      if (choice === "auto") {
-        // The current file keeps playing while the connection is measured.
-        const probing = heights.length > 0
-        setState({ ...state, auto: true, probing })
-      } else setState({ ...state, auto: false, probing: false, height: choice })
+      // For Auto, the current file keeps playing while the connection is measured.
+      if (choice === "auto") setState({ ...state, auto: true, probing: true, remeasure: true })
+      else setState({ ...state, auto: false, probing: false, height: choice })
     },
   }
 }

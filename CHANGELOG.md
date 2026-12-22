@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-22
+- **Auto quality starts faster and stays out of the way** — a connection measurement is reused for 2 minutes, so the next video starts without one (dropped after a step down or a failed probe), and a video without lower resolutions no longer shows a Quality row that did nothing.
 - **Auto quality in the video player** — the Quality menu starts with **Auto**, which picks the original or a lower resolution from the connection and the size of the player, steps down when playback stalls and back up once the connection recovers. It is opt-in (the default is still the original), remembered per device, and choosing any other entry turns it off. No API change.
 - **Lower resolutions for videos** — generate 720p, 480p and 360p copies of a video on demand (single item or a selection), for watching on a phone or over a slow link, and pick one in the player's new **Quality** menu. The original is never touched; the copies are H.264 + AAC MP4 files in the data folder, so backups leave them out. The dialog shows what each preset would create with an estimated size, a toast follows the run with progress and a Cancel button, and the copies are removed when the item's file changes or goes away. The choice of resolution is remembered per device. API: `POST /api/library/bulk-tiers`, `bulk-delete-tiers`, `tiers/cancel`, `GET /api/library/tiers/status`, `GET`/`DELETE /api/library/:id/tiers`, `tiers` on library items and a `tiers_progress` event. Adds migration 000062.
 

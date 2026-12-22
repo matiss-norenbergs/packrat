@@ -1216,8 +1216,15 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   - **Start** — before the first play the player downloads up to 768 KB of the smallest copy (for at most 3 s) to
     measure the connection, then starts on the highest file the connection can carry with room to spare and the screen
     can use: a phone held upright doesn't get the 1080p original, a fullscreen desktop does. A browser set to save data
-    gets the smallest copy. If the measurement fails, or the video has no lower resolutions, it plays the original.
-    Choosing Auto while a video plays measures the same way and then switches if needed.
+    gets the smallest copy. If the measurement fails, it plays the original. Choosing Auto while a video plays measures
+    the same way and then switches if needed.
+  - **Reuse** — a measurement is remembered for 2 minutes, so the next video you open in that time starts at once,
+    without measuring (the screen-size rule still applies to each video). It is forgotten when playback has to step
+    down, when a measurement fails or runs out of time, and on a browser set to save data. Reloading the page forgets
+    it too.
+  - **No lower resolutions** — such a video has no Quality row and plays the original; Auto stays saved for the next
+    video that has them. A resolution generated while you watch adds the row without restarting the video, and deleting
+    the last one goes back to the original.
   - **While playing** — it steps down one resolution when playback stalls or the buffer is running out, and back up
     one at a time when the buffer is healthy (20 s or more) and the connection has proved fast enough, at most once a
     minute. No switch follows another within 30 s, none happens during a seek or after the video ends, and after two
