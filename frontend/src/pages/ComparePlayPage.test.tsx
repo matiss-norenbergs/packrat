@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fakeMedia, type FakeMediaState } from "@/components/player/fakeMedia"
+import { PLAYER_CLICK_DELAY_MS } from "@/components/player/playerTheme"
 import { ComparePlayPage } from "./ComparePlayPage"
 
 const h = vi.hoisted(() => ({ items: [] as unknown[] }))
@@ -492,5 +493,199 @@ describe("ComparePlayPage cell fullscreen", () => {
     setFullscreenElement(null)
     expect(pageButton().getAttribute("aria-label")).toBe("Full screen")
     expect(within(frames()[1]).getByRole("button", { name: "Fullscreen" })).toBeTruthy()
+  })
+})
+
+describe("ComparePlayPage quality", () => {
+  const KEY = "packrat:compare-quality"
+  const tiers = (...heights: number[]) => heights.map((height) => ({ height, width: height, sizeBytes: height * 1000 }))
+  const chips = () => Array.from(document.querySelectorAll<HTMLElement>("[data-slot=compare-quality-chip]"))
+  const chip = (id: number) => screen.queryByRole("button", { name: new RegExp(`^Quality of Clip ${id}:`) })
+  const pill = () => bar().queryByRole("button", { name: /^Quality · / })
+  const sources = () => Array.from(document.querySelectorAll("video"), (v) => v.getAttribute("src"))
+  const original = (id: number) => `/media-files/clip${id}.mp4`
+  const tier = (id: number, height: number) => `/api/library/${id}/tiers/${height}`
+  const rows = () => screen.getAllByRole("menuitemradio").map((r) => [r.textContent, r.getAttribute("aria-checked")])
+
+  async function choose(user: ReturnType<typeof userEvent.setup>, trigger: HTMLElement, name: RegExp) {
+    await user.click(trigger)
+    await user.click(await screen.findByRole("menuitemradio", { name }))
+  }
+
+  // Cells 1 and 2 have lower resolutions, cell 3 has none.
+  const three = (extra: Record<number, Record<string, unknown>> = {}) =>
+    setup([60, 120, 30], { 1: { tiers: tiers(720, 480), fileSizeBytes: 9_000_000 }, 2: { tiers: tiers(480, 360) }, ...extra })
+
+  it("starts on the original everywhere, with a chip only on videos that have lower resolutions", () => {
+    three()
+    expect(sources()).toEqual([original(1), original(2), original(3)])
+    expect(chips().map((c) => c.textContent)).toEqual(["Original", "Original"])
+    expect(chip(3)).toBeNull()
+    expect(pill()!.textContent).toBe("Quality · Original")
+    expect(document.querySelector("source")).toBeNull()
+  })
+
+  it("has no pill and no chip without any lower resolution, and no chip on an audio cell", () => {
+    setup([10, 10], { 1: { filename: "a.mp3", path: "a.mp3", tiers: tiers(720) } })
+    expect(bar().getByRole("button", { name: "Play all" })).toBeTruthy() // sentinel: the bar rendered
+    expect(pill()).toBeNull()
+    expect(chips()).toHaveLength(0)
+  })
+
+  it("a cell's menu lists the original and its resolutions with sizes, and switches that cell only", async () => {
+    const user = userEvent.setup()
+    three()
+    await user.click(chip(1)!)
+    expect(await screen.findByText("This video")).toBeTruthy()
+    expect(rows()).toEqual([
+      ["Original8.6 MB", "true"],
+      ["720p703.1 KB", "false"],
+      ["480p468.8 KB", "false"],
+    ])
+    await user.click(screen.getByRole("menuitemradio", { name: /480p/ }))
+    expect(sources()).toEqual([tier(1, 480), original(2), original(3)])
+    expect(chip(1)!.textContent).toBe("480p")
+    expect(chip(1)!.getAttribute("aria-label")).toBe("Quality of Clip 1: 480p")
+    expect(pill()!.textContent).toBe("Quality · Mixed")
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it("a chip on a lower resolution stays visible with the bar hidden; the Original one follows the bar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const cells = three()
+    await choose(user, chip(1)!, /480p/)
+    act(() => void cells.forEach((c) => c.el.play()))
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(chip(2)!.className).toContain("opacity-0")
+    expect(chip(1)!.className).toContain("opacity-100")
+    expect(chip(1)!.className).not.toContain("opacity-0")
+    vi.useRealTimers()
+  })
+
+  it("the chip is not a click or double-click on the video", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const request = vi.fn(() => Promise.resolve())
+    Object.defineProperty(Element.prototype, "requestFullscreen", { configurable: true, writable: true, value: request })
+    const cells = three()
+    fireEvent.click(chip(1)!, { detail: 1 })
+    fireEvent.click(chip(1)!, { detail: 2 })
+    fireEvent.doubleClick(chip(1)!, { detail: 2 })
+    await act(() => vi.advanceTimersByTimeAsync(PLAYER_CLICK_DELAY_MS * 3))
+    expect(cells[0].el.play).not.toHaveBeenCalled()
+    expect(request).not.toHaveBeenCalled()
+    fireEvent.click(frames()[0].querySelector("[data-slot=player-surface]")!) // sentinel: the video itself does play
+    await act(() => vi.advanceTimersByTimeAsync(PLAYER_CLICK_DELAY_MS * 3))
+    expect(cells[0].el.play).toHaveBeenCalledTimes(1)
+    Reflect.deleteProperty(Element.prototype, "requestFullscreen")
+    vi.useRealTimers()
+  })
+
+  it("gives the cell the focus after a mouse choice, and keeps it on the chip after a keyboard one", async () => {
+    const user = userEvent.setup()
+    three()
+    await choose(user, chip(1)!, /480p/)
+    await waitFor(() => expect(document.activeElement).toBe(frames()[0]))
+    chip(1)!.focus()
+    await user.keyboard("{Enter}")
+    await screen.findByText("This video")
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(document.activeElement).toBe(chip(1)))
+  })
+
+  it("the pill lists every resolution with how many videos have it, sets all cells and clears their own choices", async () => {
+    const user = userEvent.setup()
+    three()
+    await choose(user, chip(2)!, /360p/)
+    await user.click(pill()!)
+    expect(await screen.findByText("All videos")).toBeTruthy()
+    expect(rows()).toEqual([
+      ["Original", "false"], // nothing is checked while Mixed
+      ["720p1 of 3", "false"],
+      ["480p2 of 3", "false"],
+      ["360p1 of 3", "false"],
+    ])
+    expect(screen.getByText(/use the next lower one/)).toBeTruthy()
+    await user.click(screen.getByRole("menuitemradio", { name: /720p/ }))
+    // Cell 2 has no 720p: the next lower one. Cell 3 has none: the original.
+    expect(sources()).toEqual([tier(1, 720), tier(2, 480), original(3)])
+    expect(chips().map((c) => c.textContent)).toEqual(["720p", "480p"])
+    expect(pill()!.textContent).toBe("Quality · 720p")
+    await choose(user, pill()!, /Original/)
+    expect(sources()).toEqual([original(1), original(2), original(3)])
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it("remembers the global choice only, and leaves the item player's preference alone", async () => {
+    localStorage.setItem("packrat:player-quality", "auto")
+    const user = userEvent.setup()
+    three()
+    expect(sources()).toEqual([original(1), original(2), original(3)])
+    await choose(user, pill()!, /480p/)
+    await choose(user, chip(1)!, /720p/)
+    expect(localStorage.getItem(KEY)).toBe("480")
+    expect(localStorage.getItem("packrat:player-quality")).toBe("auto")
+    cleanup()
+    three()
+    expect(sources()).toEqual([tier(1, 480), tier(2, 480), original(3)])
+    expect(pill()!.textContent).toBe("Quality · 480p")
+  })
+
+  it("reads an invalid stored value as the original", () => {
+    localStorage.setItem(KEY, "999")
+    three()
+    expect(sources()).toEqual([original(1), original(2), original(3)])
+    expect(pill()!.textContent).toBe("Quality · Original")
+  })
+
+  it("gives a private cell no chip until it is revealed, then the global value", async () => {
+    localStorage.setItem(KEY, "480")
+    const user = userEvent.setup()
+    three({ 2: { tiers: tiers(480), blurred: true } })
+    expect(chip(1)).toBeTruthy() // sentinel: chips rendered
+    expect(chips()).toHaveLength(1)
+    await user.click(screen.getByText("This item is private"))
+    expect(chip(2)!.textContent).toBe("480p")
+    expect(sources()).toEqual([tier(1, 480), tier(2, 480), original(3)])
+    expect(pill()!.textContent).toBe("Quality · 480p")
+  })
+
+  it("a switching cell blocks Play all until it can play again", async () => {
+    localStorage.setItem("packrat:compare-wait-for-ready", "true")
+    const user = userEvent.setup()
+    const cells = three()
+    ready(cells)
+    const play = () => bar().getByRole("button", { name: "Play all" }).getAttribute("aria-disabled")
+    expect(play()).toBeNull()
+    await choose(user, pill()!, /480p/)
+    act(() => void cells[0].el.dispatchEvent(new Event("emptied"))) // what a new src does in a browser
+    expect(play()).toBe("true")
+    ready([cells[0]])
+    expect(play()).toBeNull()
+  })
+
+  it("keeps the seek bar's range while a cell has no duration, and can still seek that cell", () => {
+    const cells = three()
+    const slider = bar().getByRole("slider", { name: "Seek" })
+    expect(slider.getAttribute("aria-valuemax")).toBe("120")
+    cells[1].s.duration = NaN // the longest one is reloading
+    cells[0].s.currentTime = 7
+    act(() => void cells[1].el.dispatchEvent(new Event("emptied")))
+    expect(bar().getByText("0:07 / 2:00")).toBeTruthy()
+    ;(slider.firstElementChild as HTMLElement).getBoundingClientRect = () => rect(200)
+    fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 })
+    expect(cells.map((c) => c.s.currentTime)).toEqual([60, 60, 30])
+  })
+
+  it("mounts a cell's menu outside the cell (neighbours would paint over it), inside whatever is fullscreen", async () => {
+    const user = userEvent.setup()
+    three()
+    await user.click(chip(1)!)
+    expect(frames()[0].contains(await screen.findByRole("menu"))).toBe(false)
+    await user.keyboard("{Escape}")
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => frames()[0] })
+    await user.click(chip(1)!)
+    expect(frames()[0].contains(await screen.findByRole("menu"))).toBe(true)
+    Reflect.deleteProperty(document, "fullscreenElement")
   })
 })

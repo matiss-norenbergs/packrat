@@ -3,7 +3,10 @@ import { PlayerSkin } from "@/components/player/PlayerSkin"
 import { libraryMediumThumbnailUrl, mediaFileUrl } from "@/lib/api"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
 import { useWaveform } from "@/hooks/useWaveform"
+import { useTierSource } from "@/hooks/useVideoQuality"
+import { resolveTier } from "@/lib/tiers"
 import { isAudioFilename } from "@/lib/utils"
+import { CompareQualityChip } from "./CompareQualityChip"
 import { useRevealAll } from "./RevealAllContext"
 import type { LibraryItem } from "@/types/api"
 
@@ -26,6 +29,10 @@ interface ComparePlayerCellProps {
   // buffer yet, so it reports ready immediately rather than blocking the
   // other cells until someone reveals it.
   onReadyChange: (ready: boolean) => void
+  // The resolution this cell should play (its own choice, else the page's), null = the original. A video without it
+  // plays the next lower one it has, else the original.
+  preferredQuality: number | null
+  onQualityChange: (height: number | null) => void
 }
 
 // One cell in the compare-play grid: the player skin (compact variant, one overlay row: play, seek, time,
@@ -38,7 +45,7 @@ interface ComparePlayerCellProps {
 // that until it is revealed, and the double-click whose first click reveals it is swallowed. Fills its grid cell
 // completely (h-full w-full, no aspect-ratio box) so the parent grid decides each item's size; the title is an
 // overlay inside the video, not its own row.
-export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange }: ComparePlayerCellProps) {
+export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange, preferredQuality, onQualityChange }: ComparePlayerCellProps) {
   const { isRevealed, toggleItem } = useRevealAll()
   const revealed = isRevealed(item.id)
   const locked = item.blurred && !revealed
@@ -50,6 +57,10 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
   usePersistedVolume<HTMLVideoElement>(locked, videoRef)
   const isVideo = !isAudioFilename(item.filename)
   const peaks = useWaveform(item, !locked)
+  const height = resolveTier(preferredQuality, item.tiers)
+  // Owns the video's src (an audio or locked cell has no video element, so it does nothing there).
+  useTierSource(videoRef, item, height, locked ? null : item.path)
+  const { tiers } = item
 
   // Locked cells have no mounted media element to report canplaythrough —
   // count them as ready immediately so they don't block "wait for ready"
@@ -130,6 +141,20 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
           peaks={peaks}
           waveStyle="wave"
           titleOverlay={item.title}
+          titleAction={
+            tiers?.length
+              ? (skin) => (
+                  <CompareQualityChip
+                    title={item.title}
+                    height={height}
+                    tiers={tiers}
+                    originalBytes={item.fileSizeBytes}
+                    onChange={onQualityChange}
+                    {...skin}
+                  />
+                )
+              : undefined
+          }
           className="h-full w-full"
         >
           <video
@@ -137,10 +162,10 @@ export function ComparePlayerCell({ item, registerMedia, preload, onReadyChange 
             preload={preloadAttr}
             onCanPlayThrough={() => onReadyChange(true)}
             onWaiting={() => onReadyChange(false)}
+            // A change of resolution empties the element: not ready again until it can play the new file.
+            onEmptied={() => onReadyChange(false)}
             className="h-full w-full object-contain"
-          >
-            <source src={mediaFileUrl(item.path)} />
-          </video>
+          />
         </PlayerSkin>
       ) : (
         <PlayerSkin

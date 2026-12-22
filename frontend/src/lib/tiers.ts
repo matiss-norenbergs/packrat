@@ -107,6 +107,20 @@ export function writeQualityPreference(preference: QualityPreference) {
   else writeStorage(PLAYBACK_KEY, String(preference))
 }
 
+// The compare page's choice for all its cells, per device: a tier height, or nothing for the original. Separate from
+// the player's preference above, which that page neither reads nor writes.
+const COMPARE_KEY = "packrat:compare-quality"
+
+export function readCompareQuality(): number | null {
+  const saved = Number(readStorage(COMPARE_KEY))
+  return TIER_HEIGHTS.find((h) => h === saved) ?? null
+}
+
+export function writeCompareQuality(height: number | null) {
+  if (height == null) removeStorage(COMPARE_KEY)
+  else writeStorage(COMPARE_KEY, String(height))
+}
+
 /** The preferred tier, else the nearest lower one the item has, else null (the original). */
 export function resolveTier(preferred: number | null, tiers: readonly LibraryTier[] | undefined): number | null {
   if (preferred == null) return null
