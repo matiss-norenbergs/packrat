@@ -935,7 +935,7 @@ func (r *LibraryRepo) UpdatePlaybackPosition(ctx context.Context, id int64, posi
 // (the caller removes its file).
 func (r *LibraryRepo) UpdateDurationAndSize(ctx context.Context, id int64, durationSeconds *int, fileSizeBytes int64) error {
 	res, err := r.db.ExecContext(ctx, `
-		UPDATE library SET duration = ?, file_size_bytes = ?, waveform_path = NULL WHERE id = ?`,
+		UPDATE library SET duration = ?, file_size_bytes = ?, waveform_path = NULL, media_revision = media_revision + 1 WHERE id = ?`,
 		durationSeconds, fileSizeBytes, id,
 	)
 	if err != nil {
@@ -983,7 +983,7 @@ func (r *LibraryRepo) ApplyRedownload(ctx context.Context, id int64, p ApplyRedo
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE library
 		SET filename = ?, path = ?, file_size_bytes = ?, original_url = ?, video_id = ?, status = 'completed',
-		    waveform_path = NULL,
+		    waveform_path = NULL, media_revision = media_revision + 1,
 		    duration = COALESCE(?, duration), resolution = COALESCE(?, resolution),
 		    title = COALESCE(?, title), uploader = COALESCE(?, uploader), description = COALESCE(?, description),
 		    download_type = CASE WHEN ? THEN ? ELSE download_type END,
@@ -1033,7 +1033,7 @@ func (r *LibraryRepo) CompleteGhostFromDownload(ctx context.Context, id int64, i
 		UPDATE library
 		SET download_id = ?, `+metadataSet+`, filename = ?, path = ?, collection_id = ?, folder = ?, original_url = ?,
 		    video_id = ?, duration = ?, resolution = ?, media_type = ?, thumbnail = ?, thumbnail_enhanced_mode = NULL, thumbnail_gallery_id = NULL,
-		    generate_nfo = ?, file_size_bytes = ?, status = 'completed', waveform_path = NULL,
+		    generate_nfo = ?, file_size_bytes = ?, status = 'completed', waveform_path = NULL, media_revision = media_revision + 1,
 		    artist_id = COALESCE(?, artist_id), release_year = COALESCE(?, release_year),
 		    sequence_number = COALESCE(?, sequence_number), season_number = COALESCE(?, season_number),
 		    download_type = ?, download_quality = ?, download_audio_format = ?
@@ -1100,7 +1100,7 @@ func (r *LibraryRepo) DownloadSettingsByItem(ctx context.Context) (map[int64]mod
 // clearThumbnail is true, the thumbnail fields are cleared too; otherwise
 // they're left untouched so the item keeps showing its existing thumbnail.
 func (r *LibraryRepo) ClearFile(ctx context.Context, id int64, clearThumbnail bool) error {
-	query := `UPDATE library SET filename = '', path = '', file_size_bytes = NULL, status = 'ghost', waveform_path = NULL`
+	query := `UPDATE library SET filename = '', path = '', file_size_bytes = NULL, status = 'ghost', waveform_path = NULL, media_revision = media_revision + 1`
 	if clearThumbnail {
 		query += `, thumbnail = NULL, thumbnail_small_path = NULL, thumbnail_medium_path = NULL, thumbnail_width = NULL, thumbnail_height = NULL, thumbnail_enhanced_mode = NULL, thumbnail_gallery_id = NULL`
 	}
@@ -1120,7 +1120,7 @@ func (r *LibraryRepo) ClearFile(ctx context.Context, id int64, clearThumbnail bo
 // because of the file it used to have. Returns whether a row was cleared.
 func (r *LibraryRepo) ClearFileIfPath(ctx context.Context, id int64, path string) (bool, error) {
 	res, err := r.db.ExecContext(ctx,
-		`UPDATE library SET filename = '', path = '', file_size_bytes = NULL, status = 'ghost', waveform_path = NULL WHERE id = ? AND path = ?`, id, path)
+		`UPDATE library SET filename = '', path = '', file_size_bytes = NULL, status = 'ghost', waveform_path = NULL, media_revision = media_revision + 1 WHERE id = ? AND path = ?`, id, path)
 	if err != nil {
 		return false, fmt.Errorf("clearing library item file: %w", err)
 	}
@@ -1453,7 +1453,8 @@ func checkRowsAffected(res sql.Result) error {
 const librarySelectPrefix = `
 	SELECT l.id, l.download_id, l.title, l.filename, l.path, l.collection_id, c.name, l.folder, l.original_url, l.video_id,
 	       l.uploader, l.duration, l.resolution, l.media_type, l.thumbnail, l.thumbnail_small_path, l.thumbnail_medium_path, l.thumbnail_width, l.thumbnail_height, l.description, l.artist_id, a.name, l.release_year, l.sequence_number, l.season_number, l.generate_nfo, l.downloaded_at, l.status, l.file_size_bytes,
-	       l.playback_position_seconds, l.last_watched_at, l.waveform_path, l.thumbnail_enhanced_mode, l.thumbnail_gallery_id`
+	       l.playback_position_seconds, l.last_watched_at, l.waveform_path, l.thumbnail_enhanced_mode, l.thumbnail_gallery_id,
+	       l.media_revision, (SELECT group_concat(t.height || ':' || t.width || ':' || t.size_bytes) FROM library_tiers t WHERE t.library_id = l.id)`
 
 const libraryFromClause = `
 	FROM library l
@@ -1465,13 +1466,14 @@ const librarySelectColumns = librarySelectPrefix + libraryFromClause
 func scanLibraryItem(row rowScanner) (*models.LibraryItem, error) {
 	var item models.LibraryItem
 	var downloadedAt string
-	var lastWatchedAt sql.NullString
+	var lastWatchedAt, tierList sql.NullString
 
 	err := row.Scan(
 		&item.ID, &item.DownloadID, &item.Title, &item.Filename, &item.Path, &item.CollectionID, &item.CollectionName, &item.Folder,
 		&item.OriginalURL, &item.VideoID, &item.Uploader, &item.Duration, &item.Resolution, &item.MediaType, &item.Thumbnail, &item.ThumbnailSmallPath, &item.ThumbnailMediumPath, &item.ThumbnailWidth, &item.ThumbnailHeight,
 		&item.Description, &item.ArtistID, &item.ArtistName, &item.ReleaseYear, &item.SequenceNumber, &item.SeasonNumber, &item.GenerateNFO, &downloadedAt, &item.Status, &item.FileSizeBytes,
 		&item.PlaybackPositionSeconds, &lastWatchedAt, &item.WaveformPath, &item.ThumbnailEnhancedMode, &item.ThumbnailGalleryID,
+		&item.MediaRevision, &tierList,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -1480,6 +1482,9 @@ func scanLibraryItem(row rowScanner) (*models.LibraryItem, error) {
 		return nil, fmt.Errorf("scanning library item: %w", err)
 	}
 
+	if item.Tiers, err = parseTiers(tierList); err != nil {
+		return nil, err
+	}
 	item.DownloadedAt, err = parseSQLiteTime(downloadedAt)
 	if err != nil {
 		return nil, err

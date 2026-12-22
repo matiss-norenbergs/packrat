@@ -1,3 +1,4 @@
+import type { QualityChoice } from "@/hooks/useVideoQuality"
 import type { CSSProperties, FocusEvent, RefObject } from "react"
 import { Maximize, Minimize, Pause, Play, VolumeX } from "lucide-react"
 import type { PlayerActions } from "./PlayerControls"
@@ -36,6 +37,7 @@ export function PlayerTouchControls({
   menuContainer,
   peaks,
   waveStyle,
+  quality,
   onFocus,
   onBlur,
 }: {
@@ -54,6 +56,7 @@ export function PlayerTouchControls({
   /** The item's waveform, drawn on the seek bar. */
   peaks?: number[]
   waveStyle?: WaveStyle
+  quality?: QualityChoice
   onFocus: () => void
   onBlur: (e: FocusEvent<HTMLDivElement>) => void
 }) {
@@ -88,6 +91,7 @@ export function PlayerTouchControls({
             side="bottom"
             className={PLAYER_TOUCH_BTN}
             iconPx={iconPx}
+            quality={quality}
           />
         </div>
       </div>

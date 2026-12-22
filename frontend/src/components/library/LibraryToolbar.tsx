@@ -14,6 +14,7 @@ import {
   GalleryVertical,
   GitCompare,
   Info,
+  Layers,
   LayoutGrid,
   Link2,
   List,
@@ -76,6 +77,7 @@ import { BulkSetArtistDialog } from "./BulkSetArtistDialog"
 import { BulkSetGenerateNfoDialog } from "./BulkSetGenerateNfoDialog"
 import { BulkSetYearDialog } from "./BulkSetYearDialog"
 import { BulkWaveformDialog } from "./BulkWaveformDialog"
+import { BulkLowerResolutionsDialog } from "./BulkLowerResolutionsDialog"
 import { BulkEnhanceThumbnailsDialog } from "./BulkEnhanceThumbnailsDialog"
 import { EditSequenceDialog } from "./EditSequenceDialog"
 import { ArtistFilterSelect } from "./ArtistFilterSelect"
@@ -132,6 +134,8 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
     setBulkUpscaleOpen,
     bulkWaveformMode,
     setBulkWaveformMode,
+    bulkTiersMode,
+    setBulkTiersMode,
     enhanceAvailable,
     editSequenceOpen,
     setEditSequenceOpen,
@@ -237,6 +241,19 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
             </DropdownMenuSub>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Layers /> Lower resolutions
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onSelect={() => setBulkTiersMode("generate")}>
+                  <Layers /> Generate lower resolutions…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setBulkTiersMode("delete")}>
+                  <Trash2 /> Delete lower resolutions…
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setBulkDeleteFileOpen(true)}>
               <FileX /> Delete file…
@@ -264,6 +281,7 @@ export function LibraryToolbarActions({ t }: { t: LibraryToolbarState }) {
         <BulkEnhanceThumbnailsDialog mode="upscale" open={bulkUpscaleOpen} onOpenChange={setBulkUpscaleOpen} />
         <BulkEnhanceThumbnailsDialog mode="sharpen" open={bulkSharpenOpen} onOpenChange={setBulkSharpenOpen} />
         {bulkWaveformMode && <BulkWaveformDialog mode={bulkWaveformMode} open onOpenChange={(open) => !open && setBulkWaveformMode(null)} />}
+        {bulkTiersMode && <BulkLowerResolutionsDialog mode={bulkTiersMode} open onOpenChange={(open) => !open && setBulkTiersMode(null)} />}
         <BulkDeleteLibraryItemFilesDialog open={bulkDeleteFileOpen} onOpenChange={setBulkDeleteFileOpen} />
         <BulkDeleteLibraryItemsDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen} />
         <EditSequenceDialog open={editSequenceOpen} onOpenChange={setEditSequenceOpen} />

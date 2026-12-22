@@ -1,3 +1,4 @@
+import type { QualityChoice } from "@/hooks/useVideoQuality"
 import type { MouseEvent as ReactMouseEvent } from "react"
 import { Maximize, Minimize } from "lucide-react"
 import { PLAYER_BTN, PlayButton, SettingsMenu, TimeDisplay, VolumeControl } from "./PlayerParts"
@@ -34,6 +35,7 @@ export function PlayerControls({
   menuContainer,
   peaks,
   waveStyle,
+  quality,
 }: {
   variant: "full" | "compact"
   barStyle?: BarStyle
@@ -48,6 +50,7 @@ export function PlayerControls({
   /** The item's waveform, drawn on the seek bar. */
   peaks?: number[]
   waveStyle?: WaveStyle
+  quality?: QualityChoice
 }) {
   const minimal = barStyle === "minimal"
   const compact = variant === "compact"
@@ -94,7 +97,7 @@ export function PlayerControls({
     />
   )
   const time = (className = "") => <TimeDisplay currentTime={state.currentTime} duration={state.duration} className={className} />
-  const settings = showSettings && <SettingsMenu rate={state.rate} onRate={actions.setRate} onOpenChange={onMenuOpenChange} container={menuContainer} />
+  const settings = showSettings && <SettingsMenu rate={state.rate} onRate={actions.setRate} onOpenChange={onMenuOpenChange} container={menuContainer} quality={quality} />
   // Compact (compare cell): a mouse click leaves focus on the button, where Space would press it again (leaving
   // fullscreen) instead of playing the cell. Hand focus to the player frame, so the cell's keys act on it; a keyboard
   // press (detail 0) keeps focus on the button, as a keyboard user expects.

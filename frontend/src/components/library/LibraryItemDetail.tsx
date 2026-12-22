@@ -24,6 +24,7 @@ import { useRevealAll } from "./RevealAllContext"
 import { PlayerSkin } from "@/components/player/PlayerSkin"
 import { usePersistedVolume } from "@/hooks/usePersistedVolume"
 import { useWaveform } from "@/hooks/useWaveform"
+import { useVideoQuality } from "@/hooks/useVideoQuality"
 import type { LibraryItem } from "@/types/api"
 
 // The full detail/player view for one library item — video/audio playback,
@@ -88,6 +89,7 @@ export function LibraryItemDetail({
   const isImage = item.mediaType === "image"
   const isVideo = !isImage && !isAudioFilename(item.filename)
   const peaks = useWaveform(item, !locked && !isImage)
+  const quality = useVideoQuality(videoRef, item, isVideo && !locked ? item.path : null)
 
   // resumeAt (mini-player hand-off) wins when present; otherwise fall back
   // to the persisted server-side position powering Continue Watching — only
@@ -215,10 +217,9 @@ export function LibraryItemDetail({
             </audio>
           </PlayerSkin>
         ) : (
-          <PlayerSkin key={item.path} mediaRef={videoRef} kind="video" variant="full" className="h-full w-full" peaks={peaks} waveStyle="wave">
-            <video ref={videoRef} className="h-full w-full object-contain">
-              <source src={mediaFileUrl(item.path)} />
-            </video>
+          <PlayerSkin key={item.path} mediaRef={videoRef} kind="video" variant="full" className="h-full w-full" peaks={peaks} waveStyle="wave" quality={quality}>
+            {/* No src here: useVideoQuality picks the file and swaps it on this same element. */}
+            <video ref={videoRef} className="h-full w-full object-contain" />
           </PlayerSkin>
         )}
       </div>

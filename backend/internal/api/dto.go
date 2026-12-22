@@ -394,8 +394,10 @@ type LibraryItemResponse struct {
 	ThumbnailMediumPath *string `json:"thumbnailMediumPath"`
 	HasWaveform         bool    `json:"hasWaveform"`
 	WaveformPath        *string `json:"waveformPath"` // cache key: changes on every regeneration
-	ThumbnailWidth      *int    `json:"thumbnailWidth"`
-	ThumbnailHeight     *int    `json:"thumbnailHeight"`
+	// Tiers are the lower-resolution copies, highest first (never null).
+	Tiers           []TierResponse `json:"tiers"`
+	ThumbnailWidth  *int           `json:"thumbnailWidth"`
+	ThumbnailHeight *int           `json:"thumbnailHeight"`
 	// ThumbnailEnhancedMode is "upscale" or "sharpen" while the current
 	// thumbnail is an AI-enhancement result; null otherwise.
 	ThumbnailEnhancedMode *string `json:"thumbnailEnhancedMode"`
@@ -520,6 +522,7 @@ func toLibraryItemResponse(item models.LibraryItem, blurred bool, tags []string,
 		ThumbnailMediumPath:     item.ThumbnailMediumPath,
 		HasWaveform:             item.WaveformPath != nil,
 		WaveformPath:            item.WaveformPath,
+		Tiers:                   toTierResponses(item.Tiers),
 		ThumbnailWidth:          item.ThumbnailWidth,
 		ThumbnailHeight:         item.ThumbnailHeight,
 		ThumbnailEnhancedMode:   item.ThumbnailEnhancedMode,
@@ -2151,4 +2154,57 @@ type DeleteStrayFilesRequest struct {
 type DeleteStrayFilesResponse struct {
 	Deleted int `json:"deleted"`
 	Skipped int `json:"skipped"`
+}
+
+// TierResponse is one lower-resolution copy. Height is the tier (the picture's
+// short side), Width the copy's actual pixel width.
+type TierResponse struct {
+	Height    int   `json:"height"`
+	Width     int   `json:"width"`
+	SizeBytes int64 `json:"sizeBytes"`
+}
+
+func toTierResponses(tiers []models.Tier) []TierResponse {
+	out := make([]TierResponse, len(tiers))
+	for i, t := range tiers {
+		out[i] = TierResponse{Height: t.Height, Width: t.Width, SizeBytes: t.SizeBytes}
+	}
+	return out
+}
+
+// BulkTiersRequest selects items for the lower-resolution endpoints: the ids,
+// plus every item in the listed collections and their subcollections. Heights
+// and Quality are used by generation only.
+type BulkTiersRequest struct {
+	IDs           []int64 `json:"ids"`
+	CollectionIDs []int64 `json:"collectionIds"`
+	Heights       []int   `json:"heights"`
+	Quality       string  `json:"quality"`
+}
+
+// GenerateTiersResponse counts what a generate request queued and left out.
+// Queued, SkippedExisting and SkippedTooSmall count files; Items,
+// SkippedIneligible and SkippedDownloading count items.
+type GenerateTiersResponse struct {
+	Queued             int `json:"queued"`
+	Items              int `json:"items"`
+	SkippedExisting    int `json:"skippedExisting"`
+	SkippedTooSmall    int `json:"skippedTooSmall"`
+	SkippedIneligible  int `json:"skippedIneligible"`
+	SkippedDownloading int `json:"skippedDownloading"`
+	// Reasons names why ineligible items were left out, without repeats.
+	Reasons []string `json:"reasons"`
+}
+
+// TiersStatusResponse is GET /api/library/tiers/status.
+type TiersStatusResponse struct {
+	Running       bool  `json:"running"`
+	Total         int   `json:"total"`
+	Done          int   `json:"done"`
+	Generated     int   `json:"generated"`
+	Skipped       int   `json:"skipped"`
+	Failed        int   `json:"failed"`
+	LibraryItemID int64 `json:"libraryItemId"`
+	Height        int   `json:"height"`
+	Percent       int   `json:"percent"`
 }

@@ -82,7 +82,22 @@ export interface WaveformProgressPayload {
   failed: number
 }
 
+// TiersProgressPayload reports a lower-resolution run: done/total count videos, generated/skipped/failed count files.
+export interface TiersProgressPayload {
+  libraryItemId: number
+  status: "processing" | "tier_done" | "item_done" | "cancelled"
+  reason?: string
+  height?: number
+  percent: number
+  done: number
+  total: number
+  generated: number
+  skipped: number
+  failed: number
+}
+
 export type WSEvent =
+  | { type: "tiers_progress"; payload: TiersProgressPayload }
   | { type: "waveform_progress"; payload: WaveformProgressPayload }
   | { type: "progress"; payload: ProgressPayload }
   | { type: "completed"; payload: CompletedPayload }

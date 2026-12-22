@@ -8,6 +8,7 @@ import { getInvalidationScheduler, invalidateLibraryContent } from "@/lib/queryI
 import { setSocketOpen } from "@/lib/socketState"
 import { connectDownloadsSocket } from "@/lib/ws"
 import { createWaveformProgressToast } from "@/lib/waveformProgress"
+import { createTiersProgressToast } from "@/lib/tiersProgress"
 import { downloadProgressQueryKey, downloadsQueryKey, type DownloadProgressMap } from "./useDownloads"
 import {
   thumbnailEnhancementActiveItemQueryKey,
@@ -95,6 +96,7 @@ export function useDownloadsSocket() {
     const refreshDownloads = () => scheduler.schedule([downloadsQueryKey])
     const refreshLibrary = () => invalidateLibraryContent(queryClient, { coalesce: true })
     const waveformToast = createWaveformProgressToast()
+    const tiersToast = createTiersProgressToast()
     const dropProgress = (downloadId: number) =>
       queryClient.setQueryData<DownloadProgressMap>(downloadProgressQueryKey, (prev) => {
         if (!prev || !(downloadId in prev)) return prev
@@ -203,6 +205,12 @@ export function useDownloadsSocket() {
           if (event.payload.status === "success") refreshLibrary()
           break
         }
+        case "tiers_progress": {
+          tiersToast.handle(event.payload)
+          // A file was stored: refetch so the player's Quality menu lists it without a reload.
+          if (event.payload.status === "tier_done") refreshLibrary()
+          break
+        }
         case "backup_completed": {
           queryClient.invalidateQueries({ queryKey: backupHistoryQueryKey })
           notifyDesktop("Scheduled backup failed", event.payload.errorMessage)
@@ -260,6 +268,7 @@ export function useDownloadsSocket() {
         if (stopped || retired) return
         setSocketOpen(false)
         waveformToast.reset()
+        tiersToast.reset()
         // Desktop only (no-op on the web): a dropped socket on an idle page is often the first sign
         // the server went away — no request is in flight to notice it.
         void reportNetworkFailure()

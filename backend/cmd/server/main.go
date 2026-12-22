@@ -30,6 +30,7 @@ import (
 	"packrat/backend/internal/subscriptions"
 	"packrat/backend/internal/sysevents"
 	"packrat/backend/internal/thumbnailenhance"
+	"packrat/backend/internal/tiers"
 	"packrat/backend/internal/twofactor"
 	"packrat/backend/internal/waveform"
 	"packrat/backend/internal/ws"
@@ -237,6 +238,13 @@ func run() error {
 	waveformMgr := waveform.NewManager(cfg.MediaRoot, cfg.ImagesRoot, cfg.FFmpegPath, cfg.FFProbePath, libraryRepo, mgr.ItemLocks(), hub)
 	waveformMgr.SetShutdown(ctx, tasks)
 	waveformMgr.SetEvents(events)
+	// An encode cut off by the last stop leaves its temp file; nothing runs yet.
+	if n := tiers.SweepTemps(cfg.ImagesRoot); n > 0 {
+		log.Printf("startup: removed %d unfinished lower-resolution file(s)", n)
+	}
+	tierMgr := tiers.NewManager(cfg.MediaRoot, cfg.ImagesRoot, cfg.FFmpegPath, cfg.FFProbePath, libraryRepo, mgr.ItemLocks(), ytdlpSvc, hub)
+	tierMgr.SetShutdown(ctx, tasks)
+	tierMgr.SetEvents(events)
 	frameMatchJobs := framematch.NewJobStore()
 	frameMatchJobs.SetBaseContext(ctx)
 	frameMatchQueueRepo := repository.NewFrameMatchQueueRepo(conn)
@@ -410,6 +418,7 @@ func run() error {
 		JellyfinClient:                    jellyfinClient,
 		ImageBackfillManager:              imageBackfillMgr,
 		WaveformManager:                   waveformMgr,
+		TierManager:                       tierMgr,
 		Background:                        bgtasks.Runner{Ctx: ctx, Tracker: tasks},
 		FrameMatchJobs:                    frameMatchJobs,
 		FrameMatchQueueRepo:               frameMatchQueueRepo,

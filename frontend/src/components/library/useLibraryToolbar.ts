@@ -56,6 +56,7 @@ export function useLibraryToolbar() {
   const [bulkSharpenOpen, setBulkSharpenOpen] = useState(false)
   const [bulkUpscaleOpen, setBulkUpscaleOpen] = useState(false)
   const [bulkWaveformMode, setBulkWaveformMode] = useState<"generate" | "delete" | null>(null)
+  const [bulkTiersMode, setBulkTiersMode] = useState<"generate" | "delete" | null>(null)
   const [editSequenceOpen, setEditSequenceOpen] = useState(false)
   const [addToCompareOpen, setAddToCompareOpen] = useState(false)
   const [addGhostOpen, setAddGhostOpen] = useState(false)
@@ -226,6 +227,8 @@ export function useLibraryToolbar() {
     setBulkUpscaleOpen,
     bulkWaveformMode,
     setBulkWaveformMode,
+    bulkTiersMode,
+    setBulkTiersMode,
     enhanceAvailable,
     editSequenceOpen,
     setEditSequenceOpen,

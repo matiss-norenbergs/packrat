@@ -9,6 +9,7 @@ import (
 
 	"packrat/backend/internal/models"
 	"packrat/backend/internal/repository"
+	"packrat/backend/internal/tiers"
 	"packrat/backend/internal/waveform"
 )
 
@@ -215,5 +216,36 @@ func TestRedownloadClearsTheWaveform(t *testing.T) {
 	}
 	if exists(filepath.Join(e.imagesRoot, filepath.FromSlash(rel))) {
 		t.Fatal("the old waveform file must be removed")
+	}
+}
+
+// The lower resolutions describe the old media too.
+func TestRedownloadRemovesTheTiers(t *testing.T) {
+	ctx := context.Background()
+	e := newGhostEnv(t)
+	col := e.renamedCollection("Old Name", "New Name")
+	item := e.addItemIn(col, "Same", "Old Name/Same.mp4")
+	writeFile(t, e.abs("Old Name/Same.mp4"), "old")
+	revision, err := e.library.MediaRevision(ctx, item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(tiers.Dir(e.imagesRoot, item), "480-test.mp4")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, file, "tier")
+	if _, stored, err := e.library.AddTier(ctx, item, revision, repository.NewTier{Height: 480, Path: "x"}); err != nil || !stored {
+		t.Fatalf("AddTier = %v, %v", stored, err)
+	}
+	id := e.newDownload(models.Download{TargetLibraryItemID: &item, CollectionID: &col})
+	e.mgr.runOne(ctx, id)
+
+	it, _ := e.library.Get(ctx, item)
+	if e.download(id).Status != models.StatusCompleted || len(it.Tiers) != 0 {
+		t.Fatalf("status %s, tiers %v", e.download(id).Status, it.Tiers)
+	}
+	if exists(file) {
+		t.Fatal("the old tier file must be removed")
 	}
 }

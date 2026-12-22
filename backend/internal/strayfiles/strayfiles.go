@@ -12,6 +12,8 @@
 //	library/<id>/original/<uuid>.jpg        AI-enhancement backup (thumbnail_enhancement_originals)
 //	library/<id>/waveform/<uid>.json        player waveform peaks (library.waveform_path), written by
 //	                                        waveform.Manager
+//	library/<id>/tiers/<height>-<uid>.mp4   lower-resolution copies (library_tiers.path), written by
+//	                                        tiers.Manager
 //	thumbnail-gallery/<libraryId>/<uuid>.*  gallery images (thumbnail_gallery.image_path)
 //	frame-match/<queueId>/{found,reference}.jpg
 //	                                        frame-match snapshots (frame_match_queue.found_frame_path /
@@ -275,6 +277,7 @@ func scanImages(ctx context.Context, cfg Config, now time.Time) ([]Entry, error)
 		`SELECT thumbnail_small_path FROM library`,
 		`SELECT thumbnail_medium_path FROM library`,
 		`SELECT waveform_path FROM library`,
+		`SELECT path FROM library_tiers`,
 		`SELECT original_path FROM thumbnail_enhancement_originals`,
 		`SELECT image_path FROM thumbnail_gallery`,
 		`SELECT found_frame_path FROM frame_match_queue`,

@@ -13,6 +13,7 @@ const (
 	EventBackupCompleted      EventType = "backup_completed"
 	EventLibraryChanged       EventType = "library_changed"
 	EventWaveformProgress     EventType = "waveform_progress"
+	EventTiersProgress        EventType = "tiers_progress"
 )
 
 // The states of one item in a WaveformProgressPayload.
@@ -123,4 +124,28 @@ type LibraryChangedPayload struct {
 // this narrow interface without importing the full Hub/Client machinery.
 type Broadcaster interface {
 	Broadcast(Event)
+}
+
+// The states in a TiersProgressPayload.
+const (
+	TiersProcessing = "processing" // an item is being encoded; Height and Percent move
+	TiersTierDone   = "tier_done"  // one file was stored
+	TiersItemDone   = "item_done"  // an item is finished, whatever became of its tiers
+	TiersCancelled  = "cancelled"  // the whole run was cancelled and has ended
+)
+
+// TiersProgressPayload reports a lower-resolution generation run (see
+// tiers.Manager). Done and Total count items; Generated, Skipped and Failed
+// count files. Like WaveformProgressPayload it carries no title.
+type TiersProgressPayload struct {
+	LibraryItemID int64  `json:"libraryItemId"`
+	Status        string `json:"status"`
+	Reason        string `json:"reason,omitempty"`
+	Height        int    `json:"height,omitempty"`
+	Percent       int    `json:"percent"` // of the current item
+	Done          int    `json:"done"`
+	Total         int    `json:"total"`
+	Generated     int    `json:"generated"`
+	Skipped       int    `json:"skipped"`
+	Failed        int    `json:"failed"`
 }

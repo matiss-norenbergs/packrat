@@ -179,3 +179,24 @@ describe("library item actions: waveform", () => {
     await waitFor(() => expect(callsTo(fetch, "/library/1/waveform")).toHaveLength(1))
   })
 })
+
+describe("library item actions: lower resolutions", () => {
+  const submenu = (over: Partial<LibraryItem>) => {
+    const entry = actions(make(over)).find((a) => a.key === "tiers")
+    return entry && "items" in entry ? tree(entry.items) : undefined
+  }
+
+  it("offers Generate for a video, and Delete once it has one", () => {
+    expect(submenu({})).toEqual(["Generate lower resolutions…"])
+    expect(submenu({ tiers: [{ height: 480, width: 854, sizeBytes: 1 }] })).toEqual([
+      "Generate lower resolutions…",
+      "Delete lower resolutions (destructive)",
+    ])
+  })
+
+  it("has no entry for a ghost, an image, audio or an item being downloaded", () => {
+    for (const over of [{ status: "ghost", path: "" }, { mediaType: "image" as const }, { mediaType: "audio" as const, filename: "a.mp3" }, { activeDownloadId: 7 }]) {
+      expect(actions(make(over)).map((a) => a.key)).not.toContain("tiers")
+    }
+  })
+})

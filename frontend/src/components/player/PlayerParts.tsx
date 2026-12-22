@@ -1,4 +1,6 @@
-import { Gauge, Pause, Play, Settings, Volume1, Volume2, VolumeX } from "lucide-react"
+import type { QualityChoice } from "@/hooks/useVideoQuality"
+import { tierLabel } from "@/lib/tiers"
+import { Gauge, Layers, Pause, Play, Settings, Volume1, Volume2, VolumeX } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -156,6 +158,8 @@ export function SpeedMenu({
   )
 }
 
+const qualityLabel = (height: number | null) => (height == null ? "Original" : tierLabel(height))
+
 // A settings menu row is a 44 px tap target on touch.
 const MENU_ROW = "pointer-coarse:min-h-11"
 
@@ -171,6 +175,7 @@ export function SettingsMenu({
   side = "top",
   className = PLAYER_BTN,
   iconPx = PLAYER_ICON_PX,
+  quality,
 }: {
   rate: number
   onRate: (r: number) => void
@@ -181,6 +186,8 @@ export function SettingsMenu({
   /** The trigger's button classes (touch mode passes its larger target). */
   className?: string
   iconPx?: number
+  /** Video with lower resolutions: adds the Quality submenu. */
+  quality?: QualityChoice
 }) {
   const label = rate !== 1 ? formatSpeed(rate) : null
   return (
@@ -216,6 +223,31 @@ export function SettingsMenu({
             </DropdownMenuSubContent>
           </DropdownMenuPortal>
         </DropdownMenuSub>
+        {quality && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className={`${MENU_ROW} [&>svg:last-child]:ml-0`}>
+              <Layers aria-hidden />
+              Quality
+              <span className="ml-auto text-muted-foreground tabular-nums" data-slot="player-quality-value">
+                {qualityLabel(quality.value)}
+              </span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuPortal container={container}>
+              <DropdownMenuSubContent className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto">
+                <DropdownMenuRadioGroup
+                  value={qualityLabel(quality.value)}
+                  onValueChange={(v) => quality.onChange(quality.heights.find((h) => tierLabel(h) === v) ?? null)}
+                >
+                  {[null, ...quality.heights].map((h) => (
+                    <DropdownMenuRadioItem key={qualityLabel(h)} value={qualityLabel(h)} className={MENU_ROW}>
+                      {qualityLabel(h)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuPortal>
+          </DropdownMenuSub>
+        )}
         <AutoplayMenuItem className={MENU_ROW} />
       </DropdownMenuContent>
     </DropdownMenu>

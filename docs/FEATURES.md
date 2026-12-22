@@ -808,6 +808,40 @@ as bars for audio; see [Media player](#media-player)). It is generated only when
 
 See [Media player](#media-player) for how it looks.
 
+### Lower resolutions
+
+A video can have extra **720p, 480p and 360p copies** ("lower resolutions") for Packrat's own player, so a phone or a
+slow connection doesn't have to stream the original. They are made only when you ask. The original file is never
+changed, moved or replaced, and nothing is written into the library folder: the copies live in Packrat's data folder,
+so Jellyfin and other tools never see them.
+
+The number is the **short side** of the picture, so a 720×1280 portrait clip is "720p". Nothing is upscaled: a video
+already at or below a resolution (within 2 %, so 726 lines count as 720) is skipped for it.
+
+- **One item** — the actions menu has a **Lower resolutions** submenu after Waveform: **Generate lower resolutions…**
+  and, when it has any, **Delete lower resolutions** (no confirmation). Ghosts, images, audio and items being
+  downloaded have no submenu.
+- **A selection** (items and/or collections, subcollections included) — **Bulk operations → Lower resolutions →
+  Generate lower resolutions… / Delete lower resolutions…**. Delete is confirmed with the number of videos.
+- **The Generate dialog** offers four presets: **Phone & data saver** (480p), **Balanced** (720p + 480p, the
+  default), **Everything** (720p + 480p + 360p) and **Custom…**, which expands to a toggle for each resolution. Each
+  shows how many files it would create and an estimated size (`≈`). A preset with nothing to create is disabled and
+  says why.
+- **Quality** — Smaller, Balanced (default) or Better; the dialog remembers it on this device.
+- **The estimate** is a typical video bitrate per resolution (2.5, 1.1 and 0.65 Mbit/s for 720p, 480p and 360p),
+  × 0.65 for Smaller or × 1.5 for Better, plus 128 kbit/s of audio, times the duration, never more than the
+  original's size. Real sizes depend on the picture.
+- Files are generated in the background, one video at a time, and share the "max concurrent transcodes" limit with
+  trim previews. One toast follows the run (`2 of 5 · 720p · 43%`, then generated, skipped and failed counts) and has
+  a **Cancel** button, which stops the encode and drops the rest; finished copies stay. The queue is not saved: a
+  server restart ends the run.
+- A resolution an item already has is not made again; delete it first to redo it. HDR videos (PQ/HLG) and files
+  without a video stream are skipped with that reason.
+- The copies describe one version of the file, so they are removed when the media changes or goes away: an accepted
+  trim, a redownload, deleting the file or the item, or a missing-file scan turning the item into a ghost. Moving or
+  renaming the item keeps them.
+- They are not part of a backup export; generate them again after an import.
+
 ### Thumbnail gallery
 
 Every library item can keep a small gallery of saved candidate thumbnail images — separate from
@@ -1171,6 +1205,11 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   fullscreen (a click plays/pauses at once). The compare cells use the same row plus a fullscreen button. For a
   video item the row has no panel: play, time, volume (and fullscreen) each get a pill, with the seek line between
   them. In a narrow player the time and then the volume drop out.
+- **Quality** — a video with [lower resolutions](#lower-resolutions) gets a **Quality** row in the settings menu:
+  **Original** and each resolution it has. Switching keeps the position, play/pause state and speed, without showing
+  the poster again. The choice is remembered on this device: other videos that have that resolution open in it, one
+  that doesn't uses the next lower one it has, else the original. Watch progress and resume work as with the
+  original. The compare player and the Browse mini player always play the original.
 - **Waveform** — when the item has a [waveform](#waveforms), the seek bar draws it: muted ahead, your accent color
   (slightly lightened) behind the playhead. The style follows the media type, with no setting:
   - **Video** (item page, touch mode, compare cells): a smooth filled **wave** standing on the normal seek line,

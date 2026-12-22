@@ -29,6 +29,7 @@ export function syncMediaOnReady(el: HTMLMediaElement, seekTo: number | undefine
     run()
     return () => {}
   }
-  el.addEventListener("loadedmetadata", run)
+  // Once: a later load on the same element (another quality) must not jump back here.
+  el.addEventListener("loadedmetadata", run, { once: true })
   return () => el.removeEventListener("loadedmetadata", run)
 }
