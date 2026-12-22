@@ -18,6 +18,7 @@ import {
   GitCompare,
   Images,
   Info,
+  Layers,
   Link2,
   Pencil,
   RefreshCw,
@@ -52,6 +53,9 @@ import {
 } from "@/hooks/useLibrary"
 import { upscaleConfirmText } from "./thumbnailEnhanceable"
 import { canHaveWaveform } from "./waveformEligible"
+import { LowerResolutionsDialog } from "./LowerResolutionsDialog"
+import { canHaveTiers } from "@/lib/tiers"
+import { useDeleteTiers } from "@/hooks/useTiers"
 import { useDeleteWaveform, useGenerateWaveform } from "@/hooks/useWaveform"
 import { useFeatureEnabled } from "@/hooks/useFeature"
 import { useAddToCompareList, useCompareList, useRemoveFromCompareList } from "@/hooks/useCompareList"
@@ -129,6 +133,7 @@ type DialogId =
   | "deleteThumbnailWarning"
   | "sharpenWarning"
   | "upscaleWarning"
+  | "lowerResolutions"
 
 /**
  * The actions of library items and the dialogs / mutations they own. `actionsFor(item)` returns that item's action list;
@@ -165,6 +170,7 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
   const saveThumbnailToGallery = useSaveThumbnailToGallery()
   const generateWaveform = useGenerateWaveform()
   const deleteWaveform = useDeleteWaveform()
+  const deleteTiers = useDeleteTiers()
 
   const compareListEnabled = useFeatureEnabled("featureCompareListEnabled")
   const frameMatchingEnabled = useFeatureEnabled("featureFrameMatchingEnabled")
@@ -386,6 +392,16 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
           !!it.hasWaveform && { key: "waveform-delete", label: "Delete waveform", icon: <Trash2 />, destructive: true, onSelect: () => deleteWaveform.mutate(it.id) },
         ]),
       },
+      {
+        key: "tiers",
+        label: "Lower resolutions",
+        icon: <Layers />,
+        // Videos with a file only; an empty submenu (a ghost, audio, an image) is dropped.
+        items: compact([
+          canHaveTiers(it) && { key: "tiers-generate", label: "Generate lower resolutions…", icon: <Layers />, onSelect: () => open(it, "lowerResolutions") },
+          !!it.tiers?.length && { key: "tiers-delete", label: "Delete lower resolutions", icon: <Trash2 />, destructive: true, onSelect: () => deleteTiers.mutate(it.id) },
+        ]),
+      },
       { key: "sep-3", separator: true },
       !isGhost && { key: "delete-file", label: "Delete file…", icon: <FileX />, destructive: true, onSelect: () => open(it, "deleteFileWarning") },
       { key: "delete", label: "Delete", icon: <Trash2 />, destructive: true, onSelect: () => open(it, "delete") },
@@ -412,6 +428,7 @@ export function useLibraryItemActions(fixedItem?: LibraryItem, liveItems?: reado
       <ThumbnailPickerDialog item={item} {...bind("thumbnailPicker")} options={thumbnailPickOptions} />
       <ThumbnailGalleryDialog item={item} {...bind("thumbnailGallery")} />
       <NfoContentDialog item={item} {...bind("nfoContent")} />
+      {dialog === "lowerResolutions" && <LowerResolutionsDialog items={[item]} ids={[item.id]} {...bind("lowerResolutions")} />}
       {frameMatchingEnabled && frameMatchMode && (
         <FrameMatchDialog
           item={item}

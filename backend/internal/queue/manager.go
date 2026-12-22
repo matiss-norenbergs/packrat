@@ -33,6 +33,7 @@ import (
 	"packrat/backend/internal/pathsafe"
 	"packrat/backend/internal/repository"
 	"packrat/backend/internal/thumbnailenhance"
+	"packrat/backend/internal/tiers"
 	"packrat/backend/internal/waveform"
 	"packrat/backend/internal/ws"
 )
@@ -1182,6 +1183,10 @@ func (m *DownloadManager) completeRedownload(parentCtx, runCtx context.Context, 
 			// The old content was already replaced in place; nothing to restore. Its waveform
 			// describes the old content, so drop it.
 			waveform.Remove(m.imagesRoot, target.WaveformPath)
+			tiers.RemoveFiles(m.imagesRoot, targetID)
+			if err := m.libraryRepo.InvalidateMedia(parentCtx, targetID); err != nil {
+				log.Printf("queue: %v", err)
+			}
 			if err := m.libraryRepo.ClearWaveformPath(parentCtx, targetID); err != nil {
 				log.Printf("queue: %v", err)
 			}
@@ -1195,7 +1200,8 @@ func (m *DownloadManager) completeRedownload(parentCtx, runCtx context.Context, 
 		return
 	}
 
-	// ApplyRedownload cleared the column; the old media's peaks go with it.
+	// ApplyRedownload cleared the column; the old media's peaks and lower resolutions go with it.
+	tiers.RemoveFiles(m.imagesRoot, targetID)
 	waveform.Remove(m.imagesRoot, target.WaveformPath)
 
 	// Extension or name changed (source now merges to a different container,

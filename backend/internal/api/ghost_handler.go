@@ -23,6 +23,7 @@ import (
 	"packrat/backend/internal/models"
 	"packrat/backend/internal/repository"
 	"packrat/backend/internal/sysevents"
+	"packrat/backend/internal/tiers"
 )
 
 // CreateGhostLibraryItem creates a library item with no downloaded file —
@@ -315,7 +316,8 @@ func ScanMissingLibraryFiles(mediaRoot, imagesRoot string, libraryRepo *reposito
 			if !cleared {
 				continue // changed since it was checked: no longer the missing file
 			}
-			// The column is cleared with the file; drop the peaks too.
+			// The column is cleared with the file; drop the peaks and lower resolutions too.
+			tiers.RemoveFiles(imagesRoot, ref.ID)
 			removeDirBestEffort(filepath.Join(imagesRoot, "library", strconv.FormatInt(ref.ID, 10), "waveform"))
 			missing = append(missing, MissingLibraryFileResponse{ID: ref.ID, Title: ref.Title})
 		}

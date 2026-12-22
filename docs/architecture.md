@@ -1803,6 +1803,28 @@ are two copies, the accent one inside a width-clipped played layer, and both are
 wave mode the slider's height is fixed (silhouette, track and padding, at least the plain hit area), so nothing
 around it moves on hover, focus or drag. Without peaks the seek bar's DOM is unchanged.
 
+## Lower resolutions (`internal/tiers`)
+
+**Derived data, manual only.** One row per copy in `library_tiers` (unique per item and height); files at
+`ImagesRoot/library/<id>/tiers/<height>-<uid>.mp4`, encoded into a `.tier-*` temp file in the same folder and renamed.
+Temp files are never recorded, are removed at startup and before the item's next encode. Never exported by a backup.
+ffmpeg is a subprocess (libx264 + AAC, `yuv420p`, `+faststart`); `-progress pipe:1` against the probed duration gives
+the percentage, and cancelling kills the process tree. Each encode takes one of the `maxConcurrentTranscodes` slots
+that trim previews use, so with a limit of 1 a preview waits for it. The queue is in memory.
+
+**The item lock is not held during an encode**, unlike waveforms: an encode can take hours and must not block edits.
+It is held to read the item and to store a finished file. `library.media_revision` is raised by every repository
+method that replaces or removes the media; the insert requires the revision the encode started from, a watcher polls
+it and stops a stale encode, and the trigger `library_tiers_stale` deletes the item's rows when it changes.
+
+**Invalidation rule:** a code path that rewrites or removes media must raise `media_revision` (in the repository
+method, or `InvalidateMedia`) and call `tiers.RemoveFiles`. The stray-files scan treats files under
+`library/<id>/tiers/` without a row as stray.
+
+The list query reads the tiers with a `group_concat` subquery, so there is no query per item. In the player,
+`useVideoQuality` sets the `<video>` element's `src` itself (no remount, so no poster flash), restoring time, play
+state and speed after the switch. The preferred height is a `localStorage` value, per device.
+
 ## Frame matching
 
 `internal/framematch` finds the video frame that best perceptually matches a reference image
@@ -3010,6 +3032,8 @@ Still intentionally out of scope, not forgotten:
   runs during the explicit stray-file Delete and only on the images root, and the worst outcome is one failed
   thumbnail operation, which the safe-write order (`thumbwrite`) leaves with nothing half-changed; retrying fixes
   it. Not worth a lock shared between the two packages.
+- **No automatic quality switching** (no "Auto", no HLS/DASH), no upscaling and no automatic generation of lower
+  resolutions after a download. They are picked and made by hand.
 - **`pathsafe` does not resolve symlinks.** `ResolveUnderRoot` cleans the path lexically and checks it stays
   under the root; it does not `EvalSymlinks`. Real setups symlink media folders (a NAS or another mount point
   under the media root), and following links would break them or force every such target onto an allow-list.

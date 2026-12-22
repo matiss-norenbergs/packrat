@@ -199,3 +199,23 @@ describe("player settings menu", () => {
     expect(api.state.autoplay).toBe(true)
   })
 })
+
+describe("player settings menu: quality", () => {
+  it("adds a Quality submenu listing Original and each tier", async () => {
+    server()
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    const view = renderWithProviders(<SettingsMenu rate={1} onRate={vi.fn()} container={null} quality={{ value: null, heights: [720, 480], onChange }} />)
+    await user.click(screen.getByRole("button", { name: /^Settings, playback speed/ }))
+    const row = await screen.findByRole("menuitem", { name: /^Quality/ })
+    await settleQueries(view.client)
+    expect(row.textContent).toBe("QualityOriginal")
+    row.focus()
+    await user.keyboard("{ArrowRight}")
+    const options = await screen.findAllByRole("menuitemradio")
+    expect(options.map((o) => o.textContent)).toEqual(["Original", "720p", "480p"])
+    expect(options[0]).toHaveAttribute("aria-checked", "true")
+    await user.keyboard("{ArrowDown}{Enter}")
+    expect(onChange).toHaveBeenCalledWith(720)
+  })
+})

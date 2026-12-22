@@ -6,6 +6,8 @@ import type {
   ArtistImageCandidate,
   AuthStatus,
   GenerateWaveformsResult,
+  GenerateTiersResult,
+  TierQuality,
   Waveform,
   BackupContentPreview,
   BackupEnvelope,
@@ -803,6 +805,32 @@ export function bulkGenerateWaveforms(itemIds: number[]): Promise<GenerateWavefo
 
 export function bulkDeleteWaveforms(itemIds: number[]): Promise<BulkDeleteResponse> {
   return request<BulkDeleteResponse>("/library/bulk-delete-waveform", { method: "POST", body: JSON.stringify({ itemIds }) })
+}
+
+export function bulkGenerateTiers(req: {
+  ids: number[]
+  collectionIds: number[]
+  heights: number[]
+  quality: TierQuality
+}): Promise<GenerateTiersResult> {
+  return request<GenerateTiersResult>("/library/bulk-tiers", { method: "POST", body: JSON.stringify(req) })
+}
+
+export function bulkDeleteTiers(req: { ids: number[]; collectionIds: number[] }): Promise<BulkDeleteResponse> {
+  return request<BulkDeleteResponse>("/library/bulk-delete-tiers", { method: "POST", body: JSON.stringify(req) })
+}
+
+export function deleteTiers(id: number): Promise<void> {
+  return request<void>(`/library/${id}/tiers`, { method: "DELETE" })
+}
+
+export function cancelTiers(): Promise<void> {
+  return request<void>("/library/tiers/cancel", { method: "POST" })
+}
+
+// A <video> source: served with range support, authenticated like /media-files.
+export function tierFileUrl(id: number, height: number): string {
+  return serverUrl(`/api/library/${id}/tiers/${height}`)
 }
 
 export function redownloadLibraryItem(id: number): Promise<{ id: number }> {

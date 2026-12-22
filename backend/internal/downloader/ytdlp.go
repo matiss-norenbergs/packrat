@@ -531,3 +531,14 @@ func (t *tailBuffer) Append(line string) {
 func (t *tailBuffer) String() string {
 	return t.b.String()
 }
+
+// AcquireTranscode takes one of the MaxConcurrentTranscodes slots, for ffmpeg
+// re-encodes run outside this package (internal/tiers).
+func (s *YtDlpService) AcquireTranscode(ctx context.Context) (release func(), err error) {
+	return s.transcodes.acquire(ctx)
+}
+
+// NewTreeKillCmd is newTreeKillCmd for other packages.
+func NewTreeKillCmd(ctx context.Context, name string, args ...string) *exec.Cmd {
+	return newTreeKillCmd(ctx, name, args...)
+}

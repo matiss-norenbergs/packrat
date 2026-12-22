@@ -543,6 +543,12 @@ automatic retention sweep. `200 {"deleted": <n>}`.
 | DELETE | `/api/library/:id/waveform` | Delete the waveform |
 | POST | `/api/library/bulk-waveform` | Generate waveforms for many items |
 | POST | `/api/library/bulk-delete-waveform` | Delete the waveforms of many items |
+| POST | `/api/library/bulk-tiers` | Generate lower resolutions for items and collections |
+| POST | `/api/library/bulk-delete-tiers` | Delete the lower resolutions of items and collections |
+| GET | `/api/library/tiers/status` | The current (or most recent) lower-resolution run |
+| POST | `/api/library/tiers/cancel` | Cancel the run, or some items of it |
+| GET | `/api/library/:id/tiers/:height` | Stream one lower resolution |
+| DELETE | `/api/library/:id/tiers` | Delete an item's lower resolutions |
 | POST | `/api/library/:id/trim/preview` | Generate a trimmed preview (original untouched) |
 | POST | `/api/library/:id/trim/accept` | Overwrite the original with an already-generated preview |
 | POST | `/api/library/:id/trim/discard` | Delete a generated preview without touching the original |
@@ -612,6 +618,7 @@ Response is always a wrapper, even with no pagination:
   "playbackPositionSeconds": 812, "lastWatchedAt": "2026-07-20T21:15:00Z",
   "galleryCount": 3,
   "hasWaveform": false, "waveformPath": null,
+  "tiers": [ { "height": 720, "width": 1280, "sizeBytes": 21034567 } ],
   "activeDownloadId": null
 }
 ```
@@ -634,6 +641,9 @@ rule as the gallery dialog's "Frame time, then date saved" ascending, which is i
 shows "+N" with N = `total` − 7 when it exceeds 8). `imagePath` is relative to `ImagesRoot`, as in the gallery endpoints.
 The previews of a page are loaded with one grouped query for the page's ids. The preview is built for private (`blurred`) items
 too, like the rest of the item; clients must not show it until the item is revealed.
+
+`tiers` lists the item's [lower resolutions](#lower-resolutions), highest first (`[]` without any). `height` is the
+tier (720, 480 or 360: the picture's short side), `width` the copy's pixel width.
 
 `hasWaveform` says whether the item has a stored [waveform](#waveforms); `waveformPath` is its file under
 `ImagesRoot` (`library/<id>/waveform/<uid>.json`, `null` without one). The path changes on every regeneration,
@@ -969,6 +979,33 @@ Peaks for the player's seek bar, generated only on request (ffmpeg decodes the a
 
 The waveform is cleared (file and field) by trim accept, redownload (either URL), both delete-file endpoints and
 the missing-file scan. Deleting the item removes its `library/<id>` directory. Backups do not export it.
+
+### Lower resolutions
+
+H.264 + AAC MP4 copies of a video for the built-in player, generated only on request and stored under `ImagesRoot`
+(`library/<id>/tiers/`). Backups do not export them.
+
+- **`POST /api/library/bulk-tiers`** (one item or many) —
+  `{ "ids": [1, 2], "collectionIds": [3], "heights": [720, 480], "quality": "balanced" }`. `ids` and `collectionIds`
+  (subcollections included) add up, at most 1000 entries; `heights` is one or more of 720, 480, 360; `quality` is
+  `smaller`, `balanced` (default) or `better`. `202 {"queued": 3, "items": 2, "skippedExisting": 1,
+  "skippedTooSmall": 0, "skippedIneligible": 0, "skippedDownloading": 0, "reasons": []}`: `queued`,
+  `skippedExisting` and `skippedTooSmall` count files, the others items. HDR, a file without video and an unknown
+  resolution are only found out while generating and reported by `tiers_progress`.
+- **`GET /api/library/tiers/status`** — `200 {"running", "total", "done", "generated", "skipped", "failed",
+  "libraryItemId", "height", "percent"}`. `total` and `done` count items, the other counts files; `percent` is of the
+  current item.
+- **`POST /api/library/tiers/cancel`** — no body cancels the run; `{ "ids": [...] }` only those items. `204`.
+- **`GET /api/library/:id/tiers/:height`** — the file (`video/mp4`, range requests supported,
+  `Cache-Control: private, no-cache`); `404` when the item has no such tier. Access is the same as for the item's
+  media files: a signed-in session (or `?token=`); private items are hidden by the client, not the server.
+- **`DELETE /api/library/:id/tiers`** — `204`, also when there was none; stops a queued or running generation. `404`
+  unknown item, `409` while a download runs for it.
+- **`POST /api/library/bulk-delete-tiers`** — `{ "ids": [...], "collectionIds": [...] }`, `200 {"deleted": 4}`
+  (files).
+
+Tiers are removed (rows and files) by trim accept, redownload, both delete-file endpoints, deleting the item and the
+missing-file scan. Move and rename keep them.
 
 ### Trim
 
@@ -2718,6 +2755,13 @@ trigger (scheduled, "Enhance Now," bulk-selected, or auto-on-download) started i
 ```
 `status` is `"processing"`, `"success"`, `"skipped"` (then `reason` says why) or `"failed"`; the counts are those of
 the current run, which ends when `done` reaches `total`.
+
+**`tiers_progress`** — during a lower-resolution run (no titles):
+```json
+{ "type": "tiers_progress", "payload": { "libraryItemId": 118, "status": "processing", "reason": "", "height": 720, "percent": 43, "done": 1, "total": 3, "generated": 2, "skipped": 0, "failed": 0 } }
+```
+`status` is `"processing"`, `"tier_done"` (a new tier is stored), `"item_done"` (`reason` says why any of the item's
+tiers were not made) or `"cancelled"` (`libraryItemId` 0). The counts are as in the status endpoint.
 
 **`frame_match_progress`** — one per frame-match queue row as it changes state, regardless of
 trigger (single ad-hoc job or bulk queue):

@@ -23,6 +23,7 @@ import (
 	"packrat/backend/internal/subscriptions"
 	"packrat/backend/internal/sysevents"
 	"packrat/backend/internal/thumbnailenhance"
+	"packrat/backend/internal/tiers"
 	"packrat/backend/internal/waveform"
 	"packrat/backend/internal/ws"
 )
@@ -52,6 +53,7 @@ type Deps struct {
 	JellyfinClient                    *jellyfin.Client
 	ImageBackfillManager              *imagebackfill.Manager
 	WaveformManager                   *waveform.Manager
+	TierManager                       *tiers.Manager
 	FrameMatchJobs                    *framematch.JobStore
 	FrameMatchQueueRepo               *repository.FrameMatchQueueRepo
 	MediaRoot                         string
@@ -253,6 +255,13 @@ func SetupRouter(deps Deps) *gin.Engine {
 		api.DELETE("/library/:id/waveform", notDownloading, DeleteLibraryWaveform(deps.LibraryRepo, deps.WaveformManager, deps.Manager.ItemLocks(), deps.ImagesRoot))
 		api.POST("/library/bulk-waveform", BulkGenerateLibraryWaveforms(deps.LibraryRepo, deps.DownloadsRepo, deps.WaveformManager))
 		api.POST("/library/bulk-delete-waveform", BulkDeleteLibraryWaveforms(deps.LibraryRepo, deps.WaveformManager, deps.Manager.ItemLocks(), deps.ImagesRoot))
+		// Lower-resolution copies for the player (internal/tiers): generated on request only.
+		api.POST("/library/bulk-tiers", BulkGenerateLibraryTiers(deps.LibraryRepo, deps.DownloadsRepo, deps.CollectionsRepo, deps.TierManager))
+		api.POST("/library/bulk-delete-tiers", BulkDeleteLibraryTiers(deps.LibraryRepo, deps.CollectionsRepo, deps.TierManager, deps.ImagesRoot))
+		api.GET("/library/tiers/status", GetLibraryTiersStatus(deps.TierManager))
+		api.POST("/library/tiers/cancel", CancelLibraryTiers(deps.TierManager))
+		api.GET("/library/:id/tiers/:height", GetLibraryTierFile(deps.LibraryRepo, deps.ImagesRoot))
+		api.DELETE("/library/:id/tiers", notDownloading, DeleteLibraryTiers(deps.LibraryRepo, deps.TierManager, deps.ImagesRoot))
 		api.POST("/library/bulk-redownload", BulkRedownloadLibraryItems(deps.LibraryRepo, deps.DownloadsRepo, deps.Manager, deps.CollectionsRepo, deps.SettingsRepo))
 		api.POST("/library/bulk-fetch-thumbnails", BulkFetchLibraryThumbnails(deps.LibraryRepo, deps.DownloadsRepo, deps.ImagesRoot, deps.YtDlp))
 		api.POST("/library/:id/move", notDownloading, MoveLibraryItem(deps.LibraryRepo, deps.Manager, deps.MediaRoot))

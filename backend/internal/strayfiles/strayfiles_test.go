@@ -379,3 +379,14 @@ func TestImagesWaveformFiles(t *testing.T) {
 	notWant(t, got, "images:library/1/waveform/.waveform-1.tmp")
 	want(t, got, "images:library/1/waveform/old.json", ReasonUnreferenced)
 }
+
+func TestImagesTierFiles(t *testing.T) {
+	e := newEnv(t)
+	id := e.libraryItem(t, "a.mp4", nil, nil)
+	e.exec(t, `INSERT INTO library_tiers (library_id, height, width, height_px, path, size_bytes) VALUES (?, 480, 854, 480, 'library/1/tiers/480-a.mp4', 1)`, id)
+	e.put(t, RootImages, "library/1/tiers/480-a.mp4", false)
+	e.put(t, RootImages, "library/1/tiers/720-orphan.mp4", false)
+	got := e.scan(t)
+	notWant(t, got, "images:library/1/tiers/480-a.mp4")
+	want(t, got, "images:library/1/tiers/720-orphan.mp4", ReasonUnreferenced)
+}

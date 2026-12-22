@@ -12,6 +12,7 @@ import (
 	"packrat/backend/internal/nfo"
 	"packrat/backend/internal/repository"
 	"packrat/backend/internal/thumbnailenhance"
+	"packrat/backend/internal/tiers"
 	"packrat/backend/internal/waveform"
 )
 
@@ -66,6 +67,7 @@ func purgeLibraryItemArtifacts(mediaRoot, imagesRoot string, a libraryItemArtifa
 func purgeLibraryItemFileArtifacts(ctx context.Context, mediaRoot, imagesRoot string, originalsRepo *repository.ThumbnailEnhancementOriginalsRepo, item *models.LibraryItem, deleteThumbnail bool) {
 	removeMediaAndSidecars(mediaRoot, item, deleteThumbnail)
 	waveform.Remove(imagesRoot, item.WaveformPath)
+	tiers.RemoveFiles(imagesRoot, item.ID)
 	if !deleteThumbnail {
 		return
 	}

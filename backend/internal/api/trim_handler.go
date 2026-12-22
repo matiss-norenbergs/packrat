@@ -14,6 +14,7 @@ import (
 	"packrat/backend/internal/itemlock"
 	"packrat/backend/internal/pathsafe"
 	"packrat/backend/internal/repository"
+	"packrat/backend/internal/tiers"
 	"packrat/backend/internal/waveform"
 )
 
@@ -199,6 +200,12 @@ func AcceptLibraryItemTrim(repo *repository.LibraryRepo, mediaRoot, imagesRoot, 
 			writeServerError(c, err)
 			return
 		}
+		// The file is replaced from here on: its lower resolutions go now, even if what follows fails.
+		if err := repo.InvalidateMedia(c.Request.Context(), id); err != nil {
+			writeServerError(c, err)
+			return
+		}
+		tiers.RemoveFiles(imagesRoot, id)
 
 		probe := importer.Probe(c.Request.Context(), ffprobePath, mediaAbs)
 		// A failed probe leaves DurationSeconds nil: store NULL ("unknown"), not 0.

@@ -28,6 +28,11 @@ type LibraryItem struct {
 	// to ImagesRoot; nil when the item has none. Derived data: cleared
 	// whenever the media file changes or goes away, and never exported.
 	WaveformPath *string
+	// Tiers are the lower-resolution copies the player can switch to (internal/tiers),
+	// highest first. Derived data like the waveform: never exported.
+	Tiers []Tier
+	// MediaRevision counts replacements of the media file; see migration 000062.
+	MediaRevision int64
 	// ThumbnailWidth/Height are the ORIGINAL sidecar thumbnail's pixel
 	// dimensions (not the small/medium derivative's) — probed once,
 	// header-only, whenever the original is (re)written, so the frontend
@@ -97,4 +102,13 @@ func DownloadSettingsFrom(d *Download) DownloadSettings {
 		s.AudioFormat = &format
 	}
 	return s
+}
+
+// Tier is one lower-resolution copy of a video. Height is the tier (720: the
+// SHORT side of the picture, so a portrait 720p copy is 720 wide); Width is
+// the copy's actual pixel width.
+type Tier struct {
+	Height    int
+	Width     int
+	SizeBytes int64
 }

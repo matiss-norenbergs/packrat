@@ -1,3 +1,4 @@
+import type { QualityChoice } from "@/hooks/useVideoQuality"
 import { useCallback, type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { AlertTriangle, ChevronsLeft, ChevronsRight, Loader2, Music, Pause, Play } from "lucide-react"
 import { PlayerControls, type PlayerActions } from "./PlayerControls"
@@ -83,6 +84,7 @@ export function PlayerSkin({
   compactFullscreen = false,
   peaks,
   waveStyle = "bars",
+  quality,
   className = "",
   children,
 }: {
@@ -113,6 +115,8 @@ export function PlayerSkin({
   peaks?: number[]
   /** How it is drawn; the hosts choose by media type (video "wave", audio "bars"). See SeekBar. */
   waveStyle?: WaveStyle
+  /** Video with lower resolutions: the settings menu's Quality choice (see useVideoQuality). */
+  quality?: QualityChoice
   /** Sizing of the frame (the host decides how tall the player is). */
   className?: string
   children: ReactNode
@@ -486,6 +490,7 @@ export function PlayerSkin({
       menuContainer={frameEl}
       peaks={peaks}
       waveStyle={waveStyle}
+      quality={quality}
       onFocus={() => setKbFocus(!pointerFocusRef.current)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false)
@@ -523,6 +528,7 @@ export function PlayerSkin({
         menuContainer={frameEl}
         peaks={peaks}
         waveStyle={waveStyle}
+        quality={quality}
       />
     </div>
   )

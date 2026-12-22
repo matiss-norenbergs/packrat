@@ -267,6 +267,26 @@ export interface Waveform {
   peaks: number[]
 }
 
+/** A lower-resolution copy of a video. `height` is the tier (the picture's short side), `width` the copy's pixel width. */
+export interface LibraryTier {
+  height: number
+  width: number
+  sizeBytes: number
+}
+
+export type TierQuality = "smaller" | "balanced" | "better"
+
+/** POST /api/library/bulk-tiers: queued and the two "existing / too small" counts are files, the rest items. */
+export interface GenerateTiersResult {
+  queued: number
+  items: number
+  skippedExisting: number
+  skippedTooSmall: number
+  skippedIneligible: number
+  skippedDownloading: number
+  reasons: string[]
+}
+
 /** POST /api/library/:id/waveform and /library/bulk-waveform. */
 export interface GenerateWaveformsResult {
   queued: number
@@ -297,6 +317,8 @@ export interface LibraryItem {
   hasWaveform: boolean
   /** The stored waveform's path: a new one on every generation, so it keys the peaks cache. */
   waveformPath: string | null
+  /** Lower-resolution copies the player can switch to, highest first. Absent from an older server. */
+  tiers?: LibraryTier[]
   thumbnailWidth: number | null
   thumbnailHeight: number | null
   /** The AI enhancement that produced the current thumbnail; null once it was replaced any other way. */
