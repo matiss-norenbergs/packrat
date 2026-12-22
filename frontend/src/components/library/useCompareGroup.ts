@@ -19,14 +19,25 @@ import type { GlobalCommand } from "@/components/player/playerKeys"
 const SUMMARY_EVENTS = ["play", "pause", "ended", "timeupdate", "durationchange", "loadedmetadata", "seeked", "emptied"] as const
 // DOM writes on the group's elements live out here, not in the hook body: the elements are external objects the
 // hook drives imperatively (the React lint rules treat anything derived from hook values as immutable).
+// A cell that is reloading (a change of resolution) briefly has no duration: the last one it reported stands in, so
+// the seek bar keeps its range and can still seek that cell.
+const lastDurations = new WeakMap<HTMLMediaElement, number>()
+function durationOf(el: HTMLMediaElement): number {
+  const d = el.duration
+  if (Number.isFinite(d) && d > 0) {
+    lastDurations.set(el, d)
+    return d
+  }
+  return lastDurations.get(el) ?? d
+}
 function seekElements(v: number, els: readonly HTMLMediaElement[], percent: boolean) {
   for (const el of els) {
-    const target = percent ? globalSeekPercentTarget(v / PERCENT_SCALE, el.duration) : globalSeekTarget(v, el.duration)
+    const target = percent ? globalSeekPercentTarget(v / PERCENT_SCALE, durationOf(el)) : globalSeekTarget(v, durationOf(el))
     if (target !== null) el.currentTime = target
   }
 }
 function seekElementsBy(els: readonly HTMLMediaElement[], delta: number) {
-  for (const el of els) el.currentTime = seekBy(el.currentTime, delta, el.duration)
+  for (const el of els) el.currentTime = seekBy(el.currentTime, delta, durationOf(el))
 }
 function setElementsVolume(els: readonly HTMLMediaElement[], volume: number) {
   for (const el of els) {
@@ -49,7 +60,7 @@ function useGroupSummary(elements: readonly HTMLMediaElement[]): GroupSummary {
   const [summary, setSummary] = useState<GroupSummary>(EMPTY)
   useEffect(() => {
     const update = () => {
-      const next = summarizeGroup(elements.map(snapshotOf))
+      const next = summarizeGroup(elements.map((el) => ({ ...snapshotOf(el), duration: durationOf(el) })))
       setSummary((p) =>
         p.anyPlaying === next.anyPlaying &&
         p.duration === next.duration &&

@@ -1826,6 +1826,19 @@ The list query reads the tiers with a `group_concat` subquery, so there is no qu
 state and speed after the switch. The choice (a height, `auto`, or nothing for the original) is a `localStorage` value,
 per device; anything unrecognised reads as the original.
 
+The compare page drives the same swap with an explicit height (`useTierSource`): no preference, probe or adapting loop.
+Its choice is a separate `localStorage` value (`packrat:compare-quality`, a height or nothing) plus per-cell overrides
+held by the page. The two differ in one point: there the position, speed and play state are put back on the element
+as soon as `src` is set (a position set before the metadata is the start position), not on `loadedmetadata`, so a
+Pause all, speed change or seek made while a cell loads is not undone. An element has no duration during that moment,
+so `useCompareGroup` keeps the last one each element reported for the global seek bar.
+
+No Auto on that page: up to six players probing and switching would compete for one connection.
+
+A cell's quality menu is mounted in `document.fullscreenElement`, else the body, not in the player frame as the settings
+menu is: the frame is a stacking context (`isolate`), so neighbouring cells would paint over a menu wider than a
+narrow cell.
+
 ### Auto quality
 
 No segmented streaming: each rung is a whole MP4 (the tiers, with the original on top), and a change is the same

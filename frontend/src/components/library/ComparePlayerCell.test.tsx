@@ -17,7 +17,7 @@ function setup(extra: Partial<LibraryItem> = {}) {
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <RevealAllProvider>
-          <ComparePlayerCell item={item(extra)} registerMedia={() => {}} preload={false} onReadyChange={() => {}} />
+          <ComparePlayerCell item={item(extra)} registerMedia={() => {}} preload={false} onReadyChange={() => {}} preferredQuality={null} onQualityChange={() => {}} />
         </RevealAllProvider>
       </MemoryRouter>
     </QueryClientProvider>,

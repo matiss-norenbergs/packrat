@@ -10,6 +10,8 @@ import { DEFAULT_SYNC_MODE, parseSyncMode, type SyncMode } from "@/components/pl
 import { describeKeyTarget, isTypingTarget, resolveGlobalKey } from "@/components/player/playerKeys"
 import { useLibraryItemsByIds } from "@/hooks/useLibrary"
 import { readStorage, writeStorage } from "@/lib/safeStorage"
+import { readCompareQuality, writeCompareQuality } from "@/lib/tiers"
+import { isAudioFilename } from "@/lib/utils"
 
 // Zoom-style gallery sizing — as square a grid as possible (columns first,
 // so a lone leftover item lands on its own row rather than stretching
@@ -124,6 +126,32 @@ export function ComparePlayPage() {
   }
   const group = useCompareGroup(itemIds, syncMode)
 
+  // Quality: one choice for all videos (remembered), and per-cell choices that last until the next global one.
+  const [globalQuality, setGlobalQuality] = useState(readCompareQuality)
+  const [overrides, setOverrides] = useState<ReadonlyMap<number, number | null>>(() => new Map())
+  const preferredQuality = (id: number) => {
+    const own = overrides.get(id)
+    return own === undefined ? globalQuality : own
+  }
+  const setQualityAll = (height: number | null) => {
+    setGlobalQuality(height)
+    setOverrides(new Map())
+    writeCompareQuality(height)
+  }
+  const setCellQuality = (id: number) => (height: number | null) => setOverrides((prev) => new Map(prev).set(id, height))
+
+  const videos = items.filter((i) => !isAudioFilename(i.filename))
+  const heights = [...new Set(videos.flatMap((i) => i.tiers?.map((t) => t.height) ?? []))].sort((a, b) => b - a)
+  const quality =
+    heights.length === 0
+      ? undefined
+      : {
+          value: videos.some((i) => preferredQuality(i.id) !== globalQuality) ? ("mixed" as const) : globalQuality,
+          options: heights.map((height) => ({ height, count: videos.filter((i) => i.tiers?.some((t) => t.height === height)).length })),
+          total: videos.length,
+          onChange: setQualityAll,
+        }
+
   const allReady = items.length > 0 && items.every((item) => readyIds.has(item.id))
   const readyCount = items.filter((item) => readyIds.has(item.id)).length
   const playBlocked = waitForReady && !allReady
@@ -201,6 +229,8 @@ export function ComparePlayPage() {
                 registerMedia={group.registerMedia(item.id)}
                 preload={preload}
                 onReadyChange={setItemReady(item.id)}
+                preferredQuality={preferredQuality(item.id)}
+                onQualityChange={setCellQuality(item.id)}
               />
             ))}
           </div>
@@ -223,6 +253,7 @@ export function ComparePlayPage() {
           onToggleMute={group.toggleMuteAll}
           rate={group.rate}
           onRate={group.setRateAll}
+          quality={quality}
           menuContainer={containerEl}
           preload={preload}
           onPreload={setPreload}

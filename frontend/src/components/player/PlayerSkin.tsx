@@ -66,6 +66,13 @@ import { useAndroidImmersive } from "./useAndroidImmersive"
 // toggles the controls (decided once the double-tap window passed, so a double tap never flickers them), a double tap
 // on the left/right third skips 10 s and further taps on that side accumulate.
 
+export interface TitleActionContext {
+  /** The control bar (and with it the title) is shown. */
+  barVisible: boolean
+  /** Keeps the bar up while a menu is open. */
+  onMenuOpenChange: (open: boolean) => void
+}
+
 const TAP_CONFIG = { doubleTapMs: PLAYER_DOUBLE_TAP_MS, accumulateMs: PLAYER_SKIP_ACCUMULATE_MS, skipSeconds: PLAYER_TOUCH_SKIP_S }
 // A touch tap is followed by compatibility mouse events and a click; within this long after one, those are ignored.
 const TOUCH_GHOST_MS = 1000
@@ -81,6 +88,7 @@ export function PlayerSkin({
   coverPx = PLAYER_COVER_PX,
   shortcuts = "hover-or-focus",
   titleOverlay,
+  titleAction,
   compactFullscreen = false,
   peaks,
   waveStyle = "bars",
@@ -105,6 +113,8 @@ export function PlayerSkin({
   shortcuts?: "hover-or-focus" | "focus"
   /** Video only: a title shown in a top-left gradient whenever the control bar is shown, hidden with it. */
   titleOverlay?: string
+  /** Compact video with a titleOverlay: a control at the right end of the title's row; the title truncates for it. */
+  titleAction?: (skin: TitleActionContext) => ReactNode
   /**
    * Compact video only: opt in to fullscreen (a button at the right end of the one-row bar, double-click, F while
    * focused). Off by default, so the Browse mini player and other compact users keep no fullscreen; only the compare
@@ -672,14 +682,22 @@ export function PlayerSkin({
         {overlays}
         {debugReadout}
         {titleOverlay && !touchMode && (
-          <p
-            data-slot="player-title"
-            data-visible={showBar}
-            className={`pointer-events-none absolute left-0 top-0 z-10 max-w-full truncate px-3 pb-4 pt-2 text-xs font-medium text-(--player-fg) ${paint.fade ? "transition-opacity duration-(--player-fade) motion-reduce:transition-none" : ""} ${showBar ? "opacity-100" : "opacity-0"}`}
-            style={{ background: "linear-gradient(to bottom, color-mix(in oklab, var(--player-scrim) 80%, transparent), transparent)" }}
-          >
-            {titleOverlay}
-          </p>
+          // Without an action the row is no box of its own, and the title sits where it always did.
+          <div className={titleAction ? "pointer-events-none absolute inset-x-0 top-0 flex items-start" : "contents"}>
+            <p
+              data-slot="player-title"
+              data-visible={showBar}
+              className={`pointer-events-none z-10 truncate ${titleAction ? "min-w-0 flex-1" : "absolute left-0 top-0 max-w-full"} px-3 pb-4 pt-2 text-xs font-medium text-(--player-fg) ${paint.fade ? "transition-opacity duration-(--player-fade) motion-reduce:transition-none" : ""} ${showBar ? "opacity-100" : "opacity-0"}`}
+              style={{ background: "linear-gradient(to bottom, color-mix(in oklab, var(--player-scrim) 80%, transparent), transparent)" }}
+            >
+              {titleOverlay}
+            </p>
+            {titleAction && (
+              <div className="z-30 shrink-0 pt-1.5 pr-2 pointer-coarse:pt-2.5 pointer-coarse:pr-2.5">
+                {titleAction({ barVisible: showBar, onMenuOpenChange: setMenuOpen })}
+              </div>
+            )}
+          </div>
         )}
         {!showBar && !state.error && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-(--player-hairline) bg-(--player-track-bg)" aria-hidden data-slot="player-hairline">

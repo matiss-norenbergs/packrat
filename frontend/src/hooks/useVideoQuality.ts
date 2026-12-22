@@ -63,6 +63,78 @@ function initialState(item: QualityItem): State {
 }
 
 /**
+ * Owns a video element's `src`: a change of `src` for the same `path` keeps the same element and carries over the time,
+ * the play/pause state and the speed. `null` leaves the element alone.
+ *
+ * With `live`, the three are put back on the element at once instead of once the new source has loaded, so that they
+ * can still be read and changed meanwhile (the compare page's group controls act on a loading cell too).
+ */
+function useSourceSwap(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  path: string,
+  src: string | null,
+  mediaKey: string | null,
+  live: boolean,
+) {
+  // Where to continue once the new source has loaded; kept while a second change overtakes the first.
+  const pending = useRef<Resume | null>(null)
+  const loaded = useRef<{ el: HTMLVideoElement; path: string; src: string } | null>(null)
+
+  useLayoutEffect(() => {
+    const el = videoRef.current
+    if (!el || src == null) return
+    const previous = loaded.current
+    loaded.current = { el, path, src }
+    const switching = previous?.el === el && previous.path === path
+    if (!switching) pending.current = null
+    if (switching && previous.src === src) {
+      if (!pending.current) return
+    } else if (switching && live) {
+      const { currentTime, paused, playbackRate } = el
+      el.src = src
+      el.playbackRate = playbackRate
+      // Before the metadata is there this is the position to start at, and reads back as such.
+      if (currentTime > 0) el.currentTime = currentTime
+      if (!paused) void el.play()?.catch(() => {})
+      return
+    } else {
+      if (switching && el.readyState >= 1) pending.current = { time: el.currentTime, paused: el.paused, rate: el.playbackRate }
+      // Play was pressed while Auto was still picking the first file; loading it would drop that.
+      const wanted = !switching && !el.paused
+      el.src = src
+      if (wanted) void el.play()?.catch(() => {})
+    }
+    const resume = pending.current
+    if (!resume) return
+    const apply = () => {
+      pending.current = null
+      el.playbackRate = resume.rate
+      if (resume.time > 0) el.currentTime = resume.time
+      if (!resume.paused) void el.play()?.catch(() => {})
+    }
+    el.addEventListener("loadedmetadata", apply, { once: true })
+    return () => el.removeEventListener("loadedmetadata", apply)
+  }, [videoRef, path, src, mediaKey, live])
+}
+
+const sourceOf = (item: Pick<LibraryItem, "id" | "path">, height: number | null) =>
+  height === null ? mediaFileUrl(item.path) : tierFileUrl(item.id, height)
+
+/**
+ * The file a player plays when the caller decides which (the compare page): the tier of `height`, or the original
+ * (null). No preference is read or written, nothing is probed or adapted. The hook owns the element's `src`.
+ */
+export function useTierSource(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  item: Pick<LibraryItem, "id" | "path">,
+  height: number | null,
+  /** Null while there is no element (a locked private item). */
+  mediaKey: string | null,
+) {
+  useSourceSwap(videoRef, item.path, sourceOf(item, height), mediaKey, true)
+}
+
+/**
  * Which file a video player plays: the original or one of its lower resolutions. It owns the element's `src` (the host
  * must not set one), so that a change keeps the same element, with its listeners, and carries over the time, the
  * play/pause state and the speed. The choice is remembered per device: a preferred height, the original, or "auto"
@@ -87,39 +159,9 @@ export function useVideoQuality(
     // The last tier went away while Auto was measuring.
     setState({ ...state, probing: false, height: state.height ?? null })
   }
-  const src = state.height === undefined ? null : state.height === null ? mediaFileUrl(item.path) : tierFileUrl(item.id, state.height)
+  const src = state.height === undefined ? null : sourceOf(item, state.height)
 
-  // Where to continue once the new source has loaded; kept while a second change overtakes the first.
-  const pending = useRef<Resume | null>(null)
-  const loaded = useRef<{ el: HTMLVideoElement; path: string; src: string } | null>(null)
-
-  useLayoutEffect(() => {
-    const el = videoRef.current
-    if (!el || src == null) return
-    const previous = loaded.current
-    loaded.current = { el, path: item.path, src }
-    const switching = previous?.el === el && previous.path === item.path
-    if (!switching) pending.current = null
-    if (switching && previous.src === src) {
-      if (!pending.current) return
-    } else {
-      if (switching && el.readyState >= 1) pending.current = { time: el.currentTime, paused: el.paused, rate: el.playbackRate }
-      // Play was pressed while Auto was still picking the first file; loading it would drop that.
-      const wanted = !switching && !el.paused
-      el.src = src
-      if (wanted) void el.play()?.catch(() => {})
-    }
-    const resume = pending.current
-    if (!resume) return
-    const apply = () => {
-      pending.current = null
-      el.playbackRate = resume.rate
-      if (resume.time > 0) el.currentTime = resume.time
-      if (!resume.paused) void el.play()?.catch(() => {})
-    }
-    el.addEventListener("loadedmetadata", apply, { once: true })
-    return () => el.removeEventListener("loadedmetadata", apply)
-  }, [videoRef, item.path, src, mediaKey])
+  useSourceSwap(videoRef, item.path, src, mediaKey, false)
 
   // What the effects below read without restarting on it.
   const latest = useRef({ item, state })

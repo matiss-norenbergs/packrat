@@ -1209,8 +1209,8 @@ position, **Continue Watching** progress, autoplay and the private-item lock wor
   **Auto**, **Original** and each resolution it has. Switching keeps the position, play/pause state and speed, without
   showing the poster again. The choice is remembered on this device: other videos that have that resolution open in it,
   one that doesn't uses the next lower one it has, else the original. A device with no saved choice plays the original.
-  Watch progress and resume work as with the original. The compare player and the Browse mini player always play the
-  original.
+  Watch progress and resume work as with the original. The [compare player](#compare-quality) has its own control and
+  neither reads nor changes this choice; the Browse mini player always plays the original.
 - <a id="auto-quality"></a>**Auto quality** — opt in with **Auto** in the Quality menu; the row then shows what is
   playing (`Auto · 720p`, `Auto · Original`). Picking any other entry turns Auto off.
   - **Start** — before the first play the player downloads up to 768 KB of the smallest copy (for at most 3 s) to
@@ -1293,6 +1293,24 @@ global bar's). Clicking a cell focuses it and shows a thin highlight ring around
 shortcuts then act on. A file with a waveform shows it on the cell's seek bar: the smooth wave for video, bars for
 audio.
 
+- <a id="compare-quality"></a>**Quality** — the page compares files, so every video starts on its **original**.
+  - **Per video** — a video with [lower resolutions](#lower-resolutions) has a chip at the top right of its title
+    showing what it plays (`Original`, `720p`). Its menu, **This video**, lists the original and each resolution with
+    its file size. On the original the chip shows and hides with the bar; on a lower resolution it is filled in the
+    accent color and **stays visible**, so a degraded picture is never unlabelled. Audio cells, videos without lower
+    resolutions and locked private items have no chip. After a mouse choice the cell has the focus, so its keys act
+    on it.
+  - **All videos** — the **Quality** pill in the global bar (`Quality · Original`, `Quality · 720p`) lists every
+    resolution any compared video has, with how many have it (`2 of 4`). Choosing one sets **every** video now and
+    drops the choices made per cell; a video without that resolution uses the next lower one it has, else the
+    original. A cell changed afterwards keeps its own choice until the pill is used again, and the pill then reads
+    **Quality · Mixed**. A private item revealed later takes the pill's value. There is no pill when no video in the
+    set has a lower resolution.
+  - **Switching** keeps the position, play/pause state and speed. A switching cell counts as not ready until it can
+    play again (**Wait for ready**); the global seek bar keeps its range meanwhile.
+  - **Remembered** — only the pill's value, per browser; per-cell choices are not. There is **no Auto** here (several
+    players measuring and switching would compete for the same connection), and the item page's Quality choice has no
+    effect on this page.
 - **Fullscreen for one cell** — a video cell has its own fullscreen button at the right end of its bar; a
   **double-click** on the cell or **`F`** while the cell has focus does the same, and the cell keeps focus, so its
   keys keep acting on it alone. Only that cell fills the screen (the bar and

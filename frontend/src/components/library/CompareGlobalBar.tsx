@@ -3,11 +3,34 @@ import { Maximize, Minimize } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { PLAYER_BTN, PlayButton, SpeedMenu, TimeDisplay, VolumeControl } from "@/components/player/PlayerParts"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { SeekBar } from "@/components/player/SeekBar"
 import { formatPercent, PERCENT_SCALE, type SyncMode } from "@/components/player/groupMedia"
 import { PLAYER_ICON_PX, playerCssVars } from "@/components/player/playerTheme"
+import { tierLabel } from "@/lib/tiers"
+
+export interface CompareQuality {
+  /** The choice for all videos (null = original), or "mixed" when a cell differs from it. */
+  value: number | null | "mixed"
+  /** Every resolution any of the videos has, highest first, with how many of them have it. */
+  options: readonly { height: number; count: number }[]
+  /** Videos in the compared set. */
+  total: number
+  /** Sets every video. */
+  onChange: (height: number | null) => void
+}
 
 export interface CompareGlobalBarProps {
+  /** Absent when no video in the set has a lower resolution. */
+  quality?: CompareQuality
   anyPlaying: boolean
   /** Play all is blocked (Wait for ready, not everything buffered yet). Pausing is never blocked. */
   playBlocked: boolean
@@ -26,7 +49,7 @@ export interface CompareGlobalBarProps {
   onToggleMute: () => void
   rate: number
   onRate: (r: number) => void
-  /** Portal target of the speed menu: the page container, which is what goes fullscreen. */
+  /** Portal target of the speed and quality menus: the page container, which is what goes fullscreen. */
   menuContainer: HTMLElement | null
   preload: boolean
   onPreload: (v: boolean) => void
@@ -68,6 +91,40 @@ function SyncModeToggle({ mode, onChange }: { mode: SyncMode; onChange: (mode: S
       </TooltipTrigger>
       <TooltipContent>Time: scrubbing puts every file at the same timestamp. Percent: every file goes to the same relative position of its own length.</TooltipContent>
     </Tooltip>
+  )
+}
+
+// "Quality · 720p": sets every video cell at once, like the speed pill.
+function QualityMenu({ quality, container }: { quality: CompareQuality; container: HTMLElement | null }) {
+  const { value, options, total, onChange } = quality
+  const shown = value === "mixed" ? "Mixed" : value == null ? "Original" : tierLabel(value)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" data-slot="compare-quality-pill" className={`${PLAYER_BTN} w-auto px-2 text-xs font-semibold whitespace-nowrap tabular-nums pointer-coarse:h-11`}>
+          Quality · {shown}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="top" container={container} className="w-52 min-w-0">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>All videos</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={value === "mixed" ? "" : String(value ?? "original")} onValueChange={(v) => onChange(v === "original" ? null : Number(v))}>
+            <DropdownMenuRadioItem value="original" className="pointer-coarse:min-h-11">
+              Original
+            </DropdownMenuRadioItem>
+            {options.map((o) => (
+              <DropdownMenuRadioItem key={o.height} value={String(o.height)} className="pointer-coarse:min-h-11">
+                {tierLabel(o.height)}
+                <span className="ml-auto text-muted-foreground tabular-nums">
+                  {o.count} of {total}
+                </span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <p className="px-1.5 py-1 text-xs text-muted-foreground">Videos without that resolution use the next lower one, or play the original.</p>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -119,6 +176,7 @@ export function CompareGlobalBar(p: CompareGlobalBarProps) {
 
       <VolumeControl volume={p.volume} muted={p.muted} onVolume={p.onVolume} onToggleMute={p.onToggleMute} />
       <SpeedMenu rate={p.rate} onRate={p.onRate} container={p.menuContainer} />
+      {p.quality && <QualityMenu quality={p.quality} container={p.menuContainer} />}
 
       {/* Two stacked toggles so they stay compact in the single-row bar. scale-90 shrinks each switch as a whole
           (track + thumb together). */}
