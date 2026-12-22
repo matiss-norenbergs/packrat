@@ -1,12 +1,33 @@
 // The network half of "Auto" quality (the rules are in lib/autoQuality.ts).
-import { PROBE_BYTES, PROBE_TIMEOUT_MS } from "@/lib/autoQuality"
+import { PROBE_BYTES, PROBE_REUSE_MS, PROBE_TIMEOUT_MS } from "@/lib/autoQuality"
 import { isDesktop } from "@/lib/server"
 
+export interface Measurement {
+  /** Bits per second; 0 when nothing arrived in time (a very slow link). */
+  bps: number
+  /** False when the probe ran out of time: good enough to start by, not to reuse. */
+  complete: boolean
+}
+
+// The last good measurement, for this page load only and shared by every player in the tab.
+let remembered: { bps: number; at: number } | null = null
+
+export function rememberThroughput(bps: number, now: number) {
+  remembered = { bps, at: now }
+}
+
+/** The remembered measurement while it is younger than PROBE_REUSE_MS, else null. */
+export const recallThroughput = (now: number) => (remembered && now - remembered.at < PROBE_REUSE_MS ? remembered.bps : null)
+
+export function forgetThroughput() {
+  remembered = null
+}
+
 /**
- * Bits per second while fetching the first PROBE_BYTES of a media file, request time included. 0 when nothing arrived
- * in time (a very slow link), null when the request failed or was aborted by `signal`.
+ * Times fetching the first PROBE_BYTES of a media file, request time included. Null when the request failed or was
+ * aborted by `signal`.
  */
-export async function probeThroughput(url: string, signal: AbortSignal): Promise<number | null> {
+export async function probeThroughput(url: string, signal: AbortSignal): Promise<Measurement | null> {
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -41,5 +62,5 @@ export async function probeThroughput(url: string, signal: AbortSignal): Promise
     clearTimeout(timer)
     signal.removeEventListener("abort", abort)
   }
-  return (received * 8 * 1000) / Math.max(1, performance.now() - started)
+  return { bps: (received * 8 * 1000) / Math.max(1, performance.now() - started), complete: !timedOut }
 }

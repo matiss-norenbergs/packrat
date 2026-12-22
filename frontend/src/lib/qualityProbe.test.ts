@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
-import { PROBE_BYTES, PROBE_TIMEOUT_MS } from "./autoQuality"
-import { probeThroughput } from "./qualityProbe"
+import { PROBE_BYTES, PROBE_REUSE_MS, PROBE_TIMEOUT_MS } from "./autoQuality"
+import { forgetThroughput, probeThroughput, recallThroughput, rememberThroughput } from "./qualityProbe"
 
 const answer = (chunks: number[], ok = true) => {
   const left = [...chunks]
@@ -14,7 +14,7 @@ describe("probeThroughput", () => {
     const fetchMock = vi.fn(async () => answer([1000, 1000]))
     vi.stubGlobal("fetch", fetchMock)
     vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValueOnce(100)
-    expect(await probeThroughput("/api/library/7/tiers/360", new AbortController().signal)).toBe(160_000)
+    expect(await probeThroughput("/api/library/7/tiers/360", new AbortController().signal)).toEqual({ bps: 160_000, complete: true })
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/library/7/tiers/360",
       expect.objectContaining({ cache: "no-store", credentials: "include", headers: { Range: `bytes=0-${PROBE_BYTES - 1}` } }),
@@ -36,6 +36,38 @@ describe("probeThroughput", () => {
     )
     const result = probeThroughput("x", new AbortController().signal)
     await vi.advanceTimersByTimeAsync(PROBE_TIMEOUT_MS)
-    expect(await result).toBe(0)
+    expect(await result).toEqual({ bps: 0, complete: false })
+  })
+
+  it("marks a measurement cut off by the time limit as incomplete", async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        let first = true
+        const read = () => {
+          if (first) {
+            first = false
+            return Promise.resolve({ done: false, value: new Uint8Array(1000) })
+          }
+          return new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))))
+        }
+        return { ok: true, body: { getReader: () => ({ read, cancel: async () => {} }) } }
+      }),
+    )
+    const result = probeThroughput("x", new AbortController().signal)
+    await vi.advanceTimersByTimeAsync(PROBE_TIMEOUT_MS)
+    expect(await result).toMatchObject({ complete: false })
+  })
+})
+
+describe("remembered throughput", () => {
+  it("is recalled until it is too old or forgotten", () => {
+    rememberThroughput(5e6, 1000)
+    expect(recallThroughput(1000 + PROBE_REUSE_MS - 1)).toBe(5e6)
+    expect(recallThroughput(1000 + PROBE_REUSE_MS)).toBeNull()
+    rememberThroughput(5e6, 1000)
+    forgetThroughput()
+    expect(recallThroughput(1000)).toBeNull()
   })
 })

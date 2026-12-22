@@ -1840,6 +1840,7 @@ holds the rules and every constant as pure functions of (state, what the element
 | `PROBE_BYTES` / `PROBE_TIMEOUT_MS` | 768 KiB / 3 s | Long enough to measure a slow link, short enough to wait for before playing. |
 | `STALL_AHEAD_S` / `STALL_AFTER_MS` | 2 s / 1 s | `stalled` also fires with plenty buffered; a momentary hiccup is not a stall. |
 | `DRAIN_AHEAD_S` / `DRAIN_WINDOW_MS` / `DRAIN_RATIO` | 8 s / 12 s / 0.7 | Step down before the stall: under 8 s all window long, filled at under 70 % of what played, peaks falling. |
+| `PROBE_REUSE_MS` | 2 min | Long enough for browsing from video to video, short enough that the connection is likely the same. |
 | `HEALTHY_AHEAD_S` | 20 s | What stepping up requires. |
 | `MIN_SWITCH_GAP_MS` / `UP_GAP_MS` | 30 s / 60 s | Hysteresis: a switch costs a reload. |
 | `MAX_DOWNS` | 2 | After two step-downs the item session stays down, so a flaky link cannot oscillate. |
@@ -1851,6 +1852,12 @@ holds the rules and every constant as pure functions of (state, what the element
   present (Chromium), caps the result only for `effectiveType` `2g` and `slow-2g`: its `downlink` and `3g` readings are
   smoothed guesses about traffic in general (seen: `3g`, 1.55 Mbit/s, next to a server delivering over 20 Mbit/s), so
   they don't overrule a measurement of this server. `saveData` pins the lowest rung and skips the probe.
+- **Reuse.** The last complete probe (after the `2g` cap) is kept in memory in `lib/qualityProbe.ts`, per page load and
+  shared by every player in the tab. A new video within `PROBE_REUSE_MS` is picked from it through the same `pickStart`,
+  in a layout effect, so no probing state is painted. A step-down, a failed or timed-out probe and `saveData` drop it.
+  Choosing Auto in the menu always measures. Playback itself never updates it (there is no second estimator).
+- **No tiers.** The hook returns no choice (no Quality row), sets the original as `src` and runs neither the probe nor
+  the watching loop; the saved preference is left alone.
 - **Measuring while playing.** Fill rate is the growth of the buffered range per wall second, averaged over the last
   8 samples, taken only while the browser is downloading (it grew, or less than 8 s is buffered): a browser with enough
   buffered stops, which says nothing about the connection. Fill rate x current bitrate is the throughput. The probe

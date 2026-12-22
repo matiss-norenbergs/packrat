@@ -10,6 +10,8 @@ export const DISPLAY_SLACK = 1.25
 /** How much of the lowest tier the start probe fetches, and for how long at most. */
 export const PROBE_BYTES = 768 * 1024
 export const PROBE_TIMEOUT_MS = 3000
+/** A measurement is reused for this long, so that the next video starts without one. */
+export const PROBE_REUSE_MS = 2 * 60_000
 /** A stall counts once the element has waited this long with less than STALL_AHEAD_S buffered. */
 export const STALL_AFTER_MS = 1000
 export const STALL_AHEAD_S = 2
