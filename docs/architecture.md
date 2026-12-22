@@ -1823,7 +1823,45 @@ method, or `InvalidateMedia`) and call `tiers.RemoveFiles`. The stray-files scan
 
 The list query reads the tiers with a `group_concat` subquery, so there is no query per item. In the player,
 `useVideoQuality` sets the `<video>` element's `src` itself (no remount, so no poster flash), restoring time, play
-state and speed after the switch. The preferred height is a `localStorage` value, per device.
+state and speed after the switch. The choice (a height, `auto`, or nothing for the original) is a `localStorage` value,
+per device; anything unrecognised reads as the original.
+
+### Auto quality
+
+No segmented streaming: each rung is a whole MP4 (the tiers, with the original on top), and a change is the same
+"swap `src`, seek back" as a manual one. Bitrate is file size / duration, so no API was needed. `lib/autoQuality.ts`
+holds the rules and every constant as pure functions of (state, what the element reports, `now`);
+`lib/qualityProbe.ts` does the start measurement; the hook feeds them media events and a 1 s tick.
+
+| Constant | Value | Why |
+|---|---|---|
+| `HEADROOM` | 1.5 | A rung needs 1.5 x its average bitrate: encodes peak above the average. |
+| `DISPLAY_SLACK` | 1.25 | A rung's short side may exceed the element's short side x `devicePixelRatio` by 25 %. |
+| `PROBE_BYTES` / `PROBE_TIMEOUT_MS` | 768 KiB / 3 s | Long enough to measure a slow link, short enough to wait for before playing. |
+| `STALL_AHEAD_S` / `STALL_AFTER_MS` | 2 s / 1 s | `stalled` also fires with plenty buffered; a momentary hiccup is not a stall. |
+| `DRAIN_AHEAD_S` / `DRAIN_WINDOW_MS` / `DRAIN_RATIO` | 8 s / 12 s / 0.7 | Step down before the stall: under 8 s all window long, filled at under 70 % of what played, peaks falling. |
+| `HEALTHY_AHEAD_S` | 20 s | What stepping up requires. |
+| `MIN_SWITCH_GAP_MS` / `UP_GAP_MS` | 30 s / 60 s | Hysteresis: a switch costs a reload. |
+| `MAX_DOWNS` | 2 | After two step-downs the item session stays down, so a flaky link cannot oscillate. |
+| `SEEK_GRACE_MS` / `LOAD_GRACE_MS` | 5 s / 10 s | Waiting caused by a seek or by the switch's own reload is not the network. |
+
+- **Probe.** A `Range` request for the lowest tier, `cache: "no-store"`, with the media element's credentials (cookie;
+  the URL token on desktop, where CORS already allows `Range`). Request time is included, so it errs low. Timing out
+  with nothing means a very slow link (lowest rung); a failed request means the original. `navigator.connection`, when
+  present (Chromium), caps the result only for `effectiveType` `2g` and `slow-2g`: its `downlink` and `3g` readings are
+  smoothed guesses about traffic in general (seen: `3g`, 1.55 Mbit/s, next to a server delivering over 20 Mbit/s), so
+  they don't overrule a measurement of this server. `saveData` pins the lowest rung and skips the probe.
+- **Measuring while playing.** Fill rate is the growth of the buffered range per wall second, averaged over the last
+  8 samples, taken only while the browser is downloading (it grew, or less than 8 s is buffered): a browser with enough
+  buffered stops, which says nothing about the connection. Fill rate x current bitrate is the throughput. The probe
+  stands in until there is a sample, and only before the first switch.
+- **Small buffers.** How much a browser buffers is its own business, in places a byte budget: a phone-sized Chromium
+  held 3 to 8 s of 720p on a fast link, topping up in bursts. That is why draining is judged over 12 s and by its peaks
+  (a shorter rule stepped down on a 277 Mbit/s connection), and it means a rung whose buffer never reaches
+  `HEALTHY_AHEAD_S` is never left upwards.
+- **Up** also needs the video to be playing (not paused), so a paused picture never reloads by itself. A rung of
+  unknown bitrate is judged by the display rule only. A smaller window or leaving fullscreen never forces a step down;
+  it only stops further steps up.
 
 ## Frame matching
 

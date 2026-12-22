@@ -160,6 +160,10 @@ export function SpeedMenu({
 
 const qualityLabel = (height: number | null) => (height == null ? "Original" : tierLabel(height))
 
+// The settings row's value: with Auto, what it is playing ("Auto" alone while it is still picking).
+const qualityValue = ({ auto, value }: QualityChoice) =>
+  !auto ? qualityLabel(value ?? null) : value === undefined ? "Auto" : `Auto · ${qualityLabel(value)}`
+
 // A settings menu row is a 44 px tap target on touch.
 const MENU_ROW = "pointer-coarse:min-h-11"
 
@@ -207,7 +211,7 @@ export function SettingsMenu({
           <Settings width={iconPx} height={iconPx} aria-hidden />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side={side} container={container} className="w-44 min-w-0">
+      <DropdownMenuContent align="end" side={side} container={container} className={`${quality?.auto ? "w-56" : "w-44"} min-w-0`}>
         <DropdownMenuSub>
           {/* The chevron gives up its own auto margin, so the value sits next to it. */}
           <DropdownMenuSubTrigger className={`${MENU_ROW} [&>svg:last-child]:ml-0`}>
@@ -229,15 +233,18 @@ export function SettingsMenu({
               <Layers aria-hidden />
               Quality
               <span className="ml-auto text-muted-foreground tabular-nums" data-slot="player-quality-value">
-                {qualityLabel(quality.value)}
+                {qualityValue(quality)}
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal container={container}>
               <DropdownMenuSubContent className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto">
                 <DropdownMenuRadioGroup
-                  value={qualityLabel(quality.value)}
-                  onValueChange={(v) => quality.onChange(quality.heights.find((h) => tierLabel(h) === v) ?? null)}
+                  value={quality.auto ? "Auto" : qualityLabel(quality.value ?? null)}
+                  onValueChange={(v) => quality.onChange(v === "Auto" ? "auto" : (quality.heights.find((h) => tierLabel(h) === v) ?? null))}
                 >
+                  <DropdownMenuRadioItem value="Auto" className={MENU_ROW}>
+                    Auto
+                  </DropdownMenuRadioItem>
                   {[null, ...quality.heights].map((h) => (
                     <DropdownMenuRadioItem key={qualityLabel(h)} value={qualityLabel(h)} className={MENU_ROW}>
                       {qualityLabel(h)}

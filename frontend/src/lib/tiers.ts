@@ -90,17 +90,21 @@ export function readTierQuality(): TierQuality {
 
 export const writeTierQuality = (quality: TierQuality) => writeStorage(QUALITY_KEY, quality)
 
-// The player's choice, per device: a tier height, or nothing for the original.
+// The player's choice, per device: "auto", a tier height, or nothing for the original.
 const PLAYBACK_KEY = "packrat:player-quality"
 
-export function readPreferredHeight(): number | null {
-  const height = Number(readStorage(PLAYBACK_KEY))
+export type QualityPreference = number | "auto" | null
+
+export function readQualityPreference(): QualityPreference {
+  const saved = readStorage(PLAYBACK_KEY)
+  if (saved === "auto") return "auto"
+  const height = Number(saved)
   return height > 0 ? height : null
 }
 
-export function writePreferredHeight(height: number | null) {
-  if (height == null) removeStorage(PLAYBACK_KEY)
-  else writeStorage(PLAYBACK_KEY, String(height))
+export function writeQualityPreference(preference: QualityPreference) {
+  if (preference == null) removeStorage(PLAYBACK_KEY)
+  else writeStorage(PLAYBACK_KEY, String(preference))
 }
 
 /** The preferred tier, else the nearest lower one the item has, else null (the original). */

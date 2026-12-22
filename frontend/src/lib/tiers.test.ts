@@ -5,10 +5,10 @@ import {
   emptyPlanReason,
   estimateTierBytes,
   planTiers,
-  readPreferredHeight,
+  readQualityPreference,
   readTierQuality,
   resolveTier,
-  writePreferredHeight,
+  writeQualityPreference,
   writeTierQuality,
 } from "./tiers"
 
@@ -64,11 +64,22 @@ describe("stored preferences", () => {
     expect(readTierQuality()).toBe("balanced")
     writeTierQuality("better")
     expect(readTierQuality()).toBe("better")
-    expect(readPreferredHeight()).toBeNull()
-    writePreferredHeight(720)
-    expect(readPreferredHeight()).toBe(720)
-    writePreferredHeight(null)
-    expect(readPreferredHeight()).toBeNull()
+    expect(readQualityPreference()).toBeNull()
+    writeQualityPreference(720)
+    expect(readQualityPreference()).toBe(720)
+    writeQualityPreference("auto")
+    expect(readQualityPreference()).toBe("auto")
+    writeQualityPreference(null)
+    expect(readQualityPreference()).toBeNull()
+  })
+
+  it("reads a height saved by an earlier version, and anything unknown as the original", () => {
+    localStorage.setItem("packrat:player-quality", "480")
+    expect(readQualityPreference()).toBe(480)
+    for (const junk of ["best", "-1", "", "{}"]) {
+      localStorage.setItem("packrat:player-quality", junk)
+      expect(readQualityPreference()).toBeNull()
+    }
   })
 
   it("falls back to the nearest lower tier, else the original", () => {
