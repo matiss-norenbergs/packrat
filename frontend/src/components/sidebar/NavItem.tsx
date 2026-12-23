@@ -9,13 +9,16 @@ interface NavItemProps {
   icon: LucideIcon
   end?: boolean
   endAdornment?: ReactNode
+  /** Router state the link navigates with. */
+  state?: unknown
 }
 
-export function NavItem({ to, label, icon: Icon, end, endAdornment }: NavItemProps) {
+export function NavItem({ to, label, icon: Icon, end, endAdornment, state }: NavItemProps) {
   return (
     <NavLink
       to={to}
       end={end}
+      state={state}
       className={({ isActive }) =>
         cn(
           "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",

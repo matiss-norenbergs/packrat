@@ -419,6 +419,18 @@ not per-browser):
   - *Windowed.* Only the cards near the window are in the page, so a page of 50 opens and scrolls smoothly. A gallery change
     (favorite, save, remove) shows in the card without a reload.
 
+**Keeping your place** (all four views):
+- The page number is in the address (`/library?page=3`; page 1 has none), so it survives opening an item, a reload or a
+  bookmark. Changing the page replaces the history entry, so browser Back leaves the Library rather than stepping back
+  through pages. A new filter, search, sort or folder goes to page 1 (going back up a folder too). If the page no longer
+  exists (items were deleted), the last page is shown.
+- Coming back from an item page puts the scroll position back: with browser Back, the item page's back arrow or a "Back to
+  Library" button, also after moving to other items through the strip there, with pagination on or off. The item that was at
+  the top stays at the top, even if items were added or the window was resized meanwhile. As soon as you scroll, click or
+  type, the page is left where you put it.
+- Every other way of arriving (the sidebar link, also while already in the Library; Back from another page; a reload) starts
+  at the top. The positions are only held in memory.
+
 **Toolbar**: full-text search (title/uploader/artist/description, backed by SQLite FTS5), a sort
 key (date added, title, filename, year, duration, sequence #, season & episode) + ascending/descending toggle, and the
 **Filters & Sort** dialog's filters (below). **Date added** is when the item's library entry was created

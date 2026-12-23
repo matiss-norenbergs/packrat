@@ -56,3 +56,16 @@ export function parseLibraryUrlFilters(searchParams: URLSearchParams): LibraryUr
     },
   }
 }
+
+/** `?page=`: a whole number from 1; anything else is page 1. */
+export function parsePageParam(value: string | null): number {
+  return value && /^[1-9]\d*$/.test(value) ? Number(value) : 1
+}
+
+/** A copy of the params on `page`; page 1 has no param. */
+export function withPageParam(params: URLSearchParams, page: number): URLSearchParams {
+  const next = new URLSearchParams(params)
+  if (page <= 1) next.delete("page")
+  else next.set("page", String(page))
+  return next
+}

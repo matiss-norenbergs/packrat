@@ -13,7 +13,11 @@ export function LibraryItemPage() {
   // a sibling tile forwarding its own backTo) — a direct URL load never
   // carries router state, so this correctly falls back to the plain
   // library page in that case.
-  const backTo = (location.state as { from?: string } | null)?.from || "/library"
+  const navState = location.state as { from?: string; fromKey?: string } | null
+  const backTo = navState?.from || "/library"
+  // Lets the Library put its scroll position back (see useLibraryReturn); absent when this page was opened another way.
+  const fromKey = navState?.fromKey
+  const backState = fromKey ? { restoreKey: fromKey } : undefined
   // Read the SHARED context here, above the page's own provider below (anything
   // rendered under that one only sees the nested state). Opening this page ends
   // reveal-all; mount-only, so strip navigation (same route, new id) doesn't redo it.
@@ -44,7 +48,9 @@ export function LibraryItemPage() {
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <p className="text-sm text-muted-foreground">This library item doesn't exist (it may have been deleted).</p>
         <Button asChild variant="outline">
-          <Link to={backTo}>Back to Library</Link>
+          <Link to={backTo} state={backState}>
+            Back to Library
+          </Link>
         </Button>
       </div>
     )
@@ -61,7 +67,9 @@ export function LibraryItemPage() {
           This item has no downloaded file — use "Download now" from its actions menu.
         </p>
         <Button asChild variant="outline">
-          <Link to={backTo}>Back to Library</Link>
+          <Link to={backTo} state={backState}>
+            Back to Library
+          </Link>
         </Button>
       </div>
     )
@@ -74,6 +82,7 @@ export function LibraryItemPage() {
       <LibraryItemDetail
         item={item}
         backTo={backTo}
+        fromKey={fromKey}
         basePath="/library"
         playerHeightClass="h-[calc(100dvh-3.5rem)] md:h-dvh"
       />

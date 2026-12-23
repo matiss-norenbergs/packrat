@@ -6,7 +6,8 @@ import { ResponsiveGrid } from "@/components/responsive-grid"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCollections } from "@/hooks/useCollections"
 import { useLibraryQuery } from "@/hooks/useLibrary"
-import { usePageState } from "@/hooks/usePageState"
+import { useLibraryPage } from "@/hooks/useLibraryPage"
+import type { ScrollMemory } from "@/lib/scrollMemory"
 import { useSettings } from "@/hooks/useSettings"
 import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { buildCollectionTree, findNodeById } from "@/lib/collectionTree"
@@ -73,7 +74,7 @@ function FolderBreadcrumb({ trail, loading, onNavigate }: { trail: Collection[];
   )
 }
 
-export function LibraryFolderView() {
+export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemory }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: collections, isLoading: collectionsLoading } = useCollections()
   const { data: settings, isLoading: settingsLoading } = useSettings()
@@ -90,7 +91,7 @@ export function LibraryFolderView() {
 
   // Back to page 1 whenever the open folder or a filter/search/sort changes
   // underneath the current page.
-  const [page, setPage] = usePageState(JSON.stringify([currentId, search, tagNames.join(","), hideGhosts, sortKey, sortDir]))
+  const [page, setPage] = useLibraryPage(JSON.stringify([currentId, search, tagNames.join(","), hideGhosts, sortKey, sortDir]), sortReady)
 
   const {
     data,
@@ -157,6 +158,7 @@ export function LibraryFolderView() {
       gridClassName="group/lib-grid"
       gridComponent={LibraryCardGrid}
       scrollTestId="library-scroll"
+      scrollMemory={scrollMemory}
       {...state}
     />
   )

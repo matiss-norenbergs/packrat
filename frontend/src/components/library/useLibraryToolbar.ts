@@ -9,7 +9,7 @@ import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { useTags } from "@/hooks/useTags"
 import { useFeatureEnabled } from "@/hooks/useFeature"
 import type { LibrarySortDir, LibrarySortKey } from "@/lib/libraryFilters"
-import { LIBRARY_FILTER_PARAMS_CLEARED_AT_FOLDERS } from "@/lib/libraryUrlFilters"
+import { LIBRARY_FILTER_PARAMS_CLEARED_AT_FOLDERS, withPageParam } from "@/lib/libraryUrlFilters"
 import { libraryViewOf, type LibraryViewMode } from "@/lib/libraryView"
 import type { FrameMatchMode } from "@/types/api"
 import { useSelection } from "./SelectionContext"
@@ -132,10 +132,13 @@ export function useLibraryToolbar() {
     // Folders reads ?collection= as the folder you are in; grid, list and showcase read it as a filter (with
     // ?subcollections= and ?artist= as its companions). Only crossing into or out of Folders makes a stale value
     // ambiguous, so only then are they cleared.
-    if ((draftView === "folders") !== (view === "folders")) {
-      const params = new URLSearchParams(searchParams)
-      for (const key of LIBRARY_FILTER_PARAMS_CLEARED_AT_FOLDERS) params.delete(key)
-      setSearchParams(params, { replace: true })
+    // Another view also starts on its own first page.
+    if (draftView !== view) {
+      const params = withPageParam(searchParams, 1)
+      if ((draftView === "folders") !== (view === "folders")) {
+        for (const key of LIBRARY_FILTER_PARAMS_CLEARED_AT_FOLDERS) params.delete(key)
+      }
+      if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true })
     }
     if (draftMode !== mode && draftMode !== "manage") {
       // Leaving manage mode hides every checkbox, so a lingering selection

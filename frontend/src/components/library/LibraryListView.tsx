@@ -9,7 +9,8 @@ import { BlurredThumbnail } from "@/components/BlurredThumbnail"
 import { MediaTypePlaceholder } from "@/components/MediaTypePlaceholder"
 import { useNavigateFromHere } from "@/hooks/useNavigateFromHere"
 import { useLibraryQuery } from "@/hooks/useLibrary"
-import { usePageState } from "@/hooks/usePageState"
+import { useLibraryPage } from "@/hooks/useLibraryPage"
+import type { ScrollMemory } from "@/lib/scrollMemory"
 import { useSettings } from "@/hooks/useSettings"
 import { useArtistNameMask } from "@/hooks/useArtistNameMask"
 import { useTagNameMask } from "@/hooks/useTagNameMask"
@@ -177,7 +178,7 @@ function ListSkeleton() {
   )
 }
 
-export function LibraryListView() {
+export function LibraryListView({ scrollMemory }: { scrollMemory?: ScrollMemory }) {
   const { data: settings, isLoading: settingsLoading } = useSettings()
   const filters = useLibraryUrlFilters()
   const { isRevealed } = useRevealAll()
@@ -191,7 +192,7 @@ export function LibraryListView() {
   const pageSize = settings?.libraryPageSize || 48
   const { hasFilters } = filters
 
-  const [page, setPage] = usePageState(JSON.stringify([filters.key, sortKey, sortDir]))
+  const [page, setPage] = useLibraryPage(JSON.stringify([filters.key, sortKey, sortDir]), sortReady)
 
   const { data, isLoading, isError, error } = useLibraryQuery({
     ...filters.queryParams,
@@ -231,6 +232,7 @@ export function LibraryListView() {
         containerClassName="relative h-full w-full overflow-auto rounded-md border"
         // Pagination is off by default, so the list can be the whole library: only the rows near the viewport are mounted (above 200 rows).
         virtualize
+        scrollMemory={scrollMemory}
         rows={items}
         getRowId={getItemId}
         columns={COLUMNS}

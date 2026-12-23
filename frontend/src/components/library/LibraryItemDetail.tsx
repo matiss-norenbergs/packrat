@@ -53,6 +53,7 @@ import type { LibraryItem } from "@/types/api"
 export function LibraryItemDetail({
   item,
   backTo,
+  fromKey,
   basePath = "/library",
   playerHeightClass,
   resumeAt,
@@ -63,6 +64,8 @@ export function LibraryItemDetail({
 }: {
   item: LibraryItem
   backTo: string
+  /** The history entry `backTo` was left from, when known: the back link asks the Library to restore its scroll. */
+  fromKey?: string
   basePath?: string
   playerHeightClass: string
   resumeAt?: number
@@ -159,7 +162,7 @@ export function LibraryItemDetail({
       <div className={`relative -m-4 bg-black md:-m-6 ${playerHeightClass}`}>
         <div className="absolute left-2 top-2 z-10 flex gap-2 md:left-4 md:top-4">
           <TooltipIconButton label="Back" asChild variant="ghost" size="icon" className="bg-black/50 text-white hover:bg-black/70 pointer-coarse:size-11">
-            <Link to={backTo}>
+            <Link to={backTo} state={fromKey ? { restoreKey: fromKey } : undefined}>
               <ArrowLeft className="h-5 w-5" />
             </Link>
           </TooltipIconButton>
@@ -277,6 +280,7 @@ export function LibraryItemDetail({
                   key={sibling.id}
                   item={sibling}
                   backTo={backTo}
+                  fromKey={fromKey}
                   basePath={basePath}
                   ignorePrivacy={ignorePrivacy}
                 />

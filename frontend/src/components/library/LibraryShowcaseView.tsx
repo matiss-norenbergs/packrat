@@ -1,6 +1,7 @@
 import { useLibraryUrlFilters } from "@/hooks/useLibraryUrlFilters"
 import { useLibraryQuery } from "@/hooks/useLibrary"
-import { usePageState } from "@/hooks/usePageState"
+import { useLibraryPage } from "@/hooks/useLibraryPage"
+import type { ScrollMemory } from "@/lib/scrollMemory"
 import { useSettings } from "@/hooks/useSettings"
 import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { ResponsiveGrid } from "@/components/responsive-grid"
@@ -24,7 +25,7 @@ const NO_ITEMS: readonly LibraryItem[] = []
  * carry gallery previews (`include=galleryPreview`), which the server only builds for a page. Only the cards near the
  * window are in the DOM (the windowed ResponsiveGrid with a threshold of 0, so even one page of 50 is windowed).
  */
-export function LibraryShowcaseView() {
+export function LibraryShowcaseView({ scrollMemory }: { scrollMemory?: ScrollMemory }) {
   const { isLoading: settingsLoading } = useSettings()
   const filters = useLibraryUrlFilters()
 
@@ -33,7 +34,7 @@ export function LibraryShowcaseView() {
   const { hasFilters } = filters
 
   // Back to page 1 whenever a filter/search/sort changes underneath the current page.
-  const [page, setPage] = usePageState(JSON.stringify([filters.key, sortKey, sortDir]))
+  const [page, setPage] = useLibraryPage(JSON.stringify([filters.key, sortKey, sortDir]), sortReady)
 
   const { data, isLoading, isError, error: queryError } = useLibraryQuery(
     {
@@ -85,6 +86,7 @@ export function LibraryShowcaseView() {
           gridClassName="group/lib-grid mx-auto max-w-[1100px]"
           gridComponent={LibraryCardGrid}
           scrollTestId="library-scroll"
+          scrollMemory={scrollMemory}
         />
       </LibraryScrollView>
     </LibraryCardsProvider>

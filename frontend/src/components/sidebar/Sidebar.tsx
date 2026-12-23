@@ -42,7 +42,7 @@ const navItems = [
   { to: "/downloads", label: "Downloads", icon: Download, endAdornment: <ProxyStatusDot /> },
   { to: "/subscriptions", label: "Subscriptions", icon: Rss, requiresFeature: "featureSubscriptionsEnabled" as const },
   { to: "/import", label: "File Import", icon: Import, requiresFeature: "featureFileImportEnabled" as const },
-  { to: "/library", label: "Library", icon: Library },
+  { to: "/library", label: "Library", icon: Library, state: { startAtTop: true } },
   { to: "/collections", label: "Collections", icon: FolderKanban },
   { to: "/artists", label: "Artists", icon: Mic2 },
   { to: "/tags", label: "Tags", icon: Tags },
