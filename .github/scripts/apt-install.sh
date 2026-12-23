@@ -6,8 +6,9 @@
 # There are up to 3 attempts, each in two phases:
 #   1. Download: `apt-get update` + `apt-get install --download-only`, hard-limited to 300 s.
 #      It doesn't touch dpkg, so killing it is harmless and the next attempt resumes the partial
-#      files. A healthy run takes under a minute; the ~300 MB of the desktop dependencies fit in
-#      one attempt down to about 1 MB/s, and in the three together down to about 0.35 MB/s.
+#      files. A healthy run takes under a minute and fetches about 80 MB for the desktop
+#      dependencies (package lists and packages), so one attempt covers a mirror down to about
+#      0.3 MB/s.
 #   2. Install: `apt-get install --no-download` from the local cache. It has NO time limit of its
 #      own, because killing dpkg mid-unpack can leave a half-configured system; the step's
 #      timeout-minutes is the backstop. Once the download has succeeded it is not repeated.
