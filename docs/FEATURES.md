@@ -11,7 +11,8 @@ single admin account (there's no multi-user support). See "Auth and CSRF" in
 ## Desktop app (client mode)
 
 Platform support and testing: Windows is the primary target (tested by hand against a checklist), Linux
-has end-to-end tests in CI, macOS is untested — see [`desktop/TESTING.md`](../desktop/TESTING.md).
+has end-to-end tests in CI, macOS is untested and no longer built or shipped with releases (Mac apps
+installed from an earlier release get no further updates) — see [`desktop/TESTING.md`](../desktop/TESTING.md).
 **Android** is experimental (a debug APK from CI) and **Browse-only**: after the same connect and
 sign-in screens as the desktop app it shows only the Browse pages, with a small header menu for
 changing server and signing out — no Dashboard, Library, Settings or other management pages, and no

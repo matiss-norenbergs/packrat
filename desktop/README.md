@@ -10,8 +10,10 @@ shared with the web UI; everything desktop-specific is gated on running inside T
 
 **Platform support:** **Windows** is the primary target and is tested manually — the checklist is in
 [`TESTING.md`](TESTING.md). **Linux** has automated end-to-end tests in CI ([below](#end-to-end-tests))
-and is occasionally tried by hand. **macOS** builds in CI but is untested. **Android** is an
-experimental, Browse-only app: a debug APK built by CI, see [Android (experimental)](#android-experimental).
+and is occasionally tried by hand. **macOS** is not built in CI or shipped with releases, and is
+untested; the app code still supports it. Mac apps installed from an earlier release get no further
+updates. **Android** is an experimental, Browse-only app: a debug APK built by CI, see
+[Android (experimental)](#android-experimental).
 
 ## Prerequisites
 
@@ -58,17 +60,16 @@ platforms come from CI:
 - **PRs touching `desktop/`, `frontend/` or `backend/`** (`desktop-e2e.yml`, Linux): the end-to-end
   suite below, which runs the real app. Kept out of `ci.yml` and **not a required check** for now.
 - **Releases** (`release.yml` → `desktop.yml`): after the Docker image is published, the installers
-  are built on Linux (`.deb`, `.rpm`, `.AppImage`), Windows (`.msi`, `.exe`) and macOS (`.dmg`, Apple
-  silicon and Intel) and attached to the same GitHub Release. The release version is stamped into
+  are built on Linux (`.deb`, `.rpm`, `.AppImage`) and Windows (`.msi`, `.exe`) and attached to the same GitHub Release. The release version is stamped into
   the installers. A failed desktop leg leaves the Docker release intact — re-run the failed job.
 - **Dry run**: once `desktop.yml` is on `main`, *Actions → Desktop → Run workflow* builds the
   installers as downloadable workflow artifacts without releasing anything.
 - **PRs touching `desktop/`** (`android.yml`, experimental, **not a required check**): a debug Android
   APK, see [below](#android-experimental).
 
-The installers are **unsigned**: Windows SmartScreen and macOS Gatekeeper will warn on first launch
-(macOS: right-click → Open). Signing/notarization and the auto-updater need certificates/keys and
-aren't set up yet.
+The installers are **unsigned**: Windows SmartScreen will warn on first launch. Code signing needs a
+certificate and isn't set up yet (update files are signed, see
+[Releasing updates](#releasing-updates-one-time-setup)).
 
 ## End-to-end tests
 

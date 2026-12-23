@@ -11,12 +11,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 // updater platform key -> how to recognise that platform's update file among the built files.
-// (The macOS tarballs are renamed with an architecture by the workflow — Tauri names both
-// "Packrat.app.tar.gz".)
 export const PLATFORMS = {
   "windows-x86_64": (name) => name.endsWith("-setup.exe"),
-  "darwin-aarch64": (name) => name.endsWith("_aarch64.app.tar.gz"),
-  "darwin-x86_64": (name) => name.endsWith("_x64.app.tar.gz"),
   "linux-x86_64": (name) => name.endsWith(".AppImage"),
 }
 

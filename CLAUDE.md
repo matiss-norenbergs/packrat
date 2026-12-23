@@ -74,7 +74,9 @@ shadcn frontend, shipped as one Docker image. Single admin user, session auth + 
 - **Branches:** name them `DDMMYY-short-slug` — the day the work starts (day, month, two-digit year),
   then a few lowercase words joined by hyphens, e.g. `241026-desktop-e2e` for 24 Oct 2026. Cut each
   one from an up-to-date `main`, one branch per task; never commit to `main` directly. Open a PR only
-  when asked. (Dependabot's own `dependabot/...` branches are the exception.)
+  when asked. (Dependabot's own `dependabot/...` branches are the exception.) This naming also applies
+  when a session is assigned a `claude/...` branch: don't use it; the owner gives explicit permission
+  to create and push the `DDMMYY-slug` branch instead.
 - **Docs are part of the change.** Whenever a feature is added or behavior changes (UI behavior, API,
   settings, environment variables, desktop behavior), update the docs in the same branch:
   `docs/FEATURES.md` (how it behaves), `docs/api.md` (any endpoint, field or setting), `docs/architecture.md`

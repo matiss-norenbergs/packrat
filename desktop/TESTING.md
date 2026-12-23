@@ -2,8 +2,8 @@
 
 What is checked automatically, what has to be checked by hand, and what isn't checked at all.
 Platform summary: **Windows** is the primary target and is tested **manually** (checklist below);
-**Linux** has automated end-to-end tests in CI (and is occasionally tried by hand); **macOS** builds
-in CI but is **untested**; **Android** is an experimental spike whose debug APK is built in CI
+**Linux** has automated end-to-end tests in CI (and is occasionally tried by hand); **macOS** is
+**not built and untested**; **Android** is an experimental spike whose debug APK is built in CI
 (`android.yml`) and checked by hand ([section 4](#4-android-checklist-experimental)).
 
 ## 1. What CI covers (Linux, plus a Windows compile and unit-test job)
@@ -228,7 +228,8 @@ screenshots. No failures; the points below are the surprises.
 
 ## 3. Known gaps
 
-- **macOS** is not tested at all and not supported: the installers build in CI, but nothing has been
+- **macOS** is not tested at all and not supported: CI builds no installers, releases ship none (Mac
+  apps installed from an earlier release get no further updates), and nothing has been
   run on a Mac (WKWebView downloads, notifications, window-state, the LaunchAgent for launch at login
   and the Keychain are all untested).
 - **The real keychain is not covered in CI.** The end-to-end run has no Secret Service, so only the
