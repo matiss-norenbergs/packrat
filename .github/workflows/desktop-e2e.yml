@@ -28,7 +28,7 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       # Bump to rebuild the cached tauri-driver binary.
       TAURI_DRIVER_VERSION: "2.1.0"
@@ -50,7 +50,7 @@ jobs:
           cache-dependency-path: backend/go.sum
 
       - name: Install Linux dependencies
-        timeout-minutes: 10
+        timeout-minutes: 25
         run: |
           "$GITHUB_WORKSPACE/.github/scripts/apt-install.sh" \
             libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev \

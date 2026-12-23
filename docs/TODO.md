@@ -183,12 +183,11 @@ request and the console log when it does.
 - One `500` from `GET /api/library/facets`.
 - One `401` on a media file under `/media-files` for a signed-in session.
 - An intermittent `Uncaught (in promise)` in the console on mobile.
-- CI `desktop` job, "Install Linux dependencies" failed after about 5 minutes (twice, before 2026-11-20). Not a
-  timeout mismatch: `apt-install.sh` worst case is about 8.5 min, under the steps' `timeout-minutes: 10`, so apt
-  itself failed. Not seen since the apt retry and the step/job timeouts were added (2026-11-20, "CI: step and job
-  timeouts, apt retry"): of the last 100 `ci.yml` runs none failed in that step (the only failures were
-  `cargo clippy`, `go test` and `npm run lint`), the last 30 `desktop-e2e.yml` runs all succeeded, and
-  `desktop.yml` (manual) last ran on 2026-10-27. Capture the job log if it recurs.
+- CI "Install Linux dependencies" (`desktop`, `e2e`): a slow mirror made every attempt fail, because the killed
+  first attempt left `apt-get` running with the dpkg lock. `apt-install.sh` was rewritten on 2026-12-23; a slow
+  runner can't be forced, so drop this entry after several clean CI runs. A `stalled` warning followed by a
+  successful retry is the fix working; `Unable to acquire the dpkg frontend lock` would mean it is not. Possible
+  follow-up if downloads often stall: cache `/var/cache/apt/archives` between runs.
 
 ## Frontend tooling
 
