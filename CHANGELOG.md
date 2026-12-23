@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2026-12-23
+- **No more macOS desktop builds** — releases ship desktop installers for Linux and Windows only, since waiting for macOS runners made some releases much slower and the Mac app wasn't used. Mac apps already installed get no further updates. The app code keeps its macOS support.
 - **The Library keeps your place** — the page number is now in the address (`/library?page=3`), and returning from an item (browser Back, the back arrow or "Back to Library") restores the scroll position in Grid, Folders, List and Showcase. Any other way of arriving starts at the top, including the sidebar link while already in the Library. No API change.
 - **CI: "Install Linux dependencies" survives a slow mirror** — `apt-install.sh` now downloads first (retried, 300 s per attempt) and then installs from the local cache with no time limit of its own, and a timeout stops `apt-get` itself. Before, only `sudo` was killed, so the orphaned `apt-get` kept the dpkg lock and both retries failed. The step's `timeout-minutes` is now 25 and the `desktop`, `desktop / build` and `e2e` jobs' 40.
 

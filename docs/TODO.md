@@ -83,8 +83,12 @@ items and 10 s at 10,000), and the memory measurements are recorded too. See
   defaults to the Tauri app origins).
 - **"Incognito"-style session (M).** An option to not persist the login token at all (memory only), so
   closing the app signs you out.
-- **macOS (L).** The installers build in CI but nothing has been run on a Mac (downloads, notifications,
-  window-state, the LaunchAgent for launch at login, the Keychain). Needs a Mac to test.
+- **macOS (L).** Not built or shipped: the macOS builds were removed from `desktop.yml` because waiting
+  for macOS runners slowed releases. The app code still supports macOS, but nothing has been run on a Mac
+  (downloads, notifications, window-state, the LaunchAgent for launch at login, the Keychain). Needs a
+  Mac to test, and the builds restored: in `desktop.yml` the two matrix entries (with their Rust target and
+  arch), the `--target` build argument and the macOS collect step, plus
+  the two `darwin-*` platforms in `desktop/scripts/update-manifest.mjs` (and its test).
 - **Windows end-to-end automation (M).** The desktop e2e suite (`desktop/e2e`) runs on Linux only. The
   Windows variant (WebView2 + `msedgedriver`, the registry `Run` value instead of the autostart file)
   would go in `desktop/e2e/lib/platform.mjs`.
