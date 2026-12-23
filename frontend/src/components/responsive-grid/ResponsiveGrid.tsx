@@ -1,7 +1,9 @@
 import { Fragment, useCallback, useMemo, useRef, useState } from "react"
 import type { ComponentType, CSSProperties, ReactNode } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useScrollMemory } from "@/hooks/useScrollMemory"
 import { useScrollTopOnChange } from "@/hooks/useScrollTopOnChange"
+import type { ScrollMemory } from "@/lib/scrollMemory"
 import { VIRTUALIZE_THRESHOLD } from "@/lib/windowing"
 import { COLUMN_PRESETS } from "./columns"
 import type { ColumnPresetName } from "./columns"
@@ -66,6 +68,11 @@ export interface ResponsiveGridProps<T> {
   scrollTestId?: string
   /** Appended to the scroll region's classes. */
   className?: string
+  /**
+   * Saves the region's scroll position when the grid goes away and restores `scrollMemory.initial` once the items are
+   * rendered. Needs one element per cell (the position is anchored on a cell's key).
+   */
+  scrollMemory?: ScrollMemory
 }
 
 const SCROLL_REGION_CLASS =
@@ -106,6 +113,7 @@ export function ResponsiveGrid<T>({
   gridComponent: GridElement,
   scrollTestId,
   className,
+  scrollMemory,
 }: ResponsiveGridProps<T>) {
   const regionRef = useRef<HTMLDivElement | null>(null)
   const windowed = virtualize && items.length > virtualizeThreshold
@@ -120,6 +128,33 @@ export function ResponsiveGrid<T>({
     [windowed],
   )
   useScrollTopOnChange(() => regionRef.current, [resetKey])
+  // Set by the windowed body: where an item that is not mounted sits.
+  const offsetOfItem = useRef<((index: number) => number | undefined) | null>(null)
+  useScrollMemory({
+    memory: scrollMemory,
+    ready: !loading && !error && !empty && items.length > 0,
+    resetKey: resetKey ?? "",
+    getContainer: () => regionRef.current,
+    // The cells are the grid element's children, or (windowed) the children of its rows, in item order.
+    getItems: (region) => {
+      const grid = region.firstElementChild
+      if (!grid) return []
+      const rows = windowed ? Array.from(grid.children) : [grid]
+      return rows.flatMap((row) => {
+        const first = Number(row.getAttribute("data-first-item") ?? 0)
+        return Array.from(row.children).flatMap((cell, i): Array<[string, Element]> => {
+          const item = items[first + i]
+          return item === undefined ? [] : [[String(getKey(item, first + i)), cell]]
+        })
+      })
+    },
+    getOffset: windowed
+      ? (key) => {
+          const index = items.findIndex((item, i) => String(getKey(item, i)) === key)
+          return index < 0 ? null : (offsetOfItem.current?.(index) ?? null)
+        }
+      : undefined,
+  })
 
   const gridClass = gridClassName ? `${COLUMN_PRESETS[columns].className} ${gridClassName}` : COLUMN_PRESETS[columns].className
 
@@ -151,6 +186,7 @@ export function ResponsiveGrid<T>({
         estimateRowHeight={estimateRowHeight}
         gridClassName={gridClassName}
         gridComponent={GridElement}
+        offsetOfItem={offsetOfItem}
       />
     )
   } else if (GridElement) {

@@ -18,11 +18,13 @@ import type { LibraryItem } from "@/types/api"
 export function LibraryItemStripTile({
   item,
   backTo,
+  fromKey,
   basePath = "/library",
   ignorePrivacy = false,
 }: {
   item: LibraryItem
   backTo: string
+  fromKey?: string
   basePath?: string
   ignorePrivacy?: boolean
 }) {
@@ -54,7 +56,7 @@ export function LibraryItemStripTile({
           </div>
         )}
         {!isGhost && (!effectiveBlurred || revealed) ? (
-          <Link to={`${basePath}/${item.id}`} state={{ from: backTo }} className="absolute inset-0" aria-label={item.title} />
+          <Link to={`${basePath}/${item.id}`} state={{ from: backTo, fromKey }} className="absolute inset-0" aria-label={item.title} />
         ) : null}
         {item.duration != null && (
           <span className="absolute bottom-1 right-1 rounded bg-background/80 px-1 text-[10px] text-foreground">
@@ -69,7 +71,7 @@ export function LibraryItemStripTile({
       ) : (
         <Link
           to={`${basePath}/${item.id}`}
-          state={{ from: backTo }}
+          state={{ from: backTo, fromKey }}
           className="line-clamp-2 block text-xs font-medium hover:underline"
         >
           {item.title}

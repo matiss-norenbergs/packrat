@@ -2,8 +2,9 @@ import { useCallback, useContext } from "react"
 import { UNSAFE_DataRouterContext, UNSAFE_NavigationContext } from "react-router-dom"
 
 /**
- * Navigates to `to`, recording the current "path?search" as `state.from` (what the item page's back link returns to),
- * for the cards and cells of a long list.
+ * Navigates to `to`, recording the current "path?search" as `state.from` (what the item page's back link returns to) and
+ * the history entry's key as `state.fromKey` (whose scroll position that link restores), for the cards and cells of a
+ * long list.
  *
  * `useNavigate()` and `useLocation()` both re-render their component on every URL change (their context value is rebuilt
  * for each navigation), which for thousands of memoized cards means re-rendering every unchanged one on each filter or
@@ -17,7 +18,7 @@ export function useNavigateFromHere(): (to: string) => void {
   return useCallback(
     (to: string) => {
       const location = router?.state.location ?? (navigator as { location?: Location }).location ?? window.location
-      navigator.push(to, { from: `${location.pathname}${location.search}` })
+      navigator.push(to, { from: `${location.pathname}${location.search}`, fromKey: (location as { key?: string }).key })
     },
     [router, navigator],
   )

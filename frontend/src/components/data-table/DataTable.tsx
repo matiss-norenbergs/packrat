@@ -17,6 +17,8 @@ import { RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useIdSelection } from "@/hooks/useIdSelection"
+import { useScrollMemory } from "@/hooks/useScrollMemory"
+import type { ScrollMemory } from "@/lib/scrollMemory"
 import type { IdSelection } from "@/hooks/useIdSelection"
 import { useScrollTopOnChange } from "@/hooks/useScrollTopOnChange"
 import { useTableLayout } from "@/hooks/useTableLayout"
@@ -177,6 +179,11 @@ export interface DataTableProps<T, Id extends RowId = number> {
   virtualizeThreshold?: number
   /** A guess at a row's height in px for rows not yet measured (the first guess only; measured rows replace it). */
   estimateRowHeight?: number
+  /**
+   * Saves the scroll position when the table goes away and restores `scrollMemory.initial` once the rows are rendered,
+   * anchored on a row id.
+   */
+  scrollMemory?: ScrollMemory
 }
 
 /** What the table needs from its layout state; built by the wrappers at the bottom of the file. */
@@ -411,6 +418,7 @@ function DataTableView<T, Id extends RowId = number>({
   virtualize = false,
   virtualizeThreshold = VIRTUALIZE_THRESHOLD,
   estimateRowHeight,
+  scrollMemory,
 }: DataTableProps<T, Id> & { layoutCtl: LayoutCtl | null }) {
   const ownSelection = useIdSelection<Id>()
   const selection = selectionState ?? ownSelection
@@ -499,6 +507,22 @@ function DataTableView<T, Id extends RowId = number>({
   // The rows this table renders (after its own filtering and paging) decide: a filtered or paged table that falls to the
   // threshold or below is the plain one again.
   const windowed = virtualize && rows.length > virtualizeThreshold
+  // Set by the windowed body: where a row that is not mounted sits.
+  const offsetOfRow = useRef<((index: number) => number | undefined) | null>(null)
+  useScrollMemory({
+    memory: scrollMemory,
+    ready: !loading && !error && rows.length > 0,
+    resetKey: JSON.stringify(scrollKey),
+    getContainer: () => regionRef.current?.querySelector<HTMLElement>('[data-slot="table-container"]'),
+    getItems: (container) => Array.from(container.querySelectorAll<HTMLElement>("tr[data-row-id]"), (row) => [row.dataset.rowId ?? "", row]),
+    getOffset: windowed
+      ? (key) => {
+          const index = rows.findIndex((row) => String(getRowId(row)) === key)
+          return index < 0 ? null : (offsetOfRow.current?.(index) ?? null)
+        }
+      : undefined,
+    getTopInset: (container) => container.querySelector("thead")?.getBoundingClientRect().height ?? 0,
+  })
 
   const pageIds = rows.map(getRowId)
   // Only the selectable rows of the page count for select-all, the header checkbox, the footer and the toolbar.
@@ -680,6 +704,7 @@ function DataTableView<T, Id extends RowId = number>({
               scrollKey={scrollKey}
               measureKey={measureKey}
               estimateRowHeight={estimateRowHeight}
+              offsetOfRow={offsetOfRow}
             />
           </Suspense>
         ) : (

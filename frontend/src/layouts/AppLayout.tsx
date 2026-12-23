@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { FloatingActionDock } from "@/components/FloatingActionDock"
 import { RevealAllProvider } from "@/components/library/RevealAllContext"
+import { LibraryReturnProvider } from "@/components/library/LibraryReturnProvider"
 import { LibrarySortProvider } from "@/components/library/LibrarySortContext"
 import { MobileNav } from "@/components/sidebar/MobileNav"
 import { Sidebar } from "@/components/sidebar/Sidebar"
@@ -43,17 +44,19 @@ function AuthedAppLayout() {
     // individually revealed items are cleared on every route change.
     <RevealAllProvider clearOnNavigate>
       <LibrarySortProvider>
-        <FloatingActionDock>
-          <div className="flex h-dvh w-full flex-col bg-background text-foreground md:flex-row">
-            <MobileNav />
-            <Sidebar />
-            <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6">
-              <Outlet />
-            </main>
-            <ScrollToTopOnRoute scrollRef={mainRef} />
-            <Toaster />
-          </div>
-        </FloatingActionDock>
+        <LibraryReturnProvider>
+          <FloatingActionDock>
+            <div className="flex h-dvh w-full flex-col bg-background text-foreground md:flex-row">
+              <MobileNav />
+              <Sidebar />
+              <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6">
+                <Outlet />
+              </main>
+              <ScrollToTopOnRoute scrollRef={mainRef} />
+              <Toaster />
+            </div>
+          </FloatingActionDock>
+        </LibraryReturnProvider>
       </LibrarySortProvider>
     </RevealAllProvider>
   )

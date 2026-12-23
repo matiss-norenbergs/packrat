@@ -1,6 +1,7 @@
 import { useLibraryUrlFilters } from "@/hooks/useLibraryUrlFilters"
 import { useLibraryQuery } from "@/hooks/useLibrary"
-import { usePageState } from "@/hooks/usePageState"
+import { useLibraryPage } from "@/hooks/useLibraryPage"
+import type { ScrollMemory } from "@/lib/scrollMemory"
 import { useSettings } from "@/hooks/useSettings"
 import { useLibrarySort } from "@/hooks/useLibrarySort"
 import { ResponsiveGrid } from "@/components/responsive-grid"
@@ -14,7 +15,7 @@ const getKey = (item: LibraryItem) => item.id
 const renderItem = (item: LibraryItem) => <LibraryCard item={item} />
 const NO_ITEMS: readonly LibraryItem[] = []
 
-export function LibraryGrid() {
+export function LibraryGrid({ scrollMemory }: { scrollMemory?: ScrollMemory }) {
   const { data: settings, isLoading: settingsLoading } = useSettings()
   const filters = useLibraryUrlFilters()
 
@@ -26,8 +27,8 @@ export function LibraryGrid() {
 
   // Back to page 1 whenever a filter/search/sort changes underneath the
   // current page — otherwise "page 3" could point at nothing once the
-  // result set shrinks.
-  const [page, setPage] = usePageState(JSON.stringify([filters.key, sortKey, sortDir]))
+  // result set shrinks. The page lives in the URL (see useLibraryPage).
+  const [page, setPage] = useLibraryPage(JSON.stringify([filters.key, sortKey, sortDir]), sortReady)
 
   const { data, isLoading, isError, error: queryError } = useLibraryQuery({
     ...filters.queryParams,
@@ -76,6 +77,7 @@ export function LibraryGrid() {
           gridClassName="group/lib-grid"
           gridComponent={LibraryCardGrid}
           scrollTestId="library-scroll"
+          scrollMemory={scrollMemory}
         />
       </LibraryScrollView>
     </LibraryCardsProvider>

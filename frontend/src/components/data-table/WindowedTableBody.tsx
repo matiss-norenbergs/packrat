@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
-import type { HTMLAttributes, ReactNode } from "react"
+import type { HTMLAttributes, ReactNode, RefObject } from "react"
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
 import type { Range } from "@tanstack/react-virtual"
 import { TableBody } from "@/components/ui/table"
@@ -30,6 +30,8 @@ export interface WindowedTableBodyProps {
   measureKey: string
   /** A guess at a row's height in px for rows not yet measured. */
   estimateRowHeight?: number
+  /** Filled with a function giving the scrollTop of a row (for restoring a scroll position). */
+  offsetOfRow?: RefObject<((index: number) => number | undefined) | null>
 }
 
 const spacerStyle = (height: number) => ({ height, padding: 0, border: 0 })
@@ -50,7 +52,7 @@ function Spacer({ height, columnSpan }: { height: number; columnSpan: number }) 
  * measured; the mean of the measured ones stands in for the others. Loaded on demand (DataTable `lazy`s it) so the tables that
  * never window do not carry `@tanstack/react-virtual`.
  */
-export default function WindowedTableBody({ count, getKey, renderRow, columnSpan, bodyProps, scrollKey, measureKey, estimateRowHeight = DEFAULT_ESTIMATE_ROW_HEIGHT }: WindowedTableBodyProps) {
+export default function WindowedTableBody({ count, getKey, renderRow, columnSpan, bodyProps, scrollKey, measureKey, estimateRowHeight = DEFAULT_ESTIMATE_ROW_HEIGHT, offsetOfRow }: WindowedTableBodyProps) {
   // The table's one scroll container (the element focusReturn also falls back to), found from the tbody once it exists.
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null)
   const attach = useCallback((el: HTMLTableSectionElement | null) => {
@@ -120,6 +122,14 @@ export default function WindowedTableBody({ count, getKey, renderRow, columnSpan
     if (scrollKey.every((v, i) => Object.is(v, prev[i]))) return
     virtualizer.scrollToOffset(0)
   }, [scrollKey, virtualizer])
+
+  useLayoutEffect(() => {
+    if (!offsetOfRow) return
+    offsetOfRow.current = (index) => virtualizer.getOffsetForIndex(index, "start")?.[0]
+    return () => {
+      offsetOfRow.current = null
+    }
+  }, [offsetOfRow, virtualizer])
 
   const items = virtualizer.getVirtualItems()
   const total = virtualizer.getTotalSize()

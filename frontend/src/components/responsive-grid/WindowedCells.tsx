@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from "react"
-import type { ComponentType, ReactElement } from "react"
+import type { ComponentType, ReactElement, RefObject } from "react"
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
 import type { Range } from "@tanstack/react-virtual"
 import { withKeptRows } from "@/lib/windowing"
@@ -30,6 +30,8 @@ interface WindowedCellsProps {
   estimateRowHeight?: number
   gridClassName?: string
   gridComponent?: ComponentType<GridElementProps>
+  /** Filled with a function giving the scrollTop of an item's row (for restoring a scroll position). */
+  offsetOfItem?: RefObject<((index: number) => number | undefined) | null>
 }
 
 /**
@@ -38,7 +40,7 @@ interface WindowedCellsProps {
  * all the rows together. A row is as tall as its tallest cell, as in the plain grid. Heights are measured, the preset's
  * estimate stands in until a row has been.
  */
-export function WindowedCells({ cells, preset, region, resetKey, estimateRowHeight, gridClassName, gridComponent: GridElement }: WindowedCellsProps) {
+export function WindowedCells({ cells, preset, region, resetKey, estimateRowHeight, gridClassName, gridComponent: GridElement, offsetOfItem }: WindowedCellsProps) {
   const columns = useColumnCount(preset)
   const count = Math.ceil(cells.length / columns)
   const estimate = estimateRowHeight ?? preset.estimateRowHeight
@@ -80,6 +82,14 @@ export function WindowedCells({ cells, preset, region, resetKey, estimateRowHeig
     rangeExtractor,
     initialRect: { width: 1024, height: 800 },
   })
+
+  useLayoutEffect(() => {
+    if (!offsetOfItem) return
+    offsetOfItem.current = (index) => virtualizer.getOffsetForIndex(Math.floor(index / columns), "start")?.[0]
+    return () => {
+      offsetOfItem.current = null
+    }
+  }, [offsetOfItem, virtualizer, columns])
 
   const virtualRows = virtualizer.getVirtualItems()
 
