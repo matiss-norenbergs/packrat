@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2026-12-23
+- **CI: "Install Linux dependencies" survives a slow mirror** — `apt-install.sh` now downloads first (retried, 300 s per attempt) and then installs from the local cache with no time limit of its own, and a timeout stops `apt-get` itself. Before, only `sudo` was killed, so the orphaned `apt-get` kept the dpkg lock and both retries failed. The step's `timeout-minutes` is now 25 and the `desktop`, `desktop / build` and `e2e` jobs' 40.
+
 ## 2026-12-22
 - **Quality in the compare player** — each video with lower resolutions has a chip showing what it plays, with a menu to change it, and a **Quality** pill in the global bar sets all of them at once (videos without that resolution use the next lower one, else the original). Everything defaults to the original, a lower resolution is always labelled, and only the global choice is remembered, separately from the player's own setting. No Auto here, and no API change.
 - **Auto quality starts faster and stays out of the way** — a connection measurement is reused for 2 minutes, so the next video starts without one (dropped after a step down or a failed probe), and a video without lower resolutions no longer shows a Quality row that did nothing.
