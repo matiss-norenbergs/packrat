@@ -184,12 +184,13 @@ const GalleryPreviewMaxImages = 8
 
 // PreviewsByLibraryItemIDs batch-fetches the gallery preview of a page of
 // library items in one grouped query (window functions), the same shape as
-// CountsByLibraryItemIDs. The set an item previews is its favorites when it
-// has any, otherwise all its images, ordered like the gallery's default view
+// CountsByLibraryItemIDs. The image that is the item's current thumbnail
+// (library.thumbnail_gallery_id) is left out first; of the rest, the set an item
+// previews is its favorites when it has any, otherwise all of them, ordered like the gallery's default view
 // (the frontend's applyGalleryView with "frame-time-saved" ascending): earliest
 // frame first, ties by id, images without a frame time last, by id. At most
 // limit images per item are returned; Total is the size of the whole set. ids
-// without gallery images are absent from the map.
+// with no image to preview are absent from the map.
 func (r *ThumbnailGalleryRepo) PreviewsByLibraryItemIDs(ctx context.Context, ids []int64, limit int) (map[int64]models.GalleryPreview, error) {
 	out := make(map[int64]models.GalleryPreview, len(ids))
 	if len(ids) == 0 || limit <= 0 {
@@ -199,9 +200,11 @@ func (r *ThumbnailGalleryRepo) PreviewsByLibraryItemIDs(ctx context.Context, ids
 	err := inChunks(ids, inChunkSize-1, func(chunk []int64) error {
 		rows, err := r.db.QueryContext(ctx, `
 			WITH g AS (
-				SELECT *, MAX(is_favorite) OVER (PARTITION BY library_item_id) AS set_has_favorites
-				FROM thumbnail_gallery
-				WHERE library_item_id IN (`+placeholderList(len(chunk))+`)
+				SELECT t.*, MAX(t.is_favorite) OVER (PARTITION BY t.library_item_id) AS set_has_favorites
+				FROM thumbnail_gallery t
+				JOIN library l ON l.id = t.library_item_id
+				-- IS NOT, not !=: the link is NULL for most items.
+				WHERE t.library_item_id IN (`+placeholderList(len(chunk))+`) AND t.id IS NOT l.thumbnail_gallery_id
 			), s AS (
 				SELECT g.*,
 					COUNT(*) OVER (PARTITION BY library_item_id) AS set_total,

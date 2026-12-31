@@ -424,7 +424,8 @@ type LibraryItemResponse struct {
 	// item in (a ghost being downloaded, or a redownload); null when none.
 	ActiveDownloadID *int64 `json:"activeDownloadId"`
 	// GalleryPreview is only present in GET /api/library?include=galleryPreview, and
-	// only for an item that has gallery images (omitted otherwise).
+	// only for an item with a gallery image to preview: one other than the
+	// current thumbnail (omitted otherwise).
 	GalleryPreview *GalleryPreviewResponse `json:"galleryPreview,omitempty"`
 }
 

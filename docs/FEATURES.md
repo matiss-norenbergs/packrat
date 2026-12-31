@@ -404,15 +404,17 @@ not per-browser):
     top at full width, then the text, then the mosaic; every stacked card has the same height (a card without a mosaic reserves
     the space of one), and the layout follows the card's own width, not the window's. Clicking the thumbnail behaves as in the
     grid (a private item's thumbnail reveals; the play button opens the item).
-  - *The mosaic* is a 4×2 grid of 4:3 tiles with a 6 px gap. If the item has **any favorite** gallery images, only the favorites
-    are used, otherwise all gallery images, in the gallery's default order (earliest frame first, then date saved; images without
+  - *The mosaic* is a 4×2 grid of 4:3 tiles with a 6 px gap. The image that is the item's current thumbnail (the gallery's
+    [marked](#current-thumbnail-marker) one) is left out, since the card already shows it beside the mosaic; only that marker
+    counts, images are never compared, so an unmarked copy of the thumbnail stays. If any of the remaining images is a
+    **favorite**, only the favorites are used, otherwise all of them, in the gallery's default order (earliest frame first, then date saved; images without
     a frame time last). With up to 8 images in that set they all show. With more than 8 the card shows the first 7 and a "+N" cell,
     N = the set's size − 7 (12 images: 7 pictures and "+5"). A tile opens the fullscreen image viewer at that image, over the
     pictures the card shows (not the whole set); "+N" opens the item's thumbnail gallery dialog (as the menu's "View Gallery…").
     Tiles use the resized image URLs and are real buttons named "View thumbnail 3 of 12". While a tile click would otherwise
     select (a selection is under way) it selects instead.
   - *No gallery images* — the mosaic area is a dashed box saying "No gallery images" (an image item has no gallery, so it always
-    shows this). A **ghost** item shows the placeholder thumbnail and no mosaic.
+    shows this), or "No other gallery images" when the current thumbnail is the item's only one. A **ghost** item shows the placeholder thumbnail and no mosaic.
   - *Private items.* While locked (private and not revealed) the thumbnail is blurred and the title and artist are masked exactly
     as on the grid card (click to reveal or hide); the mosaic shows blurred neutral placeholders and requests no image (the "+N"
     count still shows), and nothing in it is clickable. Revealed, the real tiles appear. Accessible names never carry the real
@@ -880,11 +882,11 @@ without re-extracting or re-fetching anything.
   the viewer on to the next one (the previous one at the end); removing the last image closes it.
   ←/→, the **‹** / **›** buttons or a swipe on a touch screen move between images; Esc, **×** or a
   click beside the picture closes it.
-- **Current thumbnail marker.** The gallery image that *is* the item's current thumbnail gets a ring and an
+- <a id="current-thumbnail-marker"></a>**Current thumbnail marker.** The gallery image that *is* the item's current thumbnail gets a ring and an
   always-visible **Current thumbnail** chip on its tile (the tile's name reads "View thumbnail N (current
   thumbnail)"), and the viewer shows the same chip in its bottom bar while that image is on screen. It is
-  **only** shown here: the Library's Showcase mosaic and the item page's favorites row mark nothing and keep
-  showing the image like any other. The link is set by **Set as thumbnail** (tile or viewer, on video, audio and image items)
+  **only** shown here: the item page's favorites row marks nothing and keeps showing the image like any other,
+  and the Library's Showcase mosaic leaves the marked image out (it comes back once another image, or none, is marked). The link is set by **Set as thumbnail** (tile or viewer, on video, audio and image items)
   and by **Save in Thumbnail Gallery** without a picture (the saved
   copy *is* the current thumbnail; saving it twice makes two images, and the later one is marked). A frame saved
   from Choose from Video or a Frame Matching result is a different image and is not marked. Any other change of

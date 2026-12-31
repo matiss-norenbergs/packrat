@@ -351,8 +351,8 @@ export interface LibraryItem {
   lastWatchedAt: string | null
   galleryCount: number
   /**
-   * Only in `GET /api/library?include=galleryPreview` (the Showcase view), and only for an item that has gallery images:
-   * absent otherwise.
+   * Only in `GET /api/library?include=galleryPreview` (the Showcase view), and only for an item with a gallery image other than its
+   * current thumbnail: absent otherwise.
    */
   galleryPreview?: GalleryPreview
   /** Id of the item's queued/running download (a ghost being downloaded, or a redownload); null when none. */

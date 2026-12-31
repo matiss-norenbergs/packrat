@@ -127,7 +127,8 @@ function Mosaic({ item, locked }: { item: LibraryItem; locked: boolean }) {
   if (!preview || preview.images.length === 0) {
     return (
       <div className={cn("flex items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground @[900px]:flex-1", STACKED_MOSAIC_HEIGHT)}>
-        No gallery images
+        {/* The preview leaves out the current thumbnail; galleryCount still counts it. */}
+        {item.galleryCount > 0 ? "No other gallery images" : "No gallery images"}
       </div>
     )
   }
