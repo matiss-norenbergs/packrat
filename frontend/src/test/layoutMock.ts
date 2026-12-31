@@ -4,7 +4,8 @@
 //   - the scroll region (`[data-focus-region]`, or a table's `[data-slot=table-container]`) is `viewportWidth` x
 //     `viewportHeight`; a measured row (a grid row with `[data-first-item]`, a table row `tr[data-row-id][data-index]`) is
 //     `rowHeight(index)` tall; a `<thead>` is 40px tall; everything else stays 0;
-//   - `scrollHeight` of the region follows the inline height of its first child (the windowed container);
+//   - `scrollHeight` of the region follows the inline height of its first child (the windowed container); a table's is its header,
+//     its rows and the windowed body's spacer rows (the virtualizer clamps a row's offset to it);
 //   - `ResizeObserver` reports an observed element once, when it starts observing (nothing resizes by itself);
 //   - `scrollTo` / `scrollTop = n` on an element dispatch a `scroll` event, as a browser would.
 // `installLayoutMock()` returns the controls and `restore()`, to call from afterEach.
@@ -35,6 +36,12 @@ export function installLayoutMock(options: LayoutMockOptions = {}): LayoutMock {
     if (el.tagName === "THEAD") return { width, height: 40 }
     return { width: 0, height: 0 }
   }
+
+  const tableHeight = (el: Element) =>
+    Array.from(el.querySelectorAll<HTMLElement>("thead, tbody > tr")).reduce((sum, part) => {
+      if (part.hasAttribute("data-windowed-spacer")) return sum + parseFloat(part.style.height)
+      return sum + (part.tagName === "THEAD" ? sizeOf(part).height : rowHeight(Number(part.getAttribute("data-index"))))
+    }, 0)
 
   // media queries
   type Mql = { query: string; matches: boolean; listeners: Set<() => void> }
@@ -78,6 +85,7 @@ export function installLayoutMock(options: LayoutMockOptions = {}): LayoutMock {
   // The scrollable height of the region: its content box (a windowed grid sets the total height inline) and the 4px padding.
   define(Element.prototype, "scrollHeight", {
     get(this: Element) {
+      if (this.getAttribute("data-slot") === "table-container") return Math.max(height, tableHeight(this))
       if (!this.hasAttribute("data-focus-region")) return sizeOf(this).height
       const inner = parseFloat((this.firstElementChild as HTMLElement | null)?.style.height ?? "")
       return Math.max(height, Number.isFinite(inner) ? inner + 8 : 0)
