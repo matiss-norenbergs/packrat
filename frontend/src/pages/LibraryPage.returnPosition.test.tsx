@@ -65,6 +65,15 @@ const positionOf = (container: Element, cell: Element) => {
   return windowedRow != null ? Number(windowedRow) : cellsOf(container).indexOf(cell)
 }
 
+/** Where a table row starts, as a browser lays it out: below the windowed body's spacer rows and the rows before it. */
+const tableRowTop = (row: Element) => {
+  let top = 0
+  for (let el = row.previousElementSibling; el; el = el.previousElementSibling) {
+    top += el.hasAttribute("data-windowed-spacer") ? parseFloat((el as HTMLElement).style.height) : CELL
+  }
+  return top
+}
+
 let layout: LayoutMock
 const scrollTops = new WeakMap<Element, number>()
 function mockGeometry() {
@@ -85,7 +94,8 @@ function mockGeometry() {
     const cell = container && cellsOf(container).includes(this)
     // A windowed grid row says where it is (the virtualizer's offset, gaps included); the region pads it by 4px.
     const moved = cell ? /translateY\((-?[\d.]+)px\)/.exec((this.parentElement as HTMLElement).style.transform) : null
-    const top = cell ? (moved ? Number(moved[1]) + 4 : positionOf(container, this) * CELL) - container.scrollTop : 0
+    const laidOut = () => (this.tagName === "TR" ? tableRowTop(this) : positionOf(container!, this) * CELL)
+    const top = cell ? (moved ? Number(moved[1]) + 4 : laidOut()) - container.scrollTop : 0
     const height = cell ? CELL : 0
     return { x: 0, y: top, top, left: 0, right: 0, bottom: top + height, width: 0, height, toJSON: () => ({}) }
   })
@@ -248,10 +258,17 @@ describe("returning to the Library", () => {
     const router = renderApp()
     await rendered()
     const topItem = () => cellsOf(scroller()).find((cell) => cell.getBoundingClientRect().bottom > 0)
-    scrollTo(30_030)
-    await waitFor(() => expect(topItem()?.getBoundingClientRect().top).toBeGreaterThan(-CELL * 2))
+    // The table loads its windowed body on demand and shows the first rows plainly meanwhile: scrolling those proves nothing.
+    if (name === "list") await waitFor(() => expect(scroller().querySelector("[data-windowed-spacer]")).not.toBeNull())
+    // Within the list in every view: rows not yet measured count at the table's smaller estimate, and nothing here clamps the scroll.
+    scrollTo(20_030)
+    // Let the newly mounted rows be measured (that moves them), then the item must be the one across the top edge.
+    await frames()
+    await waitFor(() => expect(topItem()?.getBoundingClientRect().top).toBeLessThanOrEqual(0))
+    expect(topItem()!.getBoundingClientRect().top).toBeGreaterThan(-CELL * 2)
     const title = /Title \d+/.exec(topItem()!.textContent!)![0]
     const offset = topItem()!.getBoundingClientRect().top
+    expect(title).not.toBe("Title 1")
     expect(cellsOf(scroller()).length).toBeLessThan(100)
 
     await openItem(router)
