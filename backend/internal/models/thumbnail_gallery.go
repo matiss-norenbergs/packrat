@@ -26,8 +26,8 @@ type ThumbnailGalleryImage struct {
 }
 
 // GalleryPreview is the Library Showcase card's slice of one item's gallery:
-// the first images of the set the card shows (the favorites when the item has
-// any, otherwise every image), in the gallery's default order, and the size of
+// the first images of the set the card shows (the current thumbnail left out,
+// then the favorites when there are any, otherwise every other image), in the gallery's default order, and the size of
 // that whole set.
 type GalleryPreview struct {
 	Images []ThumbnailGalleryImage

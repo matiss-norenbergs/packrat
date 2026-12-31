@@ -138,6 +138,67 @@ func TestPreviewsByLibraryItemIDs(t *testing.T) {
 	}
 }
 
+// The image that is the item's current thumbnail is not previewed, and is left out before the
+// favorites rule.
+func TestPreviewsLeaveOutCurrentThumbnail(t *testing.T) {
+	ctx := context.Background()
+	conn := openTestDB(t).db
+	lib := NewLibraryRepo(conn)
+	gallery := NewThumbnailGalleryRepo(conn)
+
+	// newItem makes an item with n images at frame times 0..n-1, returned in preview order.
+	newItem := func(name string, n int) (int64, []int64) {
+		item, err := lib.Create(ctx, &models.LibraryItem{Title: name, Filename: name + ".mp4", Path: name + ".mp4", Status: "completed"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := make([]int64, n)
+		for i := range ids {
+			ts := float64(i)
+			if ids[i], err = gallery.Create(ctx, item, fmt.Sprintf("%s-%d.jpg", name, i), nil, nil, &ts); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return item, ids
+	}
+	exec := func(query string, args ...any) {
+		if _, err := conn.ExecContext(ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := func(item, image int64) {
+		exec(`UPDATE library SET thumbnail_gallery_id = ? WHERE id = ?`, image, item)
+	}
+
+	unlinked, unlinkedIDs := newItem("unlinked", 3)
+	many, manyIDs := newItem("many", 12)
+	link(many, manyIDs[2])
+	onlyFav, onlyFavIDs := newItem("onlyfav", 3)
+	exec(`UPDATE thumbnail_gallery SET is_favorite = 1 WHERE id = ?`, onlyFavIDs[1])
+	link(onlyFav, onlyFavIDs[1])
+	single, singleIDs := newItem("single", 1)
+	link(single, singleIDs[0])
+
+	got, err := gallery.PreviewsByLibraryItemIDs(ctx, []int64{unlinked, many, onlyFav, single}, GalleryPreviewMaxImages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(name string, item int64, wantTotal int, want []int64) {
+		t.Helper()
+		p := got[item]
+		if p.Total != wantTotal || fmt.Sprint(previewIDs(p)) != fmt.Sprint(want) {
+			t.Errorf("%s: total %d, ids %v; want %d, %v", name, p.Total, previewIDs(p), wantTotal, want)
+		}
+	}
+	check("no link", unlinked, 3, unlinkedIDs)
+	// The ninth image moves up into the eighth place.
+	check("linked among 12", many, 11, []int64{manyIDs[0], manyIDs[1], manyIDs[3], manyIDs[4], manyIDs[5], manyIDs[6], manyIDs[7], manyIDs[8]})
+	check("linked is the only favorite", onlyFav, 2, []int64{onlyFavIDs[0], onlyFavIDs[2]})
+	if p, ok := got[single]; ok {
+		t.Errorf("linked is the only image: preview %+v, want none", p)
+	}
+}
+
 // enhanced_mode round-trips through Get/List/SetEnhancedMode, and the preview query (which shares
 // the row scanner and appends set_total) still scans.
 func TestThumbnailGalleryEnhancedModeRoundTrip(t *testing.T) {

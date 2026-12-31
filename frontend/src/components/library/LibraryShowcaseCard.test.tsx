@@ -147,6 +147,14 @@ describe("LibraryShowcaseCard mosaic", () => {
     expect(tiles()).toHaveLength(0)
   })
 
+  it("the current thumbnail is the only gallery image: no preview, \"No other gallery images\"", async () => {
+    renderCard(makeItem({ galleryCount: 1, thumbnailGalleryId: 5 }))
+    await settleQueries()
+    expect(screen.getByText("No other gallery images")).toHaveClass("border-dashed")
+    expect(screen.queryByText("No gallery images")).toBeNull()
+    expect(tiles()).toHaveLength(0)
+  })
+
   it("an image item has no gallery, so it gets the dashed box", async () => {
     renderCard(makeItem({ mediaType: "image" }))
     await settleQueries()

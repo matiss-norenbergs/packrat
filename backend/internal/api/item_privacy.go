@@ -114,7 +114,7 @@ func (r *ItemResponder) Responses(ctx context.Context, items []models.LibraryIte
 }
 
 // ResponsesWithGalleryPreview is Responses plus each item's `galleryPreview`
-// (items without gallery images get none), loaded for the whole page in one
+// (items with no image to preview get none), loaded for the whole page in one
 // grouped query. Only GET /api/library?include=galleryPreview&page=… calls it,
 // so the previews are never loaded for an unpaged list.
 func (r *ItemResponder) ResponsesWithGalleryPreview(ctx context.Context, items []models.LibraryItem) ([]LibraryItemResponse, error) {

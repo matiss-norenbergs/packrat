@@ -589,7 +589,7 @@ automatic retention sweep. `200 {"deleted": <n>}`.
 | `sortDir` | `desc` (default) \| `asc` |
 | `page` | 1-based; pagination activates only when set |
 | `pageSize` | Only read when `page` is set; an invalid, zero or negative value falls back to 48. With `include=galleryPreview` a value above **200** is **clamped** to 200 (not an error), so the previews of one request are bounded; without `include` it is not capped |
-| `include` | `galleryPreview` adds a [`galleryPreview`](#gallery-preview) to each item that has gallery images (the Library's Showcase view). **Requires `page`**: without it the answer is `400 {"error":"include=galleryPreview requires page"}`; any other value is `400 {"error":"invalid include"}` (comma-separated values are accepted, each must be `galleryPreview`). Without `include` the response is unchanged and costs no extra query. |
+| `include` | `galleryPreview` adds a [`galleryPreview`](#gallery-preview) to each item that has a gallery image to preview (the Library's Showcase view). **Requires `page`**: without it the answer is `400 {"error":"include=galleryPreview requires page"}`; any other value is `400 {"error":"invalid include"}` (comma-separated values are accepted, each must be `galleryPreview`). Without `include` the response is unchanged and costs no extra query. |
 
 Response is always a wrapper, even with no pagination:
 
@@ -623,7 +623,7 @@ Response is always a wrapper, even with no pagination:
 }
 ```
 
-<a id="gallery-preview"></a>**`galleryPreview`** (only with `include=galleryPreview`, and only on an item that has gallery images; it is
+<a id="gallery-preview"></a>**`galleryPreview`** (only with `include=galleryPreview`, and only on an item that has a gallery image to preview; it is
 omitted, not `null`, on the others) is the slice of the item's gallery the Showcase card shows:
 
 ```json
@@ -634,7 +634,9 @@ omitted, not `null`, on the others) is the slice of the item's gallery the Showc
 }
 ```
 
-The **set** is the item's favorite images when it has any, otherwise all its images. `images` holds the first 8 of the set in
+The image that is the current thumbnail (`thumbnailGalleryId`) is left out first, before anything else (an item whose only
+gallery image it is gets no `galleryPreview`, while its `galleryCount` still counts every image). The **set** is then the
+favorites among the remaining images when there are any, otherwise all of them. `images` holds the first 8 of the set in
 the gallery's default order (earliest `timestampSeconds` first, ties by `id`; images without a frame time last, by `id`; the same
 rule as the gallery dialog's "Frame time, then date saved" ascending, which is implemented once in the frontend's
 `applyGalleryView` and once in SQL here, and pinned by a test on each side). `total` is the size of the whole set (so a client
