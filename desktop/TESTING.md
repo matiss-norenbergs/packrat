@@ -195,6 +195,7 @@ desktop, not Xvfb), and record each.
 | T-12 | Navigate a few pages; use Back and Forward to the ends. | They follow the history and are disabled at each end. | Not run | Not run |
 | T-13 | Minimize, restore from the taskbar; check the title in the taskbar and Alt+Tab. | "Packrat — <server>" as before. | Partial 2027-01-01: minimize and restore only | Partial 2027-01-01 (Xvfb): minimize only |
 | T-14 | On Browse, without clicking in the page first, press Page Down, Space, Shift+Space, the arrows, End and Home. Repeat after opening an item, after the bar's Back and Forward, and after closing a dialog. | The page scrolls each time, as on the web; Space still presses a focused button. | Not run in the shell (passed in Chromium, 2027-01-01) | Not run in the shell |
+| T-15 | Press the bar's sidebar toggle, then **Ctrl+B**; hover and Tab through the icons; open **Actions** (if configured) and the server menu from the rail; resize to 800x560 and scroll the rail. Quit and start again. Then try the toggle on Browse, and with a dialog open. | The sidebar becomes a 52 px icon rail and back, focus stays on the toggle, tooltips open to the right, status dots show, the floating buttons move with it, and the state survives the restart. The toggle is disabled on Browse and under a dialog, and Ctrl+B does nothing there or while typing. WebView2 / WebKitGTK does nothing of its own with Ctrl+B. | Not run in the shell (passed in Chromium with `VITE_DESKTOP`, 2027-01-01) | Not run in the shell |
 
 ### Two-factor login and sessions
 

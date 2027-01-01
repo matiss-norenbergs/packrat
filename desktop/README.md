@@ -121,6 +121,9 @@ isn't wired up yet.
   `DECORATIONS`: state saved by an earlier version says "decorated" and would bring the native bar back.
   **Windows 11 Snap Layouts** do not appear on hover of a custom Maximize button; we accept that rather
   than add a plugin. macOS gets the same bar (no traffic lights); untested, like the rest of macOS.
+- **Collapsible sidebar** — the bar's toggle and **Ctrl+B** switch the sidebar between full and an icon
+  rail (behaviour in [`docs/FEATURES.md`](../docs/FEATURES.md#desktop-app-client-mode)). It is frontend only:
+  no shell command, capability or Rust change, and the state is a `localStorage` value in the webview.
 - **Window** — built in `src-tauri/src/lib.rs` (not just declared in `tauri.conf.json`) so it can
   carry a download handler: downloads land in the download folder (the OS Downloads folder unless one
   was chosen in Settings → Desktop → Downloads; never overwriting an existing file, and keeping the name the server sent: WebView2 numbers a name that

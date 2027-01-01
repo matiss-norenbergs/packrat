@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ArrowLeft, ArrowRight, Copy, Minus, Square, X } from "lucide-react"
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { ArrowLeft, ArrowRight, Copy, Minus, PanelLeftClose, PanelLeftOpen, Square, X } from "lucide-react"
 import { PackratLogo } from "@/components/PackratLogo"
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed"
 import { watchHistory, type HistoryNav } from "@/lib/historyNav"
+import { isLayerOpen, watchLayers } from "@/lib/openLayer"
 import { isTauri, showsConnectScreen } from "@/lib/server"
+import { installSidebarShortcut } from "@/lib/sidebarShortcut"
+import { hasSidebar, subscribeSidebar, toggleSidebar } from "@/lib/sidebarState"
 import { cn } from "@/lib/utils"
 
 type WindowAction = "minimize" | "toggleMaximize" | "close"
@@ -63,6 +67,11 @@ function useModalOpen() {
   return open
 }
 
+// Unlike Back and Forward, the sidebar toggle also waits for non-modal menus to close.
+function useLayerOpen() {
+  return useSyncExternalStore(watchLayers, isLayerOpen)
+}
+
 function useHistoryNav(): HistoryNav {
   const [nav, setNav] = useState<HistoryNav>({ canGoBack: false, canGoForward: false })
   useEffect(() => watchHistory(setNav), [])
@@ -99,6 +108,10 @@ export function TitleBar() {
   const nav = useHistoryNav()
   // The connect screen replaces the router, so there is no page to go back to.
   const navigable = !modalOpen && !showsConnectScreen()
+  const collapsed = useSidebarCollapsed()
+  const sidebar = useSyncExternalStore(subscribeSidebar, hasSidebar)
+  const layerOpen = useLayerOpen()
+  useEffect(() => installSidebarShortcut(), [])
 
   return (
     <header
@@ -110,6 +123,19 @@ export function TitleBar() {
     >
       <div className="flex items-center gap-1 pl-3">
         <PackratLogo className="mr-2 size-4 shrink-0" />
+        <TooltipIconButton
+          label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          tooltipSide="bottom"
+          variant="ghost"
+          size="icon-sm"
+          className="pointer-coarse:size-11"
+          aria-keyshortcuts="Control+B"
+          disabled={!sidebar || layerOpen}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={toggleSidebar}
+        >
+          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+        </TooltipIconButton>
         <TooltipIconButton
           label="Back"
           tooltipSide="bottom"

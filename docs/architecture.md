@@ -3128,6 +3128,14 @@ The desktop window is undecorated and the frontend draws the bar (desktop/README
   `mousedown`, which the shell's window dragging needs. Radix popups get a `collisionPadding` for the bar.
 - **Back/Forward** count React Router's `history.state.idx` (`lib/historyNav`); the Navigation API's
   `canGoForward` isn't available in every WebKitGTK we run on.
+- **Collapsible sidebar.** The toggle lives in the bar's root and the sidebar in the app's, so what they
+  share is outside React, in `lib/sidebarState`: the preference (`localStorage`, client-only) and a count
+  of mounted sidebars, read with `useSyncExternalStore`. The sidebar registers itself, so the toggle is
+  disabled on every screen without one, with no list of routes to keep. `useSidebarCollapsed` is always
+  false without a title bar, which is what keeps the web and Android as they were. "A dialog, sheet or
+  menu is open" (`lib/openLayer`) is Radix's `pointer-events: none` on the body, or a dialog/menu role in
+  it: non-modal menus don't set the former. **Ctrl+B** is installed by the title bar
+  (`lib/sidebarShortcut`). The floating action dock reads the same state to offset itself.
 
 ## Deliberate scope cuts
 
