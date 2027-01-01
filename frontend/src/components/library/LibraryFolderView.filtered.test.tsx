@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -21,10 +22,15 @@ let paginated: boolean
 let setParams: ReturnType<typeof useSearchParams>[1]
 let selection: ReturnType<typeof useSelection>
 
+// Hands the router and selection to the tests, after each commit.
 function Probe() {
-  setParams = useSearchParams()[1]
-  selection = useSelection()
-  return <output data-testid="url">{useSearchParams()[0].toString()}</output>
+  const [params, set] = useSearchParams()
+  const current = useSelection()
+  useEffect(() => {
+    setParams = set
+    selection = current
+  })
+  return <output data-testid="url">{params.toString()}</output>
 }
 
 beforeEach(() => {
