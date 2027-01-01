@@ -3118,6 +3118,11 @@ The desktop window is undecorated and the frontend draws the bar (desktop/README
 - **`#root` scrolls, not the document**, under the bar. Pages that scroll the document (Browse) would
   otherwise put the window scrollbar behind the bar and their sticky headers under it. Code that resets
   the page scroll must scroll `#root` too (`BrowseLayout`).
+- **Scroll keys are forwarded** (`lib/rootScrollKeys`). With nothing focused, a browser sends Page Down,
+  Space, the arrows and Home/End to the document, which can't scroll here. A keydown listener scrolls
+  `#root` for just those presses (focus on `<body>` or the title bar) and leaves the rest to the browser.
+  `#root` is deliberately not kept focused: code that reads "focus is on `<body>`" as "nothing is focused"
+  would stop working. Forwarded presses scroll at once, without the browser's smooth animation.
 - **Above modal layers.** The bar keeps `pointer-events` on and stops `pointerdown`/`focusin` from
   reaching the document, so Radix layers don't take a click on it as a click outside. It does not stop
   `mousedown`, which the shell's window dragging needs. Radix popups get a `collisionPadding` for the bar.

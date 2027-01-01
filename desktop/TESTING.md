@@ -194,6 +194,7 @@ desktop, not Xvfb), and record each.
 | T-11 | With a dialog, then the image viewer open: minimize, maximize, drag. | The controls work; the dialog or viewer stays open. | Not run | Not run |
 | T-12 | Navigate a few pages; use Back and Forward to the ends. | They follow the history and are disabled at each end. | Not run | Not run |
 | T-13 | Minimize, restore from the taskbar; check the title in the taskbar and Alt+Tab. | "Packrat — <server>" as before. | Partial 2027-01-01: minimize and restore only | Partial 2027-01-01 (Xvfb): minimize only |
+| T-14 | On Browse, without clicking in the page first, press Page Down, Space, Shift+Space, the arrows, End and Home. Repeat after opening an item, after the bar's Back and Forward, and after closing a dialog. | The page scrolls each time, as on the web; Space still presses a focused button. | Not run in the shell (passed in Chromium, 2027-01-01) | Not run in the shell |
 
 ### Two-factor login and sessions
 

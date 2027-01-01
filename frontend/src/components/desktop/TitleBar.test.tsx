@@ -48,6 +48,31 @@ describe("where the title bar exists", () => {
     expect(document.documentElement).toHaveAttribute("data-titlebar")
   })
 
+  it("forwards scroll keys to #root on desktop only, until unmounted", async () => {
+    const root = document.createElement("div")
+    root.id = "root"
+    Object.defineProperty(root, "scrollHeight", { value: 2000 })
+    Object.defineProperty(root, "clientHeight", { value: 500 })
+    root.scrollTo = vi.fn()
+    document.body.append(root)
+    const pageDown = () => fireEvent.keyDown(document.body, { key: "PageDown" })
+
+    await mount() // the web app
+    pageDown()
+    expect(root.scrollTo).not.toHaveBeenCalled()
+
+    enterTauri()
+    await mount()
+    pageDown()
+    expect(root.scrollTo).toHaveBeenCalledTimes(1)
+
+    act(() => unmount())
+    unmount = () => {}
+    pageDown()
+    expect(root.scrollTo).toHaveBeenCalledTimes(1)
+    root.remove()
+  })
+
   it.each([
     ["the web app", () => {}],
     ["the Android app", () => enterTauri("android")],
