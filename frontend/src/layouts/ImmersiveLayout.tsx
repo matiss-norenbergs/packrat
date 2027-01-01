@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom"
 import { Toaster } from "@/components/ui/sonner"
+import { TitleSearch } from "@/components/desktop/search/TitleSearch"
 import { useAuthStatus } from "@/hooks/useAuth"
 import { isBrowseOnlyApp } from "@/lib/appMode"
 import { BrowseOnlyRedirect } from "@/components/BrowseOnlyRedirect"
@@ -35,6 +36,7 @@ function AuthedImmersiveLayout() {
     <div className="min-h-app w-full bg-background text-foreground">
       <Outlet />
       <Toaster />
+      <TitleSearch />
     </div>
   )
 }

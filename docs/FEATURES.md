@@ -57,6 +57,31 @@ while a dialog, panel or menu is open; **Ctrl+B** does nothing then, nor while t
 The drawer of a narrow window is always full width with labels. The web UI and the Android app have no
 collapsing.
 
+**Search.** The title bar has a **Search Packrat** box in the middle, on every signed-in screen including
+Browse and the players; click it or press **Ctrl+K** (also while typing in another field, but not while a
+dialog, panel or menu is open, or in fullscreen). A list opens under it over a dimmed page; the title bar
+stays usable. **Up** / **Down** move (wrapping), **Enter** opens, **Esc** closes and returns focus to where
+it was; a click outside, **Tab**, another page, **Back** / **Forward** or a dialog close it too, and the
+typed text is dropped. It is not on the connect, login, loading or error screens.
+
+- With nothing typed: **Recently played** (up to 5 items, most recent first, only ones actually played),
+  then **Go to** (Downloads, Library, Collections, Browse Library, Settings).
+- With text: **Pages** (names that match; the same pages the sidebar shows), **Library** (the top 3 of the
+  Library's own search, in the Library's sort order), **Collections**, **Artists** and **Tags** (up to 3 each,
+  names that contain the text, with their item counts), then **See all results** (`/library?q=…`). Empty
+  groups are hidden. While the search runs the Library group says **Searching…**; a failed request offers
+  **Try again**.
+- An item opens its page (the Browse player when you are on Browse). A collection opens in the Library
+  (its Browse page when on Browse), an artist as the Library's artist filter (the artist's Browse page when
+  on Browse or when the Library is in the Folders view, which has no artist filter), a tag as the Library's
+  tag filter.
+- **Folders view limit:** the Library's Folders view filters only the folder you are in, so there **See all
+  results** and a tag show only matching items that are in no collection.
+- **Privacy:** private items have blurred thumbnails and hashed titles, and private collections, artists and
+  tags hashed names, until the page's **Reveal all** is on. Hovering never reveals. Browse pages have no
+  such switch, so there they are always masked, whatever Browse's own blur preference says. Nothing typed or
+  found is saved on the device.
+
 **Several servers.** The app keeps a list of saved servers ("profiles": a name, an address and when it
 was last used) and talks to one at a time; each profile has its own login, so switching back to a
 server you were signed in to needs no password. The sidebar footer shows the current server's name
