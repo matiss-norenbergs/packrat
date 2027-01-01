@@ -54,7 +54,7 @@ describe("CollapsiblePanel below md", () => {
     expect(scrim()).toBeInTheDocument()
     expect(scrim()).toHaveAttribute("tabindex", "-1")
     const root = notch().parentElement!
-    expect(root).toHaveClass("max-md:fixed", "max-md:h-dvh", "max-md:bg-background", "max-md:translate-x-0")
+    expect(root).toHaveClass("max-md:fixed", "max-md:h-app", "max-md:bg-background", "max-md:translate-x-0")
     expect(root.className).not.toContain("max-md:invisible")
     expect(root.className).toContain("max-md:w-[min(20rem,85vw)]")
     expect(container.firstElementChild!.children[1]).not.toHaveClass("gap-4")

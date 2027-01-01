@@ -171,7 +171,7 @@ export function ThumbnailGalleryDialog({ item, open, onOpenChange }: ThumbnailGa
             ref={contentRef}
             data-slot="dialog-content"
             tabIndex={-1}
-            className="fixed inset-0 z-50 flex flex-col bg-background outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+            className="fixed inset-x-0 top-(--titlebar-height) bottom-0 z-50 flex flex-col bg-background outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
             onOpenAutoFocus={(e) => {
               armFocusReturn()
               // Focus the dialog itself (not the menu's trigger behind it, nor its first control: the "About this

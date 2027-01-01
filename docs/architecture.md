@@ -3104,6 +3104,26 @@ sit in `MEDIA_ROOT`. The `.mp4`/`.mp3` variants are inert (served as media under
 exactly what the header fix neutralises (it downloads, and would be sandboxed anyway). The result depends on
 yt-dlp's version (its extension safety list is its own), so the headers are the real defence, not this table.
 
+## Desktop title bar
+
+The desktop window is undecorated and the frontend draws the bar (desktop/README.md → *Title bar*).
+
+- **Its own React root** (`lib/mountTitleBar`, called in `main.tsx` before the keychain wait). The window
+  has no native frame, so the controls must outlive everything else: a slow token load, the connect
+  screen, the route error screen and even an uncaught render error in the app.
+- **One CSS variable.** `--titlebar-height` is 0 except under `html[data-titlebar]`. Anything that fills
+  the screen uses `h-app` / `min-h-app` (the dynamic viewport less the bar) instead of `h-dvh` /
+  `min-h-dvh`; fixed full-screen layers start at `top-(--titlebar-height)`; dialogs centre in, and cap
+  their height to, the room below the bar. On the web and Android all of these compute as before.
+- **`#root` scrolls, not the document**, under the bar. Pages that scroll the document (Browse) would
+  otherwise put the window scrollbar behind the bar and their sticky headers under it. Code that resets
+  the page scroll must scroll `#root` too (`BrowseLayout`).
+- **Above modal layers.** The bar keeps `pointer-events` on and stops `pointerdown`/`focusin` from
+  reaching the document, so Radix layers don't take a click on it as a click outside. It does not stop
+  `mousedown`, which the shell's window dragging needs. Radix popups get a `collisionPadding` for the bar.
+- **Back/Forward** count React Router's `history.state.idx` (`lib/historyNav`); the Navigation API's
+  `canGoForward` isn't available in every WebKitGTK we run on.
+
 ## Deliberate scope cuts
 
 Still intentionally out of scope, not forgotten:

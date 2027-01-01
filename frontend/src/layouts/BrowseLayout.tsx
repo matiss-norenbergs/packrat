@@ -41,6 +41,8 @@ function AuthedBrowseLayout() {
   // rows/grid opens already scrolled past the player.
   useEffect(() => {
     window.scrollTo(0, 0)
+    // The desktop app scrolls #root instead, below its title bar (globals.css); a no-op elsewhere.
+    document.getElementById("root")?.scrollTo?.(0, 0)
   }, [location.pathname])
 
   // The single-item player (/browse/:id) goes edge-to-edge, full viewport
@@ -61,7 +63,7 @@ function AuthedBrowseLayout() {
   return (
     <MiniPlayerProvider>
       {/* dvh: a phone's collapsing browser bars make the large viewport (vh) taller than what is visible. */}
-      <div className="min-h-dvh w-full bg-background text-foreground">
+      <div className="min-h-app w-full bg-background text-foreground">
         {!isSingleItemView && <BrowseHeader />}
         <BrowseMain />
         <Toaster />

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
+import { titleBarCollisionPadding } from "@/lib/titleBar"
 import { cn } from "@/lib/utils"
 
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
@@ -20,6 +21,7 @@ function PopoverContent({
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        collisionPadding={titleBarCollisionPadding()}
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}

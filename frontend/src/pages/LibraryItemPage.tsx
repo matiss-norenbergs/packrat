@@ -32,7 +32,7 @@ export function LibraryItemPage() {
   if (isLoading) {
     return (
       <div>
-        <div className="-m-4 h-[calc(100dvh-3.5rem)] md:-m-6 md:h-dvh">
+        <div className="-m-4 h-[calc(100dvh-3.5rem-var(--titlebar-height))] md:-m-6 md:h-app">
           <Skeleton className="h-full w-full rounded-none" />
         </div>
         <div className="space-y-2 pt-6">
@@ -84,7 +84,7 @@ export function LibraryItemPage() {
         backTo={backTo}
         fromKey={fromKey}
         basePath="/library"
-        playerHeightClass="h-[calc(100dvh-3.5rem)] md:h-dvh"
+        playerHeightClass="h-[calc(100dvh-3.5rem-var(--titlebar-height))] md:h-app"
       />
     </RevealAllProvider>
   )

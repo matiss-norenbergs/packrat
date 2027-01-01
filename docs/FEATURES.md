@@ -30,6 +30,19 @@ The web UI does the same: a session that was revoked from another device, expire
 password change returns to the login screen on the next failed request (or, on an idle page, within
 about 30 s of the live connection dropping), and no library data stays on screen.
 
+**Title bar.** The desktop window has no native title bar; the app draws one across the top, in the
+sidebar's colors (so it follows the theme and accent). On the left are the Packrat logo and **Back** /
+**Forward**; on the right **Minimize**, **Maximize** (**Restore** while maximized, however the window got
+there) and **Close**, which turns red on hover. The empty space drags the window and a double click on
+it maximizes or restores. Close does what the native button did, so with **Close to tray** on it hides
+the window. Back and Forward move through the pages visited in the app and are disabled when there is
+nowhere to go, on the connect screen, and while a dialog, panel or menu is open. The window buttons and
+dragging keep working with a dialog or viewer open, without closing it. The bar is on every screen
+(including while the app is loading and the error screens) and hidden while a video or image is
+fullscreen. It is 38 px tall, 44 px on a touch screen. The window title (taskbar, Alt+Tab) is set as
+before. Windows 11 **Snap Layouts** do not appear when hovering Maximize; snapping by dragging to a
+screen edge or with Win+arrows works. The web UI and the Android app have no such bar.
+
 **Several servers.** The app keeps a list of saved servers ("profiles": a name, an address and when it
 was last used) and talks to one at a time; each profile has its own login, so switching back to a
 server you were signed in to needs no password. The sidebar footer shows the current server's name

@@ -46,7 +46,7 @@ function AuthedAppLayout() {
       <LibrarySortProvider>
         <LibraryReturnProvider>
           <FloatingActionDock>
-            <div className="flex h-dvh w-full flex-col bg-background text-foreground md:flex-row">
+            <div className="flex h-app w-full flex-col bg-background text-foreground md:flex-row">
               <MobileNav />
               <Sidebar />
               <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6">

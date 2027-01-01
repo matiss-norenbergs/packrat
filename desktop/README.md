@@ -110,7 +110,18 @@ isn't wired up yet.
 
 ## How it fits together
 
-- **Window** — built in `src-tauri/src/main.rs` (not just declared in `tauri.conf.json`) so it can
+- **Title bar** — the window is created with `decorations: false` (`tauri.conf.json`) and the frontend
+  draws the bar (`components/desktop/TitleBar.tsx`, mounted by `lib/mountTitleBar.tsx` in a React root
+  of its own, before the app loads anything, so no screen is without window controls). Dragging and
+  double-click-to-maximize come from `data-tauri-drag-region`; the buttons need
+  `core:window:allow-start-dragging` / `allow-minimize` / `allow-toggle-maximize` / `allow-close`.
+  Close calls `close()`, so `CloseRequested` fires as for the native button and close-to-tray applies.
+  Resizing from the edges and corners is Tauri's own handling of undecorated windows (a hit-test child
+  window on Windows, a 5 px inset on Linux). The window-state plugin is configured **without**
+  `DECORATIONS`: state saved by an earlier version says "decorated" and would bring the native bar back.
+  **Windows 11 Snap Layouts** do not appear on hover of a custom Maximize button; we accept that rather
+  than add a plugin. macOS gets the same bar (no traffic lights); untested, like the rest of macOS.
+- **Window** — built in `src-tauri/src/lib.rs` (not just declared in `tauri.conf.json`) so it can
   carry a download handler: downloads land in the download folder (the OS Downloads folder unless one
   was chosen in Settings → Desktop → Downloads; never overwriting an existing file, and keeping the name the server sent: WebView2 numbers a name that
   exists in the system Downloads folder before we see it — `backup (1).json` — so a trailing ` (N)` is

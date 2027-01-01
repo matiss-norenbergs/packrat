@@ -51,7 +51,7 @@ export function FrameMatchDialog({ item, mode, open, onOpenChange }: FrameMatchD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[80vw] max-h-[90vh] min-w-0 overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="sm:max-w-[80vw] max-h-[calc(90vh-var(--titlebar-height))] min-w-0 overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{isDone ? "Match found" : "Finding matching frame"}</DialogTitle>
           <DialogDescription>

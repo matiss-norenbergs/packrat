@@ -202,7 +202,7 @@ export function ThumbnailPickerDialog({ item, open, onOpenChange, options }: Thu
   // frame's proportions, cropping tiles into near-squares — the smaller of
   // the two is used via min() so it only shrinks below the aspect cap on
   // short viewports.
-  const budgetHeight = `calc((90vh - 13rem - ${(rows - 1) * 0.75}rem) / ${rows})`
+  const budgetHeight = `calc((90vh - var(--titlebar-height) - 13rem - ${(rows - 1) * 0.75}rem) / ${rows})`
   const rowHeight = scrollable ? aspectCapHeight : `min(${budgetHeight}, ${aspectCapHeight})`
 
   const handleGetNewFrames = () => {
@@ -243,7 +243,7 @@ export function ThumbnailPickerDialog({ item, open, onOpenChange, options }: Thu
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[95vw] max-h-[calc(90vh-var(--titlebar-height))] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Choose a thumbnail</DialogTitle>
           <DialogDescription>

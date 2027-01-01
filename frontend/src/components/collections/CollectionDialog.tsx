@@ -152,7 +152,7 @@ export function CollectionDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-3xl max-h-[calc(85vh-var(--titlebar-height))] overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
           <div className="flex items-center gap-1">
             <DialogTitle>{isEdit ? "Edit Collection" : "New Collection"}</DialogTitle>

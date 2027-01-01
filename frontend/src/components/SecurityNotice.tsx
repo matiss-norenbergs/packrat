@@ -14,7 +14,7 @@ export function SecurityNotice() {
   return (
     <div
       role="status"
-      className="fixed top-4 left-1/2 z-[100] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm shadow-lg"
+      className="fixed top-[calc(var(--titlebar-height)+1rem)] left-1/2 z-[100] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm shadow-lg"
     >
       <ShieldAlert className="h-4 w-4 shrink-0 text-warning" />
       <span className="min-w-0 flex-1">
