@@ -13,7 +13,8 @@ Maintenance notes:
 -->
 
 ## 2027-01-01
-- **Search from the desktop app's title bar** (**Ctrl+K**): pages, library items, collections, artists and tags in one list, with recently played items before you type. Private names and thumbnails stay masked. In the Library's Folders view "See all results" covers only items in no collection. The web and Android apps are unchanged, and there is no API change.
+- **Filtering in the Library's Folders view looks in subfolders too** (web and desktop): with a search, tag or year filter, the view lists every match in the open folder and everything below it, without folder tiles; at Root that is the whole library. The year filter was ignored there before. Setting or changing a filter there now drops the selection, so bulk actions never reach hidden items. Without a filter nothing changes, and there is no API change.
+- **Search from the desktop app's title bar** (**Ctrl+K**): pages, library items, collections, artists and tags in one list, with recently played items before you type. Private names and thumbnails stay masked. The web and Android apps are unchanged, and there is no API change.
 - **The desktop app's sidebar can collapse** into a narrow icon rail, from a button in the title bar or with **Ctrl+B**, to give pages more room; the choice is remembered. The web and Android apps are unchanged.
 - **The desktop app has its own title bar** (Windows and Linux) in place of the native one: a slim bar in the sidebar's colors with the logo, **Back** and **Forward**, and the window buttons. It is on every screen, including loading, login and error screens. On Windows 11 hovering Maximize shows no Snap Layouts (dragging to a screen edge and Win+arrows still snap). A saved window state from an earlier version does not bring the native bar back. The web and Android apps are unchanged.
 

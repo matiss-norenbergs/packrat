@@ -75,8 +75,6 @@ typed text is dropped. It is not on the connect, login, loading or error screens
   (its Browse page when on Browse), an artist as the Library's artist filter (the artist's Browse page when
   on Browse or when the Library is in the Folders view, which has no artist filter), a tag as the Library's
   tag filter.
-- **Folders view limit:** the Library's Folders view filters only the folder you are in, so there **See all
-  results** and a tag show only matching items that are in no collection.
 - **Privacy:** private items have blurred thumbnails and hashed titles, and private collections, artists and
   tags hashed names, until the page's **Reveal all** is on. Hovering never reveals. Browse pages have no
   such switch, so there they are always masked, whatever Browse's own blur preference says. Nothing typed or
@@ -441,6 +439,15 @@ not per-browser):
   browser-back support for navigating up. With privacy on, a private folder tile shows a lock next to its name
   (primary color, tooltip "Private"); a folder that only inherits privacy from an ancestor shows a muted lock
   with the tooltip "Inherited from <ancestor>".
+  - **Filtering in Folders:** while a search, tag or year filter is set, the folder tiles are hidden and the view lists
+    every matching item in the open folder **and all folders below it** as one flat list; at Root that is the whole
+    library, items in no collection included. The breadcrumb stays and shows where the filter is looking (clicking a
+    crumb keeps the filter and changes that scope), and the footer counts the matches. Nothing matching says "No library
+    items match these filters." Clearing the filters brings back the folder's own tiles and items. **Hide ghost items**
+    alone does not flatten the view.
+  - **Selection in Folders:** setting, changing or clearing a filter there (Hide ghost items included, while filtering)
+    drops the selection, so Bulk operations never reach a hidden folder tile or an item the list no longer shows. Paging
+    and sorting keep it, and so does moving between folders without a filter.
 - **List** — a table of the current page (see [List view](#list-view) below). It always ends in the table footer: with
   pagination off it is count-only ("N items", no page buttons).
 - **Showcase** — one large card per row (never side by side), centered and at most about 1100 px wide, each showing the item's
@@ -580,7 +587,7 @@ The list is the shared table (see [Table layouts](#table-layouts) below) with th
   (Filename, Sequence #) is kept in the layout and can be saved, but no header shows an arrow for it.
 - **Selection** works like the other tables: a click selects only that row, **ctrl / cmd** click adds or removes a row,
   **shift** click selects the range, dragging over rows selects them, the row checkboxes add or remove one, and the header checkbox
-  selects the page (unchecking it clears everything). The selection lives in the Library and survives paging, searching, sorting and
+  selects the page (unchecking it clears everything). The selection lives in the Library and survives paging, searching (except in the Folders view, see [View modes](#library)), sorting and
   filters: the checkboxes and ctrl / cmd click **accumulate across pages**, while a plain click, a drag, a shift range and the
   header checkbox **replace the whole selection, including any selected collections**. The toolbar and the footer ("N items · M
   selected") show the same number, which also counts selected collections' items.
