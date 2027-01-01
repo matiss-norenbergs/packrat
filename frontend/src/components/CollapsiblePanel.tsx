@@ -250,7 +250,7 @@ export function CollapsiblePanel({
         tabIndex={belowMd ? -1 : undefined}
         className={cn(
           "outline-none md:contents",
-          "max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-[45] max-md:h-dvh max-md:w-[min(20rem,85vw)] max-md:border-l max-md:bg-background",
+          "max-md:fixed max-md:top-(--titlebar-height) max-md:bottom-0 max-md:right-0 max-md:z-[45] max-md:h-app max-md:w-[min(20rem,85vw)] max-md:border-l max-md:bg-background",
           "max-md:transition-[transform,visibility] max-md:duration-300 max-md:ease-in-out motion-reduce:transition-none",
           open ? "max-md:translate-x-0 max-md:shadow-xl" : "max-md:invisible max-md:translate-x-full",
         )}

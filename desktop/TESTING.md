@@ -174,6 +174,28 @@ Needs a published release newer than the installed build, or an older/newer serv
 | W-83 | Start the server again. | The banner clears by itself and the app works without a restart. | Pass 2026-10-24 v0.18.1 — cleared within ~8 s of the restart |
 | W-84 | Quit, stop the server, relaunch. | "Can't reach the server" with **Retry** and **Change server**; Retry works once the server is back. | Pass 2026-10-24 v0.18.1 |
 
+### Title bar (Windows and Linux)
+
+The window has no native frame (desktop/README.md → *Title bar*). Run on Windows and on Linux (a real
+desktop, not Xvfb), and record each.
+
+| ID | Steps | Expected | Windows | Linux |
+| --- | --- | --- | --- | --- |
+| T-01 | Start the app. Visit the connect, login, a library, Browse, player and compare pages; stop the server and relaunch. | One title bar on every screen, none native; nothing cut off and no extra scrollbar. | Partial 2027-01-01: connect, dashboard and player in the shell; other screens only in a browser | Partial 2027-01-01 (Xvfb): connect screen only |
+| T-02 | Drag the bar's empty area (and the logo). | The window moves. | Not run | Pass 2027-01-01 (Xvfb + openbox) |
+| T-03 | Double-click the empty area, then again. | Maximizes, then restores. | Pass 2027-01-01 (debug-port input) | Pass 2027-01-01 (Xvfb + openbox) |
+| T-04 | Drag the window to the top edge and to a side; drag it off again. Use Win+Up/Down/Left/Right (Linux: the desktop's shortcuts). | Snapping works; the middle button's icon reads Restore exactly when maximized. (Windows: hovering Maximize shows no Snap Layouts — expected.) | Partial 2027-01-01: icon follows a maximize made by the OS; snapping not run | Partial 2027-01-01: icon follows a window-manager maximize; snapping not run |
+| T-05 | Resize from each edge and each corner; try to make it smaller than 800x560. | All eight resize, with the right cursor; it stops at 800x560. On Windows also check the top edge over the buttons. | Partial 2027-01-01: all edges and corners hit-test correctly; no real drag | Partial 2027-01-01 (openbox): all eight resize, stops at 800x560; cursors not checked |
+| T-06 | Maximized: move the pointer to the top-right corner of the screen and click. | The window closes (or hides to the tray). | Not run | Pass 2027-01-01 (Xvfb + openbox) |
+| T-07 | Press Close with **Close to tray** on, restore from the tray; turn it off and press Close. | Hides; then exits. | Partial 2027-01-01: hides and exits; restored by a second launch, not from the tray | Partial 2027-01-01 (Xvfb): hides and exits; no tray there |
+| T-08 | **Upgrade:** install the previous release, move and resize the window, quit; install this build and start it. Then check `.window-state.json` still has `"decorated": true`. | Same position, and no native title bar. | Pass 2027-01-01 with a seeded old-format state file, not a released installer | Pass 2027-01-01 (Xvfb) with state written by a shell built from the previous Rust code |
+| T-09 | Maximize, quit, start again; restore. | Starts maximized, restores to the earlier size and place. | Pass 2027-01-01 (maximized by the OS) | Not run |
+| T-10 | Make a video fullscreen (button and `f`), then leave. Same in compare play. | The bar and the taskbar are gone in fullscreen (no strip left); both return. | Partial 2027-01-01: player button only (window 1920x1080, no bar) | Not run |
+| T-11 | With a dialog, then the image viewer open: minimize, maximize, drag. | The controls work; the dialog or viewer stays open. | Not run | Not run |
+| T-12 | Navigate a few pages; use Back and Forward to the ends. | They follow the history and are disabled at each end. | Not run | Not run |
+| T-13 | Minimize, restore from the taskbar; check the title in the taskbar and Alt+Tab. | "Packrat — <server>" as before. | Partial 2027-01-01: minimize and restore only | Partial 2027-01-01 (Xvfb): minimize only |
+| T-14 | On Browse, without clicking in the page first, press Page Down, Space, Shift+Space, the arrows, End and Home. Repeat after opening an item, after the bar's Back and Forward, and after closing a dialog. | The page scrolls each time, as on the web; Space still presses a focused button. | Not run in the shell (passed in Chromium, 2027-01-01) | Not run in the shell |
+
 ### Two-factor login and sessions
 
 Needs 2FA enabled on the server account (Settings → Account).

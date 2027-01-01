@@ -41,7 +41,7 @@ export function CollectionCoverDialog({ collectionId, open, onOpenChange }: Coll
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-[95vw]" aria-describedby={undefined}>
+      <DialogContent className="flex max-h-[calc(90vh-var(--titlebar-height))] flex-col overflow-hidden sm:max-w-[95vw]" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Pick cover art</DialogTitle>
         </DialogHeader>

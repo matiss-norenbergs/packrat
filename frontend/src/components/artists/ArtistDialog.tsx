@@ -130,7 +130,7 @@ export function ArtistDialog({ open, onOpenChange, artist }: ArtistDialogProps) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("flex max-h-[94vh] flex-col overflow-hidden", isEdit ? "sm:max-w-xl" : "sm:max-w-sm")} aria-describedby={undefined}>
+      <DialogContent className={cn("flex max-h-[calc(94vh-var(--titlebar-height))] flex-col overflow-hidden", isEdit ? "sm:max-w-xl" : "sm:max-w-sm")} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Artist" : "New Artist"}</DialogTitle>
         </DialogHeader>

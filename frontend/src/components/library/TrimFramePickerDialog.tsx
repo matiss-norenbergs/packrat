@@ -42,7 +42,7 @@ export function TrimFramePickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[95vw] max-h-[calc(90vh-var(--titlebar-height))] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Pick exact frame</DialogTitle>
           <DialogDescription>

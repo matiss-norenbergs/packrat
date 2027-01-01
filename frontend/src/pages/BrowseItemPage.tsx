@@ -12,7 +12,7 @@ import { isBrowseOnlyApp } from "@/lib/appMode"
 // The player's box: in portrait (a phone held upright, a portrait tablet) a 16:9 player at the top
 // with the description scrolling below it; in landscape (desktop windows, a phone turned sideways)
 // it fills the viewport as before — dvh rather than vh so a phone's browser bars don't cut it off.
-const PLAYER_BOX = "aspect-video landscape:aspect-auto landscape:h-dvh"
+const PLAYER_BOX = "aspect-video landscape:aspect-auto landscape:h-app"
 
 // Mirrors LibraryItemPage.tsx exactly, but stays under BrowseLayout's
 // chrome instead of AppLayout's — see LibraryItemDetail for the shared

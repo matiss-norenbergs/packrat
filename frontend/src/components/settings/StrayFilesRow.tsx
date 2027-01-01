@@ -119,7 +119,7 @@ export function StrayFilesRow() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[85vh] min-w-0 flex-col sm:max-w-3xl">
+        <DialogContent className="flex max-h-[calc(85vh-var(--titlebar-height))] min-w-0 flex-col sm:max-w-3xl">
           <DialogHeader className="shrink-0">
             <DialogTitle>Stray files</DialogTitle>
             <DialogDescription>

@@ -44,7 +44,7 @@ export function CompareThumbnailDialog({ open, onOpenChange, entry }: CompareThu
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-[95vw] max-h-[90vh] min-w-0 overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent className="sm:max-w-[95vw] max-h-[calc(90vh-var(--titlebar-height))] min-w-0 overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <div className="flex min-w-0 items-center gap-1">
               <DialogTitle className="min-w-0">Compare — {entry.itemTitle}</DialogTitle>

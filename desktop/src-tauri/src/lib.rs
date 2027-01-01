@@ -58,12 +58,14 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init());
-    // Size and position only, never visibility: the plugin would otherwise show the window again
-    // right after it was created hidden for a "start minimized" launch.
+    // Never visibility: the plugin would otherwise show the window again right after it was created
+    // hidden for a "start minimized" launch. Never decorations either: the window has none (the
+    // frontend draws the title bar), and state saved by a version that had the native one says
+    // "decorated", which restoring would bring back.
     #[cfg(desktop)]
     let builder = builder.plugin(
         tauri_plugin_window_state::Builder::default()
-            .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+            .with_state_flags(StateFlags::all() - StateFlags::VISIBLE - StateFlags::DECORATIONS)
             .build(),
     );
     let builder = builder.invoke_handler(tauri::generate_handler![

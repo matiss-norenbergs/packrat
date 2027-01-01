@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2027-01-01
+- **The desktop app has its own title bar** (Windows and Linux) in place of the native one: a slim bar in the sidebar's colors with the logo, **Back** and **Forward**, and the window buttons. It is on every screen, including loading, login and error screens. On Windows 11 hovering Maximize shows no Snap Layouts (dragging to a screen edge and Win+arrows still snap). A saved window state from an earlier version does not bring the native bar back. The web and Android apps are unchanged.
+
 ## 2026-12-31
 - **Showcase no longer repeats the thumbnail** — the gallery image marked **Current thumbnail** is left out of an item's mosaic (the next one takes its place), and an item with no other image says "No other gallery images". Only the marker counts, images are not compared. The `galleryPreview` of `GET /api/library` changes accordingly.
 

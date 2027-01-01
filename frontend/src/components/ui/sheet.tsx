@@ -31,7 +31,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-50 flex w-64 flex-col bg-sidebar outline-none",
+          "fixed top-(--titlebar-height) bottom-0 z-50 flex w-64 flex-col bg-sidebar outline-none",
           side === "left" ? "left-0 border-r border-sidebar-border" : "right-0 border-l border-sidebar-border",
           className,
         )}

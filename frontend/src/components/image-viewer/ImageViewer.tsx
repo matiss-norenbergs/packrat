@@ -240,7 +240,7 @@ export function ImageViewer({ images, initialIndex = 0, open, onOpenChange, labe
           // Counts as a dialog for lib/focusReturn (a chain opened from another dialog keeps its focus origin).
           data-slot="dialog-content"
           data-testid="image-viewer"
-          className="fixed inset-0 z-50 flex h-dvh w-full flex-col bg-black text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none"
+          className="fixed inset-x-0 top-(--titlebar-height) bottom-0 z-50 flex h-app w-full flex-col bg-black text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none"
           onKeyDown={(e) => arrowKeyRef.current(e.nativeEvent)}
           onInteractOutside={onInteractOutside}
           onOpenAutoFocus={(e) => {

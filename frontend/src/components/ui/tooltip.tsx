@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
+import { titleBarCollisionPadding } from "@/lib/titleBar"
 import { cn } from "@/lib/utils"
 
 function TooltipProvider({
@@ -39,6 +40,7 @@ function TooltipContent({
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
+        collisionPadding={titleBarCollisionPadding()}
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(

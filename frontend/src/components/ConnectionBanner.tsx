@@ -19,7 +19,7 @@ export function ConnectionBanner() {
   return (
     <div
       role="status"
-      className="fixed left-1/2 top-3 z-[100] flex -translate-x-1/2 items-center gap-3 rounded-full border border-warning/50 bg-card px-4 py-2 text-sm shadow-lg"
+      className="fixed left-1/2 top-[calc(var(--titlebar-height)+0.75rem)] z-[100] flex -translate-x-1/2 items-center gap-3 rounded-full border border-warning/50 bg-card px-4 py-2 text-sm shadow-lg"
     >
       <Loader2 className="h-4 w-4 shrink-0 animate-spin text-warning" />
       <span>Can't reach the server — retrying…</span>

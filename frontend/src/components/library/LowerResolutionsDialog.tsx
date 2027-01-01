@@ -80,7 +80,7 @@ export function LowerResolutionsDialog({ items, ids, collectionIds = [], open, o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[calc(90dvh-var(--titlebar-height))] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Generate lower resolutions</DialogTitle>
           <DialogDescription>

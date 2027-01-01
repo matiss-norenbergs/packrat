@@ -147,7 +147,7 @@ export function TrimLibraryItemDialog({ item, open, onOpenChange }: TrimLibraryI
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="sm:max-w-[95vw] max-h-[95vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[95vw] max-h-[calc(95vh-var(--titlebar-height))] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Trim</DialogTitle>
             <DialogDescription>

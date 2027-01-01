@@ -192,7 +192,7 @@ export function FrameMatchingPage() {
       />
 
       <Dialog open={reviewing != null} onOpenChange={(open) => !open && setReviewingId(null)}>
-        <DialogContent className="sm:max-w-[80vw] max-h-[90vh] min-w-0 overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent className="sm:max-w-[80vw] max-h-[calc(90vh-var(--titlebar-height))] min-w-0 overflow-y-auto" aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Match found</DialogTitle>
           </DialogHeader>
