@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2027-01-01
+- **The desktop app's sidebar can collapse** into a narrow icon rail, from a button in the title bar or with **Ctrl+B**, to give pages more room; the choice is remembered. The web and Android apps are unchanged.
 - **The desktop app has its own title bar** (Windows and Linux) in place of the native one: a slim bar in the sidebar's colors with the logo, **Back** and **Forward**, and the window buttons. It is on every screen, including loading, login and error screens. On Windows 11 hovering Maximize shows no Snap Layouts (dragging to a screen edge and Win+arrows still snap). A saved window state from an earlier version does not bring the native bar back. The web and Android apps are unchanged.
 
 ## 2026-12-31

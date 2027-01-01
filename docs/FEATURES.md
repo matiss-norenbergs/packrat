@@ -43,6 +43,20 @@ fullscreen. It is 38 px tall, 44 px on a touch screen. The window title (taskbar
 before. Windows 11 **Snap Layouts** do not appear when hovering Maximize; snapping by dragging to a
 screen edge or with Win+arrows works. The web UI and the Android app have no such bar.
 
+**Collapsible sidebar.** In the desktop app a button in the title bar, between the logo and **Back**
+(**Collapse sidebar** / **Expand sidebar**), or **Ctrl+B**, turns the sidebar into a narrow icon rail
+(52 px) and back; the choice is remembered on this device. The rail has **Browse Library**, one icon per
+page (the same feature switches and settings hide pages), and at the bottom **Actions** (only when host
+actions are configured), the server switcher and **Log out**, which open the same menus and do the same
+things. Every icon has a tooltip to its right and an accessible name. The status dots on **Downloads** and
+**AI Enhancement** stay on their icons, and the tooltip says what they mean. The "Packrat" row and the
+version lines (with their update dot) show only when expanded. The rail scrolls if the window is too short.
+The button is disabled on screens without a sidebar (Browse and its player, compare play, login,
+connect, error screens, and a window zoomed in so far that the menu drawer replaces the sidebar) and
+while a dialog, panel or menu is open; **Ctrl+B** does nothing then, nor while typing in a text field.
+The drawer of a narrow window is always full width with labels. The web UI and the Android app have no
+collapsing.
+
 **Several servers.** The app keeps a list of saved servers ("profiles": a name, an address and when it
 was last used) and talks to one at a time; each profile has its own login, so switching back to a
 server you were signed in to needs no password. The sidebar footer shows the current server's name
