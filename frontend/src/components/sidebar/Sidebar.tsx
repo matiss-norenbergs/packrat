@@ -1,23 +1,5 @@
-import {
-  LayoutDashboard,
-  Download,
-  Library,
-  FolderKanban,
-  GitCompare,
-  Import,
-  History,
-  Settings,
-  ScrollText,
-  Tags,
-  Mic2,
-  Archive,
-  LogOut,
-  MonitorPlay,
-  Rss,
-  ImageUp,
-  ScanSearch,
-} from "lucide-react"
-import { useEffect } from "react"
+import { LogOut, MonitorPlay } from "lucide-react"
+import { useEffect, type ComponentType } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { SidebarServerSwitcher } from "@/components/ServerSwitcher"
 import { PackratLogo } from "@/components/PackratLogo"
@@ -36,6 +18,7 @@ import { cn } from "@/lib/utils"
 import type { ProxyStatus } from "@/types/api"
 import { HostActionsMenu } from "./HostActionsMenu"
 import { NavItem, type NavItemProps } from "./NavItem"
+import { visibleNavPages } from "./navItems"
 import { RailTooltip } from "./RailTooltip"
 import { RAIL_ITEM } from "./railClasses"
 
@@ -43,46 +26,18 @@ import { RAIL_ITEM } from "./railClasses"
 // only used here to build the "view release" link, not to query GitHub.
 const GITHUB_REPO = "matiss-norenbergs/packrat"
 
-const navItems = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/downloads", label: "Downloads", icon: Download, Item: DownloadsNavItem },
-  { to: "/subscriptions", label: "Subscriptions", icon: Rss, requiresFeature: "featureSubscriptionsEnabled" as const },
-  { to: "/import", label: "File Import", icon: Import, requiresFeature: "featureFileImportEnabled" as const },
-  { to: "/library", label: "Library", icon: Library, state: { startAtTop: true } },
-  { to: "/collections", label: "Collections", icon: FolderKanban },
-  { to: "/artists", label: "Artists", icon: Mic2 },
-  { to: "/tags", label: "Tags", icon: Tags },
-  { to: "/compare-list", label: "Compare list", icon: GitCompare, requiresFeature: "featureCompareListEnabled" as const },
-  {
-    to: "/thumbnail-enhancement",
-    label: "AI Enhancement",
-    icon: ImageUp,
-    requiresSetting: "thumbnailEnhancementEnabled" as const,
-    Item: AiEnhancementNavItem,
-  },
-  { to: "/frame-matching", label: "Frame Matching", icon: ScanSearch, requiresFeature: "featureFrameMatchingEnabled" as const },
-  { to: "/history", label: "History", icon: History },
-  { to: "/logs", label: "Logs", icon: ScrollText },
-  { to: "/backup", label: "Backup", icon: Archive },
-  { to: "/settings", label: "Settings", icon: Settings },
-]
+// Pages whose sidebar item shows a live status dot.
+const STATUS_ITEMS: Partial<Record<string, ComponentType<NavItemProps>>> = {
+  "/downloads": DownloadsNavItem,
+  "/thumbnail-enhancement": AiEnhancementNavItem,
+}
 
 export function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
   const logout = useLogout()
   const navigate = useNavigate()
   const { data: settings } = useSettings()
 
-  // A nav item tagged requiresSetting only shows once that setting is known
-  // to be on — hidden both while settings are still loading and once
-  // they're confirmed off, so a feature nobody's enabled doesn't clutter
-  // the nav with a page that'll just tell them to go enable it.
-  // requiresFeature is the opposite default: those pages show unless their
-  // Settings → Features toggle is explicitly off.
-  const visibleNavItems = navItems.filter(
-    (item) =>
-      (!item.requiresSetting || settings?.[item.requiresSetting]) &&
-      (!item.requiresFeature || settings?.[item.requiresFeature] !== false),
-  )
+  const visibleNavItems = visibleNavPages(settings)
 
   const browseLink = (
     <Link
@@ -118,9 +73,10 @@ export function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
           </RailTooltip>
         </div>
         <nav className={cn("flex flex-col gap-1", !collapsed && "px-2")}>
-          {visibleNavItems.map(({ Item = NavItem, ...item }) => (
-            <Item key={item.to} {...item} collapsed={collapsed} />
-          ))}
+          {visibleNavItems.map(({ requiresFeature: _feature, requiresSetting: _setting, ...item }) => {
+            const Item = STATUS_ITEMS[item.to] ?? NavItem
+            return <Item key={item.to} {...item} collapsed={collapsed} />
+          })}
         </nav>
       </div>
       <div className="shrink-0">

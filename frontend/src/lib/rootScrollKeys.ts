@@ -51,6 +51,7 @@ export function installRootScrollKeys(): () => void {
     const inTitleBar = target.closest("[data-slot=titlebar]") !== null
     if (inTitleBar) {
       if (e.key === " ") return // presses the focused button
+      if (target instanceof HTMLInputElement) return // the search box: Home, End and the arrows move its caret
     } else {
       // Anything else that has focus scrolls (or uses the key) by itself, as does a press inside #root that is
       // still there.

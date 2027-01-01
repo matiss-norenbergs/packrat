@@ -57,6 +57,29 @@ while a dialog, panel or menu is open; **Ctrl+B** does nothing then, nor while t
 The drawer of a narrow window is always full width with labels. The web UI and the Android app have no
 collapsing.
 
+**Search.** The title bar has a **Search Packrat** box in the middle, on every signed-in screen including
+Browse and the players; click it or press **Ctrl+K** (also while typing in another field, but not while a
+dialog, panel or menu is open, or in fullscreen). A list opens under it over a dimmed page; the title bar
+stays usable. **Up** / **Down** move (wrapping), **Enter** opens, **Esc** closes and returns focus to where
+it was; a click outside, **Tab**, another page, **Back** / **Forward** or a dialog close it too, and the
+typed text is dropped. It is not on the connect, login, loading or error screens.
+
+- With nothing typed: **Recently played** (up to 5 items, most recent first, only ones actually played),
+  then **Go to** (Downloads, Library, Collections, Browse Library, Settings).
+- With text: **Pages** (names that match; the same pages the sidebar shows), **Library** (the top 3 of the
+  Library's own search, in the Library's sort order), **Collections**, **Artists** and **Tags** (up to 3 each,
+  names that contain the text, with their item counts), then **See all results** (`/library?q=…`). Empty
+  groups are hidden. While the search runs the Library group says **Searching…**; a failed request offers
+  **Try again**.
+- An item opens its page (the Browse player when you are on Browse). A collection opens in the Library
+  (its Browse page when on Browse), an artist as the Library's artist filter (the artist's Browse page when
+  on Browse or when the Library is in the Folders view, which has no artist filter), a tag as the Library's
+  tag filter.
+- **Privacy:** private items have blurred thumbnails and hashed titles, and private collections, artists and
+  tags hashed names, until the page's **Reveal all** is on. Hovering never reveals. Browse pages have no
+  such switch, so there they are always masked, whatever Browse's own blur preference says. Nothing typed or
+  found is saved on the device.
+
 **Several servers.** The app keeps a list of saved servers ("profiles": a name, an address and when it
 was last used) and talks to one at a time; each profile has its own login, so switching back to a
 server you were signed in to needs no password. The sidebar footer shows the current server's name
@@ -416,6 +439,15 @@ not per-browser):
   browser-back support for navigating up. With privacy on, a private folder tile shows a lock next to its name
   (primary color, tooltip "Private"); a folder that only inherits privacy from an ancestor shows a muted lock
   with the tooltip "Inherited from <ancestor>".
+  - **Filtering in Folders:** while a search, tag or year filter is set, the folder tiles are hidden and the view lists
+    every matching item in the open folder **and all folders below it** as one flat list; at Root that is the whole
+    library, items in no collection included. The breadcrumb stays and shows where the filter is looking (clicking a
+    crumb keeps the filter and changes that scope), and the footer counts the matches. Nothing matching says "No library
+    items match these filters." Clearing the filters brings back the folder's own tiles and items. **Hide ghost items**
+    alone does not flatten the view.
+  - **Selection in Folders:** setting, changing or clearing a filter there (Hide ghost items included, while filtering)
+    drops the selection, so Bulk operations never reach a hidden folder tile or an item the list no longer shows. Paging
+    and sorting keep it, and so does moving between folders without a filter.
 - **List** — a table of the current page (see [List view](#list-view) below). It always ends in the table footer: with
   pagination off it is count-only ("N items", no page buttons).
 - **Showcase** — one large card per row (never side by side), centered and at most about 1100 px wide, each showing the item's
@@ -555,7 +587,7 @@ The list is the shared table (see [Table layouts](#table-layouts) below) with th
   (Filename, Sequence #) is kept in the layout and can be saved, but no header shows an arrow for it.
 - **Selection** works like the other tables: a click selects only that row, **ctrl / cmd** click adds or removes a row,
   **shift** click selects the range, dragging over rows selects them, the row checkboxes add or remove one, and the header checkbox
-  selects the page (unchecking it clears everything). The selection lives in the Library and survives paging, searching, sorting and
+  selects the page (unchecking it clears everything). The selection lives in the Library and survives paging, searching (except in the Folders view, see [View modes](#library)), sorting and
   filters: the checkboxes and ctrl / cmd click **accumulate across pages**, while a plain click, a drag, a shift range and the
   header checkbox **replace the whole selection, including any selected collections**. The toolbar and the footer ("N items · M
   selected") show the same number, which also counts selected collections' items.

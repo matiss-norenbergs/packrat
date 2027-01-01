@@ -471,7 +471,12 @@ export function bulkDeleteDownloads(ids: number[]): Promise<BulkDeleteResponse> 
   return postJSON<BulkDeleteResponse>("/downloads/bulk-delete", { ids })
 }
 
-export function fetchLibraryQuery(params: LibraryQueryParams, signal?: AbortSignal): Promise<LibraryListResponse> {
+export function fetchLibraryQuery(
+  params: LibraryQueryParams,
+  signal?: AbortSignal,
+  // "no-store" keeps the response, and with it the searched text in its URL, out of the browser's disk cache.
+  cache?: "no-store",
+): Promise<LibraryListResponse> {
   const search = new URLSearchParams()
   if (params.q) search.set("q", params.q)
   if (params.collectionIds && params.collectionIds.length > 0) search.set("collectionIds", params.collectionIds.join(","))
@@ -489,7 +494,7 @@ export function fetchLibraryQuery(params: LibraryQueryParams, signal?: AbortSign
   if (params.pageSize != null) search.set("pageSize", String(params.pageSize))
   if (params.include) search.set("include", params.include)
   const qs = search.toString()
-  return request<LibraryListResponse>(`/library${qs ? `?${qs}` : ""}`, { signal })
+  return request<LibraryListResponse>(`/library${qs ? `?${qs}` : ""}`, { signal, cache })
 }
 
 export function fetchLibraryFacets(signal?: AbortSignal): Promise<LibraryFacets> {

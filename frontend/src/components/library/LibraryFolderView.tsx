@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo } from "react"
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef } from "react"
 import type { ReactNode } from "react"
 import { ChevronRight, Home } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
@@ -18,8 +18,9 @@ import { LibraryCard, LibraryCardGrid } from "./LibraryCard"
 import { LibraryCardsProvider } from "./LibraryCardsProvider"
 import { LibraryPagination } from "./LibraryPagination"
 import { LibraryScrollView } from "./LibraryScrollView"
+import { useSelectionActions } from "./SelectionContext"
 
-// One cell of the grid: the folder tiles come first, then the items. Keys are prefixed because both kinds share one list.
+// One cell of the grid: the folder tiles (none while filtering) come first, then the items. Keys are prefixed because both kinds share one list.
 type FolderCell = { kind: "folder"; node: CollectionTreeNode } | { kind: "item"; item: LibraryItem }
 const cellKey = (cell: FolderCell) => (cell.kind === "folder" ? `f${cell.node.id}` : `i${cell.item.id}`)
 
@@ -86,12 +87,16 @@ export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemor
   const { key: sortKey, dir: sortDir } = sort
   const tagNames = (searchParams.get("tags") ?? "").split(",").filter(Boolean)
   const hideGhosts = searchParams.get("hideGhosts") === "true"
+  const year = searchParams.get("year") || null
+  // A search, tag or year filter looks through the open folder and everything below it (the whole library at the
+  // root), as one flat list without folder tiles. Without one, the view shows this folder's own contents.
+  const filtering = search.trim() !== "" || tagNames.length > 0 || year != null
   const paginationEnabled = settings?.libraryPaginationEnabled ?? false
   const pageSize = settings?.libraryPageSize || 48
 
   // Back to page 1 whenever the open folder or a filter/search/sort changes
   // underneath the current page.
-  const [page, setPage] = useLibraryPage(JSON.stringify([currentId, search, tagNames.join(","), hideGhosts, sortKey, sortDir]), sortReady)
+  const [page, setPage] = useLibraryPage(JSON.stringify([currentId, search, tagNames.join(","), year, hideGhosts, sortKey, sortDir]), sortReady)
 
   const {
     data,
@@ -99,7 +104,11 @@ export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemor
     isError,
     error,
   } = useLibraryQuery({
-    collectionId: currentId, // null = uncategorized-only (root); number = this folder only
+    // Unfiltered: null = uncategorized only (root), a number = this folder only. Filtered: no collection at the
+    // root (everything), else this folder and its descendants.
+    collectionId: filtering && currentId == null ? undefined : currentId,
+    includeSubcollections: (filtering && currentId != null) || undefined,
+    year: year ? Number(year) : undefined,
     q: search || undefined,
     tags: tagNames.length > 0 ? tagNames : undefined,
     hideGhosts: hideGhosts || undefined,
@@ -110,7 +119,19 @@ export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemor
   }, sortReady)
 
   // Everything that starts a new view at the top (the page is already 1 in the pass that sees a changed filter).
-  const resetKey = JSON.stringify([page, currentId, search, tagNames.join(","), hideGhosts, sortKey, sortDir])
+  const resetKey = JSON.stringify([page, currentId, search, tagNames.join(","), year, hideGhosts, sortKey, sortDir])
+
+  // A bulk action must not reach anything a filtered list doesn't show: a ticked folder (its tile is hidden) or an
+  // item outside the results. So entering, changing or leaving a filter drops the selection. Moving between folders
+  // without one keeps it.
+  const { clear: clearSelection } = useSelectionActions()
+  const filterKey = filtering ? JSON.stringify([currentId, search, tagNames.join(","), year, hideGhosts]) : ""
+  const seenFilterKey = useRef(filterKey)
+  useLayoutEffect(() => {
+    if (seenFilterKey.current === filterKey) return
+    seenFilterKey.current = filterKey
+    clearSelection()
+  }, [filterKey, clearSelection])
 
   const goTo = useCallback(
     (id: number | null) => {
@@ -122,13 +143,13 @@ export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemor
     [searchParams, setSearchParams],
   )
 
-  // The cells: this folder's sub-folders first, then its items.
+  // The cells: this folder's sub-folders first, then its items (only items while filtering).
   const tree = useMemo(() => (collections ? buildCollectionTree(collections) : null), [collections])
   const childNodes = useMemo(() => {
-    if (!tree) return []
+    if (!tree || filtering) return []
     const currentNode = currentId != null ? findNodeById(tree, currentId) : null
     return currentNode ? currentNode.children : tree
-  }, [tree, currentId])
+  }, [tree, currentId, filtering])
   const cells = useMemo<FolderCell[]>(
     () => [
       ...childNodes.map((node): FolderCell => ({ kind: "folder", node })),
@@ -205,7 +226,9 @@ export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemor
         header={<FolderBreadcrumb trail={breadcrumb} loading={false} onNavigate={goTo} />}
         footer={!isEmpty && paginationEnabled && <LibraryPagination page={page} pageSize={pageSize} total={data.total} onPageChange={setPage} />}
       >
-        {grid({ empty: isEmpty ? <p className="text-sm text-muted-foreground">This collection is empty.</p> : undefined })}
+        {grid({ empty: isEmpty ? (
+            <p className="text-sm text-muted-foreground">{filtering ? "No library items match these filters." : "This collection is empty."}</p>
+          ) : undefined })}
       </LibraryScrollView>
     )
   })()

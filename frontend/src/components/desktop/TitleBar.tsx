@@ -8,6 +8,7 @@ import { isLayerOpen, watchLayers } from "@/lib/openLayer"
 import { isTauri, showsConnectScreen } from "@/lib/server"
 import { installSidebarShortcut } from "@/lib/sidebarShortcut"
 import { hasSidebar, subscribeSidebar, toggleSidebar } from "@/lib/sidebarState"
+import { setTitleSearchSlot } from "@/lib/titleSearch"
 import { cn } from "@/lib/utils"
 
 type WindowAction = "minimize" | "toggleMaximize" | "close"
@@ -161,6 +162,13 @@ export function TitleBar() {
           <ArrowRight />
         </TooltipIconButton>
       </div>
+      {/* Where the signed-in app renders the search box (lib/titleSearch). Centred in the window, and narrow
+          enough to leave room to drag by on both sides at the 800px minimum width. */}
+      <div
+        ref={setTitleSearchSlot}
+        data-slot="titlebar-search"
+        className="absolute inset-y-0 left-1/2 flex w-[min(360px,calc(100vw-480px))] -translate-x-1/2 items-center"
+      />
       <div className="ml-auto flex items-stretch">
         <WindowButton label="Minimize window" action="minimize">
           <Minus />
