@@ -43,7 +43,7 @@ export function CollectionFolderTile({
       tabIndex={0}
       onClick={handleActivate}
       onKeyDown={(e) => (e.key === "Enter" ? handleActivate() : undefined)}
-      className="group relative cursor-pointer transition hover:ring-2 hover:ring-primary"
+      className="group @container relative cursor-pointer transition hover:ring-2 hover:ring-primary"
     >
       <Checkbox
         checked={selected}
@@ -59,9 +59,10 @@ export function CollectionFolderTile({
         )}
         aria-label={`Select ${node.name}`}
       />
-      <CardContent className="flex items-center gap-3 p-4">
+      {/* On a narrow tile (a small card size, or a small phone) the text goes under the icon instead of beside it. */}
+      <CardContent className="flex items-center gap-3 p-4 @max-[9.5rem]:flex-col @max-[9.5rem]:items-start @max-[9.5rem]:gap-1 @max-[9.5rem]:p-3 @max-[9.5rem]:pt-8">
         <Folder className="h-8 w-8 shrink-0 text-muted-foreground" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 wrap-anywhere @max-[9.5rem]:w-full">
           <div className="flex items-center gap-1.5">
             <p className="truncate text-sm font-medium">{node.name}</p>
             <PrivateLock collection={node} collections={collections} className="h-3 w-3" />

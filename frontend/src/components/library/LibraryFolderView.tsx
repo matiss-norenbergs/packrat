@@ -2,7 +2,8 @@ import { Fragment, useCallback, useLayoutEffect, useMemo, useRef } from "react"
 import type { ReactNode } from "react"
 import { ChevronRight, Home } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
-import { ResponsiveGrid } from "@/components/responsive-grid"
+import { LIBRARY_PRESETS, ResponsiveGrid } from "@/components/responsive-grid"
+import { useCardSize } from "@/hooks/useCardSize"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCollections } from "@/hooks/useCollections"
 import { useLibraryQuery } from "@/hooks/useLibrary"
@@ -79,6 +80,7 @@ export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemor
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: collections, isLoading: collectionsLoading } = useCollections()
   const { data: settings, isLoading: settingsLoading } = useSettings()
+  const preset = LIBRARY_PRESETS[useCardSize()]
 
   const currentIdParam = searchParams.get("collection")
   const currentId = currentIdParam ? Number(currentIdParam) : null
@@ -173,7 +175,7 @@ export function LibraryFolderView({ scrollMemory }: { scrollMemory?: ScrollMemor
       items={cells}
       getKey={cellKey}
       renderItem={renderCell}
-      columns="library"
+      columns={preset}
       virtualize
       resetKey={resetKey}
       gridClassName="group/lib-grid"

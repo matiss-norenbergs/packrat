@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react"
+import { useCallback, useMemo, useSyncExternalStore } from "react"
 import { columnsAtWidth } from "./columns"
 import type { ColumnPreset } from "./columns"
 
@@ -7,39 +7,44 @@ import type { ColumnPreset } from "./columns"
 // font size is not 16px.
 const query = (minWidth: number) => `(min-width: ${minWidth / 16}rem)`
 
+function countNow(preset: ColumnPreset): number {
+  if (typeof window.matchMedia !== "function") return columnsAtWidth(preset, window.innerWidth)
+  let columns = preset.breakpoints[0].columns
+  for (const step of preset.breakpoints) if (step.minWidth > 0 && window.matchMedia(query(step.minWidth)).matches) columns = step.columns
+  return columns
+}
+
 /**
- * How many columns the preset's CSS grid shows right now, from `matchMedia` on each breakpoint (not `innerWidth`, which
- * counts the scrollbar and so differs from what a media query sees), re-read whenever one of them flips.
+ * How many columns each preset's CSS grid shows right now, from `matchMedia` on each breakpoint (not `innerWidth`, which
+ * counts the scrollbar and so differs from what a media query sees), re-read whenever one of them flips. Keep `presets`
+ * stable (a constant or `useMemo`).
  */
+export function useColumnCounts(presets: readonly ColumnPreset[]): number[] {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (typeof window.matchMedia !== "function") {
+        window.addEventListener("resize", onChange)
+        return () => window.removeEventListener("resize", onChange)
+      }
+      const widths = new Set(presets.flatMap((preset) => preset.breakpoints.map((step) => step.minWidth)))
+      const mqls = [...widths].filter((width) => width > 0).map((width) => window.matchMedia(query(width)))
+      for (const m of mqls) m.addEventListener("change", onChange)
+      return () => {
+        for (const m of mqls) m.removeEventListener("change", onChange)
+      }
+    },
+    [presets],
+  )
+  // A string, so the snapshot only changes when a count does.
+  const counts = useSyncExternalStore(
+    subscribe,
+    () => presets.map(countNow).join(","),
+    () => presets.map((preset) => preset.breakpoints[0].columns).join(","),
+  )
+  return useMemo(() => counts.split(",").map(Number), [counts])
+}
+
 export function useColumnCount(preset: ColumnPreset): number {
-  const lists = useMemo(
-    () =>
-      typeof window.matchMedia === "function"
-        ? preset.breakpoints.map((step) => ({ step, mql: step.minWidth > 0 ? window.matchMedia(query(step.minWidth)) : null }))
-        : null,
-    [preset],
-  )
-  const store = useMemo(
-    () => ({
-      subscribe(onChange: () => void) {
-        if (!lists) {
-          window.addEventListener("resize", onChange)
-          return () => window.removeEventListener("resize", onChange)
-        }
-        const mqls = lists.flatMap((l) => (l.mql ? [l.mql] : []))
-        for (const m of mqls) m.addEventListener("change", onChange)
-        return () => {
-          for (const m of mqls) m.removeEventListener("change", onChange)
-        }
-      },
-      getSnapshot() {
-        if (!lists) return columnsAtWidth(preset, window.innerWidth)
-        let columns = preset.breakpoints[0].columns
-        for (const { step, mql } of lists) if (!mql || mql.matches) columns = step.columns
-        return columns
-      },
-    }),
-    [lists, preset],
-  )
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, () => preset.breakpoints[0].columns)
+  const presets = useMemo(() => [preset], [preset])
+  return useColumnCounts(presets)[0] ?? preset.breakpoints[0].columns
 }

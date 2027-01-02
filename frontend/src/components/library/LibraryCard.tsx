@@ -56,7 +56,7 @@ function BlurredCardThumbnail(props: Omit<ComponentProps<typeof BlurredThumbnail
 }
 
 // `className` is the text style (the Showcase card makes it bigger); the click-to-reveal behavior is the same.
-export function CardTitle({ item, revealed, className = "line-clamp-2 text-sm font-medium" }: { item: LibraryItem; revealed: boolean; className?: string }) {
+export function CardTitle({ item, revealed, className = "line-clamp-2 text-sm font-medium wrap-anywhere" }: { item: LibraryItem; revealed: boolean; className?: string }) {
   const { toggleItem } = useRevealActions()
   const selectionActive = useSelectionActive()
   const number = item.sequenceNumber != null && `${item.sequenceNumber}. `
@@ -109,7 +109,7 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
         if (isSelectionActive()) toggleSelected(item)
       }}
     >
-      <div className="group relative aspect-video w-full bg-muted">
+      <div className="group @container relative aspect-video w-full bg-muted">
         {thumbUrl ? <CardThumbnail item={item} thumbUrl={thumbUrl} revealed={revealed} /> : <MediaTypePlaceholder mediaType={item.mediaType} />}
         {item.status === "ghost" && (
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-background/80 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
@@ -145,7 +145,7 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
               label="Play"
               variant="ghost"
               size="icon"
-              className="pointer-events-none h-12 w-12 rounded-full bg-background/80 opacity-0 backdrop-blur-sm transition-opacity hover:bg-background/90 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
+              className="pointer-events-none h-12 w-12 @max-[9.5rem]:size-9 rounded-full bg-background/80 opacity-0 backdrop-blur-sm transition-opacity hover:bg-background/90 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
               onClick={(e) => {
                 e.stopPropagation()
                 navigateFromHere(`/library/${item.id}`)
@@ -165,8 +165,9 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
         {item.tags.length > 0 && (
           <div className="flex flex-nowrap items-center gap-1 overflow-hidden">
             {visibleTags.map((tag) => (
-              <Badge key={tag} variant="secondary" className="min-w-0 shrink truncate">
-                {maskTag(tag, revealed || !item.blurred)}
+              // The text has its own truncating box: on the badge (a centred flex box) a narrow card cut both ends off.
+              <Badge key={tag} variant="secondary" className="min-w-0 shrink">
+                <span className="truncate">{maskTag(tag, revealed || !item.blurred)}</span>
               </Badge>
             ))}
             {hiddenTags.length > 0 && (
@@ -184,19 +185,19 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
 
         {detailsMode && (
           <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-x-2">
               <span>Collection</span>
-              <span className="truncate text-foreground">{item.collectionName ?? "Uncategorized"}</span>
+              <span className="max-w-full truncate text-foreground">{item.collectionName ?? "Uncategorized"}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-x-2">
               <span>Artist</span>
-              <span className="truncate text-foreground">{item.artistName ? maskArtist(item.artistId, item.artistName, revealed || !item.blurred) : "-"}</span>
+              <span className="max-w-full truncate text-foreground">{item.artistName ? maskArtist(item.artistId, item.artistName, revealed || !item.blurred) : "-"}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-x-2">
               <span>Year</span>
               <span className="text-foreground">{item.year ?? "-"}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-x-2">
               <span>Season/Episode</span>
               <span className="text-foreground">
                 {item.seasonNumber == null && item.sequenceNumber == null
@@ -204,15 +205,15 @@ function LibraryCardImpl({ item }: { item: LibraryItem }) {
                   : `${item.seasonNumber != null ? `S${String(item.seasonNumber).padStart(2, "0")}` : ""}${item.sequenceNumber != null ? `E${String(item.sequenceNumber).padStart(2, "0")}` : ""}`}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-x-2">
               <span>File size</span>
               <span className="text-foreground">{item.fileSizeBytes != null ? formatBytes(item.fileSizeBytes) : "-"}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-x-2">
               <span>Added</span>
               <span className="text-foreground">{new Date(item.downloadedAt).toLocaleDateString()}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-x-2">
               <span>Source URL</span>
               <span className={item.originalUrl ? "text-foreground" : "text-destructive"}>
                 {item.originalUrl ? "Saved" : "Not saved"}

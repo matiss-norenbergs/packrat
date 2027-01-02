@@ -1,7 +1,8 @@
 import { useState } from "react"
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resetFocusReturn } from "@/lib/focusReturn"
+import { LIBRARY_PRESETS, type CardSize } from "./columns"
 import { installLayoutMock } from "@/test/layoutMock"
 import type { LayoutMock } from "@/test/layoutMock"
 import { ResponsiveGrid, VIRTUALIZE_THRESHOLD } from "./ResponsiveGrid"
@@ -153,8 +154,9 @@ describe("columns", () => {
     expect(region().scrollTop).toBeCloseTo(rowTop(66), -1)
     const first = rows().find((r) => r.dataset.firstItem === "198")
     expect(first).toBeTruthy()
-    await setWidth(500) // 2 columns: item 198 starts row 99
-    expect(region().scrollTop).toBeCloseTo(rowTop(99), -1)
+    // Item 200 is still in the top row, so it stays the one to keep (no drifting back to each new row's first item).
+    await setWidth(500) // 2 columns: item 200 starts row 100
+    expect(region().scrollTop).toBeCloseTo(rowTop(100), -1)
   })
 })
 
@@ -275,5 +277,32 @@ describe("states", () => {
     expect(rows()).toHaveLength(0)
     rerender(grid(1000))
     expect(rows().length).toBeGreaterThan(0)
+  })
+
+  it("keeps the same item through several card size changes, until the user scrolls", async () => {
+    const stable = make(1000)
+    const at = (size: CardSize) => <ResponsiveGrid items={stable} getKey={getKey} renderItem={renderRow} columns={LIBRARY_PRESETS[size]} scrollTestId="scroll" estimateRowHeight={ROW} virtualize />
+    const view = render(at(0))
+    scrollTo(rowTop(50)) // item 200 of 4 columns
+    for (const [size, columns] of [[-2, 6], [2, 2], [1, 3], [0, 4]] as const) {
+      await settleScroll()
+      view.rerender(at(size))
+      await settleScroll()
+      expect(region().scrollTop).toBeCloseTo(rowTop(Math.floor(200 / columns)), -1)
+    }
+    // A touch hands the place back to the user: the item they scroll to is the one kept from here on.
+    fireEvent.wheel(region())
+    scrollTo(rowTop(100)) // item 400
+    await settleScroll()
+    view.rerender(at(2))
+    await settleScroll()
+    expect(region().scrollTop).toBeCloseTo(rowTop(200), -1)
+  })
+
+  it("keeps the row below when the top of the region is in the gap between rows", async () => {
+    render(grid(1000))
+    scrollTo(rowTop(50) - GAP / 2) // row 49 is already out of view
+    await setWidth(800)
+    expect(region().scrollTop).toBeCloseTo(rowTop(66), -1)
   })
 })

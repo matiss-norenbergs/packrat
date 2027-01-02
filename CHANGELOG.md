@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2027-01-02
+- **Card size control in the Library** (web and desktop): in the Grid and Folders views, a new floating button opens a slider with five card sizes and a reset; the choice is saved on the device. With the reveal-all button it forms one upright pill.
 - **Page titles are smaller and can be hidden** (web, desktop and mobile widths): management pages have a smaller title with less space around it, and **Settings → Appearance → Show page titles** turns them off on this device. Screen readers still hear the title, and info icons, badges and buttons beside it stay. No API change.
 - **The desktop app's server switcher is in the title bar**, before the window buttons, instead of the sidebar, so it is there on Browse and the players too. The server's version, which was part of the old button, is now under the current server in the switcher's menu. The web and Android apps are unchanged.
 - **Browse has no header of its own in the desktop app**: content starts under the title bar, which shows **Manage library** where the sidebar toggle was. **See all results** in the title bar search now filters Browse when you are on it, and a **Clear** button beside "Results for …" removes the filter. The web and Android apps are unchanged, and there is no API change.

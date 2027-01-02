@@ -16,6 +16,8 @@ export interface ColumnPreset {
   gap: number
   /** A guess at one row's height in px (without the gap) for the windowed grid, until the row has been measured. */
   estimateRowHeight: number
+  /** A closer guess from the column width, used instead of `estimateRowHeight` once the region's width is known. */
+  estimateRowHeightAt?: (columnWidth: number) => number
 }
 
 /**
@@ -24,7 +26,7 @@ export interface ColumnPreset {
  * two stop agreeing.
  */
 export const COLUMN_PRESETS = {
-  /** The Library grid and the Folders view: 2 / 3 / 4 columns, 16px gap. */
+  /** The Library grid and the Folders view at the default card size: 2 / 3 / 4 columns, 16px gap. */
   library: {
     className: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
     breakpoints: [
@@ -64,4 +66,73 @@ export function columnsAtWidth(preset: ColumnPreset, width: number): number {
   let columns = preset.breakpoints[0].columns
   for (const step of preset.breakpoints) if (width >= step.minWidth) columns = step.columns
   return columns
+}
+
+/** The Library's card size steps: negative is smaller cards (more columns), 0 is the default. */
+export const CARD_SIZES = [-2, -1, 0, 1, 2] as const
+export type CardSize = (typeof CARD_SIZES)[number]
+export const DEFAULT_CARD_SIZE: CardSize = 0
+
+// A card is a 16:9 thumbnail over about 100px of text.
+const libraryRowHeightAt = (columnWidth: number) => Math.round((columnWidth * 9) / 16) + 100
+
+/**
+ * The Library's column rule at each card size. The default is `COLUMN_PRESETS.library`, untouched. The other steps also
+ * switch at 360, 1280, 1536, 1920 and 2560px, so that phones and very wide windows get a difference between them.
+ */
+export const LIBRARY_PRESETS: Record<CardSize, ColumnPreset> = {
+  [-2]: {
+    className:
+      "grid grid-cols-2 gap-4 min-[22.5rem]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 min-[120rem]:grid-cols-8 min-[160rem]:grid-cols-10",
+    breakpoints: [
+      { minWidth: 0, columns: 2 },
+      { minWidth: 360, columns: 3 },
+      { minWidth: 640, columns: 4 },
+      { minWidth: 1024, columns: 5 },
+      { minWidth: 1280, columns: 6 },
+      { minWidth: 1536, columns: 7 },
+      { minWidth: 1920, columns: 8 },
+      { minWidth: 2560, columns: 10 },
+    ],
+    gap: 16,
+    estimateRowHeight: 220,
+    estimateRowHeightAt: libraryRowHeightAt,
+  },
+  [-1]: {
+    className:
+      "grid grid-cols-2 gap-4 min-[22.5rem]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 min-[160rem]:grid-cols-7",
+    breakpoints: [
+      { minWidth: 0, columns: 2 },
+      { minWidth: 360, columns: 3 },
+      { minWidth: 640, columns: 4 },
+      { minWidth: 1024, columns: 5 },
+      { minWidth: 1536, columns: 6 },
+      { minWidth: 2560, columns: 7 },
+    ],
+    gap: 16,
+    estimateRowHeight: 240,
+    estimateRowHeightAt: libraryRowHeightAt,
+  },
+  [0]: COLUMN_PRESETS.library,
+  [1]: {
+    className: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
+    breakpoints: [
+      { minWidth: 0, columns: 1 },
+      { minWidth: 640, columns: 2 },
+      { minWidth: 1024, columns: 3 },
+    ],
+    gap: 16,
+    estimateRowHeight: 320,
+    estimateRowHeightAt: libraryRowHeightAt,
+  },
+  [2]: {
+    className: "grid grid-cols-1 gap-4 lg:grid-cols-2",
+    breakpoints: [
+      { minWidth: 0, columns: 1 },
+      { minWidth: 1024, columns: 2 },
+    ],
+    gap: 16,
+    estimateRowHeight: 400,
+    estimateRowHeightAt: libraryRowHeightAt,
+  },
 }
