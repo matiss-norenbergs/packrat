@@ -2425,8 +2425,9 @@ it when nothing is stored; a stored choice wins everywhere.
   (760 x 100 px, narrower on phones) from `<main>`'s top-left corner. It is a background rather than an element, so it sits
   outside the page padding, behind everything, takes no clicks, adds no height or scroll width, needs no `z-index` (sticky
   headers, side panels and the dock are untouched) and, with `background-attachment: local`, scrolls away with the title on
-  pages that scroll as a whole. Peak alpha: 14 % light (13 % Monochrome), 20 % dark. Muted text and the translucent status
-  badge can't take that in light mode, so the badge slot has an opaque backing and muted lines under titles use
+  pages that scroll as a whole. Peak alpha: 6 % light, 9 % dark, with eased stops so it has
+  no visible edge. At the very corner muted text and the translucent status
+  badge still can't take it in light mode, so the badge slot has an opaque backing and muted lines under titles use
   `text-foreground/75`; `contrast.test.ts` covers both. Six pages have an info icon instead of a subtitle (at most two short sentences each):
   Compare list, Frame Matching, History, File Import, Logs (System view only, "About System logs") and AI Enhancement
   (normal state; its wording is one constant, `AI_ENHANCEMENT_INFO`, in `ThumbnailEnhancementPage.tsx`). Every other page has neither.

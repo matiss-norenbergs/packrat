@@ -39,6 +39,18 @@ const ACCENTS =["default", "blue", "red", "green", "yellow", "mono"] as const
 const WAVE_MIN = 1.5
 // The height of the page-title glow (main:has in globals.css).
 const GLOW_HEIGHT = 100
+// Its eased falloff as [distance, share of the peak alpha], read from the gradient's stops.
+const GLOW_STOPS: [number, number][] = [
+  [0, 1],
+  ...[...css.matchAll(/var\(--page-glow\) (\d+)%, transparent\) (\d+)%/g)].map((m): [number, number] => [+m[2] / 100, +m[1] / 100]),
+  [1, 0],
+]
+function glowAt(distance: number) {
+  const i = GLOW_STOPS.findIndex(([d]) => d >= distance)
+  const [d0, a0] = GLOW_STOPS[i - 1]
+  const [d1, a1] = GLOW_STOPS[i]
+  return a0 + ((a1 - a0) * (distance - d0)) / (d1 - d0)
+}
 type Mode = "light" | "dark"
 
 function tokens(mode: Mode, accent: string) {
@@ -222,8 +234,8 @@ describe("color contrast (globals.css tokens)", () => {
       for (const r of rules) expect(r[2], r[1]).not.toContain("backdrop")
     })
 
-    // The page-title glow (main:has in globals.css). Its alpha is the token's at the very corner and falls linearly
-    // to 0 at GLOW_HEIGHT px down. The title row starts within a few px of the corner, so the title and its icons are
+    // The page-title glow (main:has in globals.css). Its alpha is the token's at the very corner and eases to 0 at
+    // GLOW_HEIGHT px down. The title row starts within a few px of the corner, so the title and its icons are
     // checked at the peak. Text under the title (AI Enhancement, "feature is off") is text-foreground/75 because
     // muted-foreground fails there in light mode; it is checked at the peak too.
     it.each(ACCENTS)("%s: title, its icons and the text under it pass over the page-title glow", (accent) => {
@@ -240,13 +252,14 @@ describe("color contrast (globals.css tokens)", () => {
     it.each(ACCENTS)("%s: muted toolbar text passes over what is left of the page-title glow", (accent) => {
       const t = tokens(mode, accent)
       const [r, g, b, peak] = color(t, "page-glow")
-      const glow = over([r, g, b, peak * (1 - 68 / GLOW_HEIGHT)], color(t, "background"))
+      const glow = over([r, g, b, peak * glowAt(68 / GLOW_HEIGHT)], color(t, "background"))
       expect(ratio(color(t, "muted-foreground"), glow)).toBeGreaterThanOrEqual(4.5)
     })
 
-    it("the page-title glow is as tall as the test assumes", () => {
-      expect(css).toContain("radial-gradient(100% 100% at 0 0, var(--page-glow), transparent)")
+    it("the page-title glow has the size and shape the tests assume", () => {
+      expect(css).toMatch(/radial-gradient\(\s*100% 100% at 0 0,\s*var\(--page-glow\),/)
       expect(css).toContain(`background-size: min(760px, 100%) ${GLOW_HEIGHT}px;`)
+      expect(GLOW_STOPS.length).toBeGreaterThan(2) // the sentinel: the stops were parsed
     })
 
     it("--border stays a soft decorative edge (not turned into a control border)", () => {
