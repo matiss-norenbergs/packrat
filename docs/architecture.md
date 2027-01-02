@@ -2413,11 +2413,16 @@ it when nothing is stored; a stored choice wins everywhere.
   list view, Collections, Artists, Tags, Subscriptions and History all use it without changes.
 - **Page header** (`components/ui/page-header.tsx`): every page title is a `PageHeader`, not a hand-rolled `<h1>`. Its root
   is `shrink-0` (the list-page layout rule: header fixed, only the content region scrolls) and holds a `flex items-center gap-2`
-  title row: exactly one `<h1 class="text-2xl font-semibold">` whose text is the `title`, then the optional slots. `info` renders
+  title row: a decorative accent bar, then exactly one `<h1 class="text-lg/6 font-semibold">` whose text is the `title`, then the optional slots. The bar
+  (`data-slot="page-header-bar"`) is a 3x18 px `bg-primary` span with 2 px corners, 9 px before the text: `aria-hidden`, not selectable, a
+  sibling of the `<h1>`, and lower than the 24 px title line, so it adds no height. `--primary` follows theme and accent (Monochrome: black
+  in light, white in dark); `contrast.test.ts` holds it to 3:1 on the page. An inner wrapper's negative margins (`-mt-1 -mb-2 md:-my-2`)
+  take back part of the page padding and gap around the title, so no page layout changed; they are not on the root, where they would
+  override the gap of `space-y-*` pages. `info` renders
   an `md` `InfoPopover` named "About <title>" (`infoLabel` overrides it); it is a *sibling* of the `<h1>`, never inside it, so
   the heading's accessible name stays exactly the title. `badge` sits next to the title (AI Enhancement's instance status),
   `actions` at the right edge (`ml-auto`; Dashboard's settings popover) and `children` under the title row (AI Enhancement's
-  active-item line). With no slots it renders exactly like the bare `<h1>` it replaced. The root carries
+  active-item line). The root carries
   `data-slot="page-header"` for tests. Six pages have an info icon instead of a subtitle (at most two short sentences each):
   Compare list, Frame Matching, History, File Import, Logs (System view only, "About System logs") and AI Enhancement
   (normal state; its wording is one constant, `AI_ENHANCEMENT_INFO`, in `ThumbnailEnhancementPage.tsx`). Every other page has neither.

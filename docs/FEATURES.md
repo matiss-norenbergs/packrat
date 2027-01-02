@@ -307,6 +307,12 @@ it). The sign-in and connect screens work as in the desktop app.
 
 Help (ⓘ) and warning icons show their text on **hover with a mouse** and on **tap with touch** (tap again, tap elsewhere or Escape closes it; Enter/Space work from the keyboard). With touch input the controls listed in "Responsive Browse" (hero Play, home link, search clear, the item page's ⋮, help icons) are at least 44 px to hit; the pages fill the visible height of a mobile browser, so bottom bars stay in view.
 
+## Page titles
+
+Every management page starts with a small title with a short bar in the accent colour before it (black in light and
+white in dark with the Monochrome accent). The bar is decoration only: screen readers hear just the title. Browse, login and
+connect have their own headings.
+
 ## Dashboard
 
 The landing page. Two cards summarize current state at a glance, followed by charts:

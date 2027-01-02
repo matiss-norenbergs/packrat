@@ -11,10 +11,20 @@ describe("PageHeader", () => {
     expect(screen.getAllByRole("heading")).toHaveLength(1)
     expect(h1()).toHaveAccessibleName("Downloads")
     expect(h1()).toHaveTextContent(/^Downloads$/)
-    expect(h1()).toHaveClass("text-2xl", "font-semibold")
+    expect(h1()).toHaveClass("text-lg/6", "font-semibold")
     expect(container.firstElementChild).toHaveClass("shrink-0")
     expect(h1().parentElement).toHaveClass("flex", "items-center", "gap-2")
     expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it("puts a hidden, unselectable accent bar before the title, outside the h1", () => {
+    const { container } = render(<PageHeader title="Downloads" />)
+    const bar = container.querySelector("[data-slot=page-header-bar]") as HTMLElement
+    expect(bar).toHaveAttribute("aria-hidden", "true")
+    expect(bar).toHaveClass("bg-primary", "select-none", "h-4.5", "w-[3px]", "rounded-[2px]", "shrink-0")
+    expect(bar).toBeEmptyDOMElement()
+    expect(bar.nextElementSibling).toBe(h1())
+    expect(h1()).toHaveAccessibleName("Downloads")
   })
 
   it('adds an 18 px info icon named "About <title>", a sibling of the h1 (never inside it)', async () => {
@@ -51,6 +61,7 @@ describe("PageHeader", () => {
     const child = screen.getByText("Working on item 3")
     expect(row).not.toContainElement(child)
     expect(row.parentElement).toContainElement(child)
+    expect(row.firstElementChild).toHaveAttribute("data-slot", "page-header-bar")
     expect(h1()).toHaveAccessibleName("AI Enhancement")
   })
 })

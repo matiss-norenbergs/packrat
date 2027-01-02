@@ -134,6 +134,12 @@ describe("color contrast (globals.css tokens)", () => {
       for (const s of ["background", "card", "popover"]) expect(ratio(ring, color(t, s))).toBeGreaterThanOrEqual(3)
     })
 
+    // The bar before every page title (PageHeader) is --primary on the page.
+    it.each(ACCENTS)("%s: page title bar >= 3:1 on the page", (accent) => {
+      const t = tokens(mode, accent)
+      expect(ratio(color(t, "primary"), color(t, "background"))).toBeGreaterThanOrEqual(3)
+    })
+
     it("form-control borders >= 3:1 on page, card and popover", () => {
       const t = tokens(mode, "default")
       for (const s of ["background", "card", "popover"]) {
