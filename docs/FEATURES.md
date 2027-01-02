@@ -448,7 +448,7 @@ not per-browser):
 - **Grid** — a flat, filterable grid of every item, with server-side pagination available
   (Settings → toggle it on and pick a page size) for large libraries. With pagination on, the grid and the Folders view end in
   the same footer as the tables: "N items" on the left (even for a single page) and the numbered pager with Previous / Next on
-  the right, indented to clear the floating reveal button when it is shown. With pagination off they have no footer. While a
+  the right, indented to clear the [floating buttons](#floating-buttons) when any is shown. With pagination off they have no footer. While a
   page loads the footer stays, with a "—" instead of the count and a disabled pager (only the current page button), so the cards
   area keeps its height (and in the Folders view the breadcrumb row is shown while loading too: Root, plus a skeleton
   for the folder names inside a folder, so the cards do not jump when the data arrives); the footer is not shown on an error, before the settings are known, or when the result is empty.
@@ -547,6 +547,36 @@ artist that no longer exists matches nothing (the dialog shows "All artists" and
 control (there `?collection=` is the folder you are in); crossing to or from Folders clears `collection`, `subcollections` and
 `artist`, while Grid, List and Showcase keep them. Bulk operations act on the selection, never on "everything matching" the
 filters, so they need no filter of their own.
+
+### Card size
+
+In the **Grid** and **Folders** views, a grid-icon button at the bottom-left of the content area (one of the
+[floating buttons](#floating-buttons)) opens a small panel to its right: a slider from small cards (left) to large cards
+(right) and a reset button, greyed out at the default. There are five steps, each changing how many columns fit; the
+default is the middle one. The grid follows the slider while it is dragged, and the item at the top stays in view.
+The button is not shown in the List or Showcase views, or on other pages.
+
+Columns by window width, from smallest to largest cards (the default in bold):
+
+| Window width | Columns |
+|---|---|
+| under 360px | 2, 2, **2**, 1, 1 |
+| 360–639px | 3, 3, **2**, 1, 1 |
+| 640–1023px | 4, 4, **3**, 2, 1 |
+| 1024–1279px | 5, 5, **4**, 3, 2 |
+| 1280–1535px | 6, 5, **4**, 3, 2 |
+| 1536–1919px | 7, 6, **4**, 3, 2 |
+| 1920–2559px | 8, 6, **4**, 3, 2 |
+| 2560px and up | 10, 7, **4**, 3, 2 |
+
+Where two steps give the same columns at the current width, the slider offers them as one stop, so every stop changes
+something. The choice is saved on this device (localStorage, not per account and, in the desktop app, not per server);
+a missing or unreadable value means the default. The panel closes on Escape, an outside click or a page change, and
+focus returns to its button (unless the click went to another control). The slider works with the arrow keys, Home and
+End.
+
+On narrow cards the folder tiles put their text under the icon, detail rows wrap onto two lines, and long tags and
+titles are cut off or broken rather than spilling out.
 
 ### Cards
 
@@ -1489,6 +1519,12 @@ item's real name. The focus ring is drawn around the thumbnail's frame (only for
 click); the thumbnail itself looks and blurs exactly as before. A thumbnail that is not blurred, or whose card is in a
 selection (a click selects instead), is not a button. The [reveal-all floating button](#reveal-all-floating-button) is the
 keyboard path to every item at once.
+
+## Floating buttons
+
+Buttons float at the bottom-left of the content area. One button on its own is round. Two or more stack into one
+upright pill, no wider than a single button, with a thin divider between them: reveal-all at the bottom, card size
+above it. Page footers leave room for it.
 
 ## Reveal-all floating button
 

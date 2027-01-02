@@ -4,7 +4,8 @@ import { useLibraryPage } from "@/hooks/useLibraryPage"
 import type { ScrollMemory } from "@/lib/scrollMemory"
 import { useSettings } from "@/hooks/useSettings"
 import { useLibrarySort } from "@/hooks/useLibrarySort"
-import { ResponsiveGrid } from "@/components/responsive-grid"
+import { LIBRARY_PRESETS, ResponsiveGrid } from "@/components/responsive-grid"
+import { useCardSize } from "@/hooks/useCardSize"
 import type { LibraryItem } from "@/types/api"
 import { LibraryCard, LibraryCardGrid } from "./LibraryCard"
 import { LibraryCardsProvider } from "./LibraryCardsProvider"
@@ -18,6 +19,7 @@ const NO_ITEMS: readonly LibraryItem[] = []
 export function LibraryGrid({ scrollMemory }: { scrollMemory?: ScrollMemory }) {
   const { data: settings, isLoading: settingsLoading } = useSettings()
   const filters = useLibraryUrlFilters()
+  const preset = LIBRARY_PRESETS[useCardSize()]
 
   const { sort, ready: sortReady } = useLibrarySort()
   const { key: sortKey, dir: sortDir } = sort
@@ -68,7 +70,7 @@ export function LibraryGrid({ scrollMemory }: { scrollMemory?: ScrollMemory }) {
           items={data?.items ?? NO_ITEMS}
           getKey={getKey}
           renderItem={renderItem}
-          columns="library"
+          columns={preset}
           virtualize
           resetKey={resetKey}
           loading={loading}

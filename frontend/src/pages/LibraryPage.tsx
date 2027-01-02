@@ -1,3 +1,4 @@
+import { CardSizeFloatingAction } from "@/components/library/CardSizeFloatingAction"
 import { LibraryFolderView } from "@/components/library/LibraryFolderView"
 import { LibraryGrid } from "@/components/library/LibraryGrid"
 import { LibraryListView } from "@/components/library/LibraryListView"
@@ -34,6 +35,8 @@ export function LibraryPage() {
   return (
     <SelectionProvider>
       <RevealAllFloatingAction />
+      {/* Not in Showcase (one card per row), and not before the settings say which view this is. */}
+      {settings && view !== "showcase" && <CardSizeFloatingAction />}
       <div className="flex h-full min-h-0 flex-col gap-6">
         <PageHeader title="Library" />
         <div className="shrink-0 border-b pb-3">

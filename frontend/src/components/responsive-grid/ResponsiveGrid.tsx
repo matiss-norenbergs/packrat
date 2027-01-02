@@ -6,7 +6,10 @@ import { useScrollTopOnChange } from "@/hooks/useScrollTopOnChange"
 import type { ScrollMemory } from "@/lib/scrollMemory"
 import { VIRTUALIZE_THRESHOLD } from "@/lib/windowing"
 import { COLUMN_PRESETS } from "./columns"
-import type { ColumnPresetName } from "./columns"
+import type { ColumnPreset, ColumnPresetName } from "./columns"
+import { useColumnCount } from "./useColumnCount"
+import { useKeepPlace } from "./useKeepPlace"
+import type { ItemRows } from "./useKeepPlace"
 import { WindowedCells } from "./WindowedCells"
 
 /** The item count above which a `virtualize` grid is windowed; at or below it the grid is the plain DOM grid. Shared with DataTable. */
@@ -32,8 +35,8 @@ export interface ResponsiveGridProps<T> {
   getKey: (item: T, index: number) => string | number
   /** Builds one cell; the item type may be a union and this decides what each one renders. Keep it stable (useCallback). */
   renderItem: (item: T, index: number) => ReactNode
-  /** The column rule (see `columns.ts`). */
-  columns: ColumnPresetName
+  /** The column rule: a preset's name, or a preset object (the Library's card size steps). Keep an object stable. */
+  columns: ColumnPresetName | ColumnPreset
   /** The region returns to the top when this changes (a new page, filter, sort or folder); not on mount. */
   resetKey?: string
   /** Shown (instead of everything below) while true. Precedence: loading, error, empty, items. */
@@ -128,35 +131,45 @@ export function ResponsiveGrid<T>({
     [windowed],
   )
   useScrollTopOnChange(() => regionRef.current, [resetKey])
+  const preset = typeof columns === "string" ? COLUMN_PRESETS[columns] : columns
+  // The cells are the grid element's children, or (windowed) the children of its rows, in item order.
+  const getItems = (region: HTMLElement) => {
+    const grid = region.firstElementChild
+    if (!grid) return []
+    const rows = windowed ? Array.from(grid.children) : [grid]
+    return rows.flatMap((row) => {
+      const first = Number(row.getAttribute("data-first-item") ?? 0)
+      return Array.from(row.children).flatMap((cell, i): Array<[string, Element]> => {
+        const item = items[first + i]
+        return item === undefined ? [] : [[String(getKey(item, first + i)), cell]]
+      })
+    })
+  }
   // Set by the windowed body: where an item that is not mounted sits.
-  const offsetOfItem = useRef<((index: number) => number | undefined) | null>(null)
+  const itemRows = useRef<ItemRows | null>(null)
+  const keepPlace = useKeepPlace({
+    columns: useColumnCount(preset),
+    resetKey: resetKey ?? "",
+    regionRef,
+    rowsRef: itemRows,
+    keys: () => items.map((item, i) => String(getKey(item, i))),
+    getItems,
+  })
   useScrollMemory({
     memory: scrollMemory,
     ready: !loading && !error && !empty && items.length > 0,
     resetKey: resetKey ?? "",
     getContainer: () => regionRef.current,
-    // The cells are the grid element's children, or (windowed) the children of its rows, in item order.
-    getItems: (region) => {
-      const grid = region.firstElementChild
-      if (!grid) return []
-      const rows = windowed ? Array.from(grid.children) : [grid]
-      return rows.flatMap((row) => {
-        const first = Number(row.getAttribute("data-first-item") ?? 0)
-        return Array.from(row.children).flatMap((cell, i): Array<[string, Element]> => {
-          const item = items[first + i]
-          return item === undefined ? [] : [[String(getKey(item, first + i)), cell]]
-        })
-      })
-    },
+    getItems,
     getOffset: windowed
       ? (key) => {
           const index = items.findIndex((item, i) => String(getKey(item, i)) === key)
-          return index < 0 ? null : (offsetOfItem.current?.(index) ?? null)
+          return index < 0 ? null : (itemRows.current?.offsetOf(index) ?? null)
         }
       : undefined,
   })
 
-  const gridClass = gridClassName ? `${COLUMN_PRESETS[columns].className} ${gridClassName}` : COLUMN_PRESETS[columns].className
+  const gridClass = gridClassName ? `${preset.className} ${gridClassName}` : preset.className
 
   // A keyed Fragment adds no DOM, so `renderItem` may return any node without a key. Rebuilt only when the items or the callbacks change, so a re-render for any other reason (a URL change that leaves the
   // items alone) hands React the same elements and no cell re-renders.
@@ -168,7 +181,7 @@ export function ResponsiveGrid<T>({
   let content: ReactNode
   if (loading) {
     content = (
-      <div className={COLUMN_PRESETS[columns].className}>
+      <div className={preset.className}>
         {Array.from({ length: skeletonCount }, (_, i) => (renderSkeleton ? <Fragment key={i}>{renderSkeleton(i)}</Fragment> : <DefaultSkeleton key={i} />))}
       </div>
     )
@@ -180,13 +193,13 @@ export function ResponsiveGrid<T>({
     content = (
       <WindowedCells
         cells={cells}
-        preset={COLUMN_PRESETS[columns]}
+        preset={preset}
         region={region}
         resetKey={resetKey}
         estimateRowHeight={estimateRowHeight}
         gridClassName={gridClassName}
         gridComponent={GridElement}
-        offsetOfItem={offsetOfItem}
+        itemRows={itemRows}
       />
     )
   } else if (GridElement) {
@@ -200,6 +213,7 @@ export function ResponsiveGrid<T>({
       ref={attachRegion}
       data-testid={scrollTestId}
       data-focus-region
+      {...keepPlace}
       className={className ? `${SCROLL_REGION_CLASS} ${className}` : SCROLL_REGION_CLASS}
     >
       {content}

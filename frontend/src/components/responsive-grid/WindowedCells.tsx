@@ -5,6 +5,7 @@ import type { Range } from "@tanstack/react-virtual"
 import { withKeptRows } from "@/lib/windowing"
 import type { ColumnPreset } from "./columns"
 import type { GridElementProps } from "./ResponsiveGrid"
+import type { ItemRows } from "./useKeepPlace"
 import { useColumnCount } from "./useColumnCount"
 
 /** Rows mounted beyond the visible ones, on each side. */
@@ -30,8 +31,8 @@ interface WindowedCellsProps {
   estimateRowHeight?: number
   gridClassName?: string
   gridComponent?: ComponentType<GridElementProps>
-  /** Filled with a function giving the scrollTop of an item's row (for restoring a scroll position). */
-  offsetOfItem?: RefObject<((index: number) => number | undefined) | null>
+  /** Filled with where each row's items sit (for restoring a scroll position and keeping the place). */
+  itemRows?: RefObject<ItemRows | null>
 }
 
 /**
@@ -40,10 +41,11 @@ interface WindowedCellsProps {
  * all the rows together. A row is as tall as its tallest cell, as in the plain grid. Heights are measured, the preset's
  * estimate stands in until a row has been.
  */
-export function WindowedCells({ cells, preset, region, resetKey, estimateRowHeight, gridClassName, gridComponent: GridElement, offsetOfItem }: WindowedCellsProps) {
+export function WindowedCells({ cells, preset, region, resetKey, estimateRowHeight, gridClassName, gridComponent: GridElement, itemRows }: WindowedCellsProps) {
   const columns = useColumnCount(preset)
   const count = Math.ceil(cells.length / columns)
-  const estimate = estimateRowHeight ?? preset.estimateRowHeight
+  const columnWidth = region ? (region.clientWidth - preset.gap * (columns - 1)) / columns : 0
+  const estimate = estimateRowHeight ?? (columnWidth > 0 ? preset.estimateRowHeightAt?.(columnWidth) : undefined) ?? preset.estimateRowHeight
 
   // The rows that must stay mounted wherever the user has scrolled (see `withKeptRows`).
   const rangeExtractor = useCallback(
@@ -78,31 +80,29 @@ export function WindowedCells({ cells, preset, region, resetKey, estimateRowHeig
     overscan: OVERSCAN_ROWS,
     scrollMargin: REGION_PADDING_TOP,
     // A row is keyed by its first cell, so a refetch with the same items keeps every measurement and every mounted row.
-    getItemKey: (index) => cells[index * columns]?.key ?? index,
+    // The column count is part of the key: a row of another width is another height.
+    getItemKey: (index) => `${columns}:${cells[index * columns]?.key ?? index}`,
     rangeExtractor,
     initialRect: { width: 1024, height: 800 },
   })
 
   useLayoutEffect(() => {
-    if (!offsetOfItem) return
-    offsetOfItem.current = (index) => virtualizer.getOffsetForIndex(Math.floor(index / columns), "start")?.[0]
-    return () => {
-      offsetOfItem.current = null
+    if (!itemRows) return
+    itemRows.current = {
+      itemAt: (scrollTop) => {
+        // The first row that ends below the top: a row above the gap at the top is already out of view.
+        const row = virtualizer.getVirtualItemForOffset(scrollTop + preset.gap)
+        return row && row.index * columns
+      },
+      offsetOf: (index) => virtualizer.getOffsetForIndex(Math.floor(index / columns), "start")?.[0],
+      scrollToItem: (index) => virtualizer.scrollToIndex(Math.floor(index / columns), { align: "start" }),
     }
-  }, [offsetOfItem, virtualizer, columns])
+    return () => {
+      itemRows.current = null
+    }
+  }, [itemRows, virtualizer, columns, preset])
 
   const virtualRows = virtualizer.getVirtualItems()
-
-  // Keep the first visible item where it is when the column count changes (a breakpoint was crossed): its row index is
-  // not the same any more, and the old pixel offset would land somewhere else. `anchor` is only updated while the count
-  // is unchanged, so on the render that sees the new count it still holds the item from the old layout.
-  const anchor = useRef({ columns, firstItem: 0 })
-  if (anchor.current.columns === columns) anchor.current.firstItem = (virtualizer.range?.startIndex ?? 0) * columns
-  useLayoutEffect(() => {
-    if (anchor.current.columns === columns) return
-    anchor.current.columns = columns
-    virtualizer.scrollToIndex(Math.floor(anchor.current.firstItem / columns), { align: "start" })
-  }, [columns, virtualizer])
 
   // The parent's `useScrollTopOnChange` moves the region to the top; this tells the virtualizer in the same commit, so it
   // does not render the old window first.
