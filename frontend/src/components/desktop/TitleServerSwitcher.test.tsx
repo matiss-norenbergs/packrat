@@ -33,12 +33,15 @@ vi.mock("@tauri-apps/api/app", () => ({ getVersion: () => Promise.resolve("0.18.
 
 let unmountBar = () => {}
 let authenticated = true
+// What GET /api/version answers: a version, "loading" (never answers) or "error".
+let serverVersion: string = "1.8.0"
 let homeId = ""
 let workId = ""
 
 beforeEach(() => {
   reloadApp.mockReset()
   authenticated = true
+  serverVersion = "1.8.0"
   homeId = addProfile("http://nas:50505", "Home").id
   workId = addProfile("https://packrat.work.example", "Work").id
   activateProfile(homeId)
@@ -49,13 +52,19 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }))
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: string) => ({
-      ok: true,
-      status: 200,
-      statusText: "200",
-      headers: { get: () => null },
-      json: async () => (input.endsWith("/auth/status") ? { setupRequired: false, authenticated } : {}),
-    })),
+    vi.fn(async (input: string) => {
+      const isVersion = input.endsWith("/api/version")
+      if (isVersion && serverVersion === "loading") await new Promise(() => {})
+      const failed = isVersion && serverVersion === "error"
+      return {
+        ok: !failed,
+        status: failed ? 500 : 200,
+        statusText: failed ? "500" : "200",
+        headers: { get: () => null },
+        json: async () =>
+          input.endsWith("/auth/status") ? { setupRequired: false, authenticated } : isVersion ? { version: serverVersion } : {},
+      }
+    }),
   )
   window.scrollTo = () => {}
   Element.prototype.scrollTo = () => {}
@@ -251,5 +260,44 @@ describe("in the title bar", () => {
     await start()
     expect(switcher()).toHaveClass("w-7", "lg:w-auto", "pointer-coarse:h-11", "pointer-coarse:min-w-11")
     expect(screen.getByText("Home")).toHaveClass("hidden", "lg:block", "truncate")
+  })
+})
+
+describe("the server's version", () => {
+  const line = () => screen.queryByText(/^Server v/)
+
+  it.each(["/", "/browse"])("is under the current server's address only, on %s", async (path) => {
+    await start(path)
+    // The button doesn't change. Checked before the menu opens, which hides the bar from assistive technology.
+    expect(switcher()).toHaveAccessibleName("Switch server (Home)")
+    expect(switcher()).not.toHaveTextContent("1.8.0")
+    await openMenu()
+    expect(await screen.findByText("Server v1.8.0")).toBeInTheDocument()
+    expect(await item(/Home/)).toHaveTextContent("http://nas:50505Server v1.8.0")
+    expect(await item(/Work/)).not.toHaveTextContent("Server v")
+    // Only the current server is asked.
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter((url) => url.endsWith("/api/version"))
+    expect(new Set(asked)).toEqual(new Set(["http://nas:50505/api/version"]))
+  })
+
+  it.each(["loading", "error"])("has no line while it is %s", async (state) => {
+    serverVersion = state
+    await start()
+    await openMenu()
+    // The request was made and, for an error, has been answered.
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/api/version"))).toBe(true)
+    await act(() => flushTasks())
+    expect(await item(/Home/)).toHaveTextContent(/^Homehttp:\/\/nas:50505$/)
+    expect(line()).toBeNull()
+  })
+
+  it("is not in the login screen's menu", async () => {
+    authenticated = false
+    await start("/login")
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Change server" }))
+    await item(/Home/)
+    await act(() => flushTasks())
+    expect(line()).toBeNull()
   })
 })

@@ -57,7 +57,9 @@ chevrons from 1024 px of window width, the icon alone below that. A long name is
 reaches the search box or the window buttons. Its tooltip and accessible name are **Switch server (name)**,
 and renaming the server updates it at once. The menu opens downwards, aligned to the button's right edge: the
 saved servers (the current one ticked), **Add server…** and **Manage servers** (Settings → Desktop, from Browse
-too). Escape, or a press on the page or elsewhere on the bar, closes it, and focus returns to the button. It is
+too). Under the current server's address a third line reads **Server vX.Y.Z**; it is missing while the version is
+loading or if it can't be fetched, other saved servers are not asked, and the login, "Can't reach the server" and
+Android menus don't have it. Escape, or a press on the page or elsewhere on the bar, closes it, and focus returns to the button. It is
 disabled while a dialog, panel or menu is open. It is not on the connect, login (which has its own **Change
 server**), loading or error screens. The sidebar and the narrow window's drawer have no switcher.
 

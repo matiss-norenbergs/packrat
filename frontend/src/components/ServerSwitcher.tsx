@@ -23,6 +23,7 @@ export function ServerSwitcherMenu({
   wrapTrigger = (element) => element,
   open,
   onOpenChange,
+  currentVersion,
 }: {
   trigger: ReactNode
   /** Wraps the menu's trigger element, e.g. in a tooltip. */
@@ -35,12 +36,14 @@ export function ServerSwitcherMenu({
   /** Leave both out unless the caller has to close the menu itself. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** See ServerSwitcherItems. */
+  currentVersion?: string
 }) {
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       {wrapTrigger(<DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>)}
       <DropdownMenuContent side={side} align={align} sideOffset={sideOffset} className={className ?? "w-60"}>
-        <ServerSwitcherItems onManage={onManage} />
+        <ServerSwitcherItems onManage={onManage} currentVersion={currentVersion} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -48,7 +51,14 @@ export function ServerSwitcherMenu({
 
 // The menu's entries, for a dropdown (or sub-menu) the caller owns — the Android app's Browse header
 // shows them under its own menu's "Change server".
-export function ServerSwitcherItems({ onManage }: { onManage?: () => void }) {
+export function ServerSwitcherItems({
+  onManage,
+  currentVersion,
+}: {
+  onManage?: () => void
+  /** The current server's version, shown under its address. Only a signed-in caller knows it. */
+  currentVersion?: string
+}) {
   const profiles = getProfiles()
   const activeId = getActiveProfile()?.id
 
@@ -64,6 +74,9 @@ export function ServerSwitcherItems({ onManage }: { onManage?: () => void }) {
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm">{profile.name}</span>
             <span className="truncate text-xs text-muted-foreground">{profile.url}</span>
+            {profile.id === activeId && currentVersion && (
+              <span className="truncate text-xs text-muted-foreground">Server v{currentVersion}</span>
+            )}
           </span>
           {profile.id === activeId && <Check className="h-4 w-4 shrink-0" aria-label="Current server" />}
         </DropdownMenuItem>

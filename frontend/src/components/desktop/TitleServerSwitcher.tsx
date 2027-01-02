@@ -5,6 +5,7 @@ import { ChevronsUpDown, Server } from "lucide-react"
 import { ServerSwitcherMenu } from "@/components/ServerSwitcher"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useAppVersion } from "@/hooks/useSettings"
 import { isLayerOpen, watchLayers } from "@/lib/openLayer"
 import { getActiveProfileName, subscribeProfiles } from "@/lib/server"
 import { showsTitleBar } from "@/lib/titleBar"
@@ -25,6 +26,7 @@ export function TitleServerSwitcher() {
 
 function Switcher() {
   const navigate = useNavigate()
+  const { data: server } = useAppVersion()
   // Renaming the current server in Settings updates this without a reload.
   const name = useSyncExternalStore(subscribeProfiles, getActiveProfileName) ?? "Server"
   const [open, setOpen] = useState(false)
@@ -50,6 +52,7 @@ function Switcher() {
     <ServerSwitcherMenu
       open={open}
       onOpenChange={setOpen}
+      currentVersion={server?.version}
       // The trigger is shorter than the bar: clear the bar's bottom edge.
       sideOffset={6}
       onManage={() => void navigate("/settings?tab=desktop")}

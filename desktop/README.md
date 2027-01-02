@@ -133,7 +133,7 @@ isn't wired up yet.
   Frontend only: no shell command, capability or Rust change. The search request is sent `no-store`, so
   typed text does not reach the webview's disk cache.
 - **Server switcher** — before the window buttons, rendered into the bar by the signed-in app the same way as
-  the search box (`components/desktop/TitleServerSwitcher`, slot in `lib/titleSlot`). Frontend only.
+  the search box (`components/desktop/TitleServerSwitcher`, slot in `lib/titleSlot`). Its menu shows the current server's version. Frontend only.
 - **Window** — built in `src-tauri/src/lib.rs` (not just declared in `tauri.conf.json`) so it can
   carry a download handler: downloads land in the download folder (the OS Downloads folder unless one
   was chosen in Settings → Desktop → Downloads; never overwriting an existing file, and keeping the name the server sent: WebView2 numbers a name that
