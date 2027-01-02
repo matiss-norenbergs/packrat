@@ -12,6 +12,9 @@ Maintenance notes:
 - Date format: YYYY-MM-DD.
 -->
 
+## 2027-01-02
+- **The desktop app's name is in its title bar**, next to the logo; the logo and name row is gone from the sidebar, which starts at **Browse Library**. The narrow-window menu header and drawer drop them too. The web and Android apps are unchanged.
+
 ## 2027-01-01
 - **Filtering in the Library's Folders view looks in subfolders too** (web and desktop): with a search, tag or year filter, the view lists every match in the open folder and everything below it, without folder tiles; at Root that is the whole library. The year filter was ignored there before. Setting or changing a filter there now drops the selection, so bulk actions never reach hidden items. Without a filter nothing changes, and there is no API change.
 - **Search from the desktop app's title bar** (**Ctrl+K**): pages, library items, collections, artists and tags in one list, with recently played items before you type. Private names and thumbnails stay masked. The web and Android apps are unchanged, and there is no API change.

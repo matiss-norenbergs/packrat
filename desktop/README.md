@@ -112,7 +112,8 @@ isn't wired up yet.
 
 - **Title bar** — the window is created with `decorations: false` (`tauri.conf.json`) and the frontend
   draws the bar (`components/desktop/TitleBar.tsx`, mounted by `lib/mountTitleBar.tsx` in a React root
-  of its own, before the app loads anything, so no screen is without window controls). Dragging and
+  of its own, before the app loads anything, so no screen is without window controls). It carries the logo
+  and name, so the desktop app's sidebar, narrow-window menu header and drawer leave them out. Dragging and
   double-click-to-maximize come from `data-tauri-drag-region`; the buttons need
   `core:window:allow-start-dragging` / `allow-minimize` / `allow-toggle-maximize` / `allow-close`.
   Close calls `close()`, so `CloseRequested` fires as for the native button and close-to-tray applies.

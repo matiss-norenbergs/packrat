@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react"
 import { PackratLogo } from "@/components/PackratLogo"
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { showsTitleBar } from "@/lib/titleBar"
 import { SidebarContent } from "./Sidebar"
 
 export function MobileNav() {
@@ -24,8 +25,13 @@ export function MobileNav() {
               <Menu className="h-5 w-5" />
             </TooltipIconButton>
           </SheetTrigger>
-          <PackratLogo className="h-5 w-5 shrink-0" />
-          <span className="text-base font-semibold text-sidebar-foreground">Packrat</span>
+          {/* The desktop app already shows the brand in its title bar. */}
+          {!showsTitleBar() && (
+            <>
+              <PackratLogo className="h-5 w-5 shrink-0" />
+              <span className="text-base font-semibold text-sidebar-foreground">Packrat</span>
+            </>
+          )}
         </div>
 
         <SheetContent side="left">

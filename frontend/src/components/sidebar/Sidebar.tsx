@@ -38,6 +38,7 @@ export function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
   const { data: settings } = useSettings()
 
   const visibleNavItems = visibleNavPages(settings)
+  const titleBar = showsTitleBar()
 
   const browseLink = (
     <Link
@@ -55,7 +56,8 @@ export function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
 
   return (
     <>
-      {!collapsed && (
+      {/* The desktop app has the brand in its title bar. */}
+      {!collapsed && !titleBar && (
         <div className="flex shrink-0 items-center gap-2 px-4 py-4">
           <PackratLogo className="h-5 w-5 shrink-0" />
           <span className="text-base font-semibold text-sidebar-foreground">Packrat</span>
@@ -64,7 +66,9 @@ export function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
       <div
         className={cn(
           "-mb-1 min-h-0 flex-1 overflow-y-auto pb-1 scrollbar-thin",
-          collapsed ? "pt-2" : "-mt-1 pt-1",
+          // Without the brand row above, the top spacing matches the sides; with it, the padding is room for the
+          // first item's focus ring.
+          collapsed || titleBar ? "pt-2" : "-mt-1 pt-1",
         )}
       >
         <div className={cn("pb-2", !collapsed && "px-2")}>

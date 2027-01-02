@@ -31,10 +31,12 @@ password change returns to the login screen on the next failed request (or, on a
 about 30 s of the live connection dropping), and no library data stays on screen.
 
 **Title bar.** The desktop window has no native title bar; the app draws one across the top, in the
-sidebar's colors (so it follows the theme and accent). On the left are the Packrat logo and **Back** /
-**Forward**; on the right **Minimize**, **Maximize** (**Restore** while maximized, however the window got
-there) and **Close**, which turns red on hover. The empty space drags the window and a double click on
-it maximizes or restores. Close does what the native button did, so with **Close to tray** on it hides
+sidebar's colors (so it follows the theme and accent). On the left are the Packrat logo and name, the
+sidebar toggle and **Back** / **Forward**; on the right **Minimize**, **Maximize** (**Restore** while maximized, however the window got
+there) and **Close**, which turns red on hover. The empty space, the logo and the name drag the window,
+and a double click on them maximizes or restores; the name is not a link and cannot be selected. The bar
+is the only place for the brand: the sidebar starts at **Browse Library**, and the menu header and drawer
+of a narrow window have no logo or name either. Close does what the native button did, so with **Close to tray** on it hides
 the window. Back and Forward move through the pages visited in the app and are disabled when there is
 nowhere to go, on the connect screen, and while a dialog, panel or menu is open. The window buttons and
 dragging keep working with a dialog or viewer open, without closing it. The bar is on every screen
@@ -43,14 +45,13 @@ fullscreen. It is 38 px tall, 44 px on a touch screen. The window title (taskbar
 before. Windows 11 **Snap Layouts** do not appear when hovering Maximize; snapping by dragging to a
 screen edge or with Win+arrows works. The web UI and the Android app have no such bar.
 
-**Collapsible sidebar.** In the desktop app a button in the title bar, between the logo and **Back**
+**Collapsible sidebar.** In the desktop app a button in the title bar, between the name and **Back**
 (**Collapse sidebar** / **Expand sidebar**), or **Ctrl+B**, turns the sidebar into a narrow icon rail
 (52 px) and back; the choice is remembered on this device. The rail has **Browse Library**, one icon per
 page (the same feature switches and settings hide pages), and at the bottom **Actions** (only when host
 actions are configured), the server switcher and **Log out**, which open the same menus and do the same
 things. Every icon has a tooltip to its right and an accessible name. The status dots on **Downloads** and
-**AI Enhancement** stay on their icons, and the tooltip says what they mean. The "Packrat" row and the
-version lines (with their update dot) show only when expanded. The rail scrolls if the window is too short.
+**AI Enhancement** stay on their icons, and the tooltip says what they mean. The version lines (with their update dot) show only when expanded. The rail scrolls if the window is too short.
 The button is disabled on screens without a sidebar (Browse and its player, compare play, login,
 connect, error screens, and a window zoomed in so far that the menu drawer replaces the sidebar) and
 while a dialog, panel or menu is open; **Ctrl+B** does nothing then, nor while typing in a text field.

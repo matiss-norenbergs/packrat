@@ -48,6 +48,21 @@ describe("where the title bar exists", () => {
     expect(document.documentElement).toHaveAttribute("data-titlebar")
   })
 
+  it.each([
+    ["the app", () => {}],
+    ["the connect screen", () => localStorage.clear()],
+  ])("shows the logo and name before the buttons on %s", async (_, prepare) => {
+    enterTauri()
+    prepare()
+    await mount()
+    const name = screen.getByText("Packrat")
+    expect(titleBar()).toContainElement(name)
+    expect(name.closest("a, button")).toBeNull()
+    expect(name.parentElement?.querySelector("svg")).not.toBeNull()
+    const toggle = button("Collapse sidebar")
+    expect(name.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it("forwards scroll keys to #root on desktop only, until unmounted", async () => {
     const root = document.createElement("div")
     root.id = "root"
