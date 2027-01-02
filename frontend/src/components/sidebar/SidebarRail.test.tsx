@@ -52,6 +52,14 @@ const isCollapsed = () => rail().classList.contains("w-13")
 describe("desktop sidebar", () => {
   beforeEach(() => enterTauri())
 
+  it("leaves the logo and name to the title bar", async () => {
+    await setup()
+    await screen.findByRole("button", { name: "Actions" })
+    expect(rail()).not.toHaveTextContent("Packrat")
+    expect(rail().querySelector("linearGradient")).toBeNull()
+    expect(document.querySelector('[data-slot="titlebar"]')).toHaveTextContent("Packrat")
+  })
+
   it("collapses to named icons and remembers it", async () => {
     const { user, view } = await setup()
     await screen.findByRole("button", { name: "Actions" })
@@ -167,15 +175,20 @@ describe("desktop sidebar", () => {
     expect(toggle()).toBeDisabled()
   })
 
-  it("leaves the drawer full width with labels", async () => {
+  it("leaves the drawer full width with labels, without a second brand", async () => {
     localStorage.setItem("packrat.sidebarCollapsed", "true")
     const user = userEvent.setup()
-    renderWithProviders(<MobileNav />)
+    const { container } = renderWithProviders(<MobileNav />)
+    expect(container).not.toHaveTextContent("Packrat")
+    expect(container.querySelector("linearGradient")).toBeNull()
     await user.click(screen.getByRole("button", { name: "Open menu" }))
     const dialog = await screen.findByRole("dialog")
     expect(dialog).toHaveTextContent("Dashboard")
     expect(dialog).toHaveTextContent("Log out")
-    expect(dialog).toHaveTextContent("Packrat")
+    expect(dialog.querySelector("linearGradient")).toBeNull()
+    expect(screen.queryByText("Packrat")).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Close menu" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 })
 
@@ -193,5 +206,17 @@ describe.each([
     act(() => void ctrlB())
     expect(localStorage.getItem("packrat.sidebarCollapsed")).toBe("true")
     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("data-state")
+    expect(rail()).toHaveTextContent("Packrat")
+    expect(rail().querySelector("linearGradient")).not.toBeNull()
+  })
+
+  it("keeps the brand in the mobile header and drawer", async () => {
+    enter()
+    const user = userEvent.setup()
+    const { container } = renderWithProviders(<MobileNav />)
+    expect(container).toHaveTextContent("Packrat")
+    await user.click(screen.getByRole("button", { name: "Open menu" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog.querySelector("linearGradient")).not.toBeNull()
   })
 })

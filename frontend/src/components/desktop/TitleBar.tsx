@@ -123,7 +123,12 @@ export function TitleBar() {
       className="pointer-events-auto fixed inset-x-0 top-0 z-[200] flex h-(--titlebar-height) items-stretch border-b border-sidebar-border bg-sidebar text-sidebar-foreground select-none"
     >
       <div className="flex items-center gap-1 pl-3">
-        <PackratLogo className="mr-2 size-4 shrink-0" />
+        {/* mr-2 on top of the row's gap: the name stands a little apart from the buttons. Plain content, so it drags
+            the window like the empty bar. */}
+        <div className="mr-2 flex items-center gap-2">
+          <PackratLogo className="size-4 shrink-0" />
+          <span className="text-[13px] font-semibold">Packrat</span>
+        </div>
         <TooltipIconButton
           label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           tooltipSide="bottom"
@@ -163,11 +168,12 @@ export function TitleBar() {
         </TooltipIconButton>
       </div>
       {/* Where the signed-in app renders the search box (lib/titleSearch). Centred in the window, and narrow
-          enough to leave room to drag by on both sides at the 800px minimum width. */}
+          enough to leave room to drag by on both sides at the 800px minimum width. Narrower on a touch screen, whose
+          44px buttons take the left group to 236px. */}
       <div
         ref={setTitleSearchSlot}
         data-slot="titlebar-search"
-        className="absolute inset-y-0 left-1/2 flex w-[min(360px,calc(100vw-480px))] -translate-x-1/2 items-center"
+        className="absolute inset-y-0 left-1/2 flex w-[min(360px,calc(100vw-480px))] -translate-x-1/2 items-center pointer-coarse:w-[min(360px,calc(100vw-560px))]"
       />
       <div className="ml-auto flex items-stretch">
         <WindowButton label="Minimize window" action="minimize">
