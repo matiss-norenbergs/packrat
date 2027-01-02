@@ -1,7 +1,6 @@
 import { LogOut, MonitorPlay } from "lucide-react"
 import { useEffect, type ComponentType } from "react"
-import { Link, useNavigate } from "react-router-dom"
-import { SidebarServerSwitcher } from "@/components/ServerSwitcher"
+import { Link } from "react-router-dom"
 import { PackratLogo } from "@/components/PackratLogo"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -34,7 +33,6 @@ const STATUS_ITEMS: Partial<Record<string, ComponentType<NavItemProps>>> = {
 
 export function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
   const logout = useLogout()
-  const navigate = useNavigate()
   const { data: settings } = useSettings()
 
   const visibleNavItems = visibleNavPages(settings)
@@ -85,7 +83,6 @@ export function SidebarContent({ collapsed = false }: { collapsed?: boolean }) {
       </div>
       <div className="shrink-0">
         <HostActionsMenu collapsed={collapsed} />
-        <SidebarServerSwitcher collapsed={collapsed} onManage={() => navigate("/settings?tab=desktop")} />
         {!collapsed && (
           <>
             {isDesktop() ? <DesktopVersionLine /> : <AppVersionLine />}
@@ -159,8 +156,7 @@ function DownloadsNavItem(props: NavItemProps) {
   return <NavItem {...props} status={{ dotClassName: STATUS_DOT_CLASSNAME[color], label: PROXY_STATUS_DOT_LABEL[color] }} />
 }
 
-// Desktop app: the switcher above already shows the server's version, so this
-// row is the app's own. Plain row (no update dot/link) to line up with yt-dlp.
+// Desktop app: this row is the app's own version, not the server's. Plain row (no update dot/link) to line up with yt-dlp.
 function DesktopVersionLine() {
   const version = useDesktopAppVersion()
   if (!version) return null

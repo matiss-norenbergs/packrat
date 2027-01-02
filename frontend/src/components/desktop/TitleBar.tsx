@@ -9,7 +9,7 @@ import { isTauri, showsConnectScreen } from "@/lib/server"
 import { installSidebarShortcut } from "@/lib/sidebarShortcut"
 import { hasSidebar, subscribeSidebar, toggleSidebar } from "@/lib/sidebarState"
 import { getManageAction, subscribeManageAction } from "@/lib/titleBarManage"
-import { setTitleSearchSlot } from "@/lib/titleSearch"
+import { titleSearchSlot, titleServerSlot } from "@/lib/titleSlot"
 import { cn } from "@/lib/utils"
 
 type WindowAction = "minimize" | "toggleMaximize" | "close"
@@ -186,15 +186,17 @@ export function TitleBar() {
           <ArrowRight />
         </TooltipIconButton>
       </div>
-      {/* Where the signed-in app renders the search box (lib/titleSearch). Centred in the window, and narrow
+      {/* Where the signed-in app renders the search box (lib/titleSlot). Centred in the window, and narrow
           enough to leave room to drag by on both sides at the 800px minimum width. Narrower on a touch screen, whose
           44px buttons take the left group to 236px. */}
       <div
-        ref={setTitleSearchSlot}
+        ref={titleSearchSlot.set}
         data-slot="titlebar-search"
         className="absolute inset-y-0 left-1/2 flex w-[min(360px,calc(100vw-480px))] -translate-x-1/2 items-center pointer-coarse:w-[min(360px,calc(100vw-560px))]"
       />
       <div className="ml-auto flex items-stretch">
+        {/* Where the signed-in app renders the server switcher (lib/titleSlot). Empty, it takes no room. */}
+        <div ref={titleServerSlot.set} data-slot="titlebar-server" className="flex items-center not-empty:mr-2" />
         <WindowButton label="Minimize window" action="minimize">
           <Minus />
         </WindowButton>

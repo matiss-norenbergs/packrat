@@ -32,8 +32,8 @@ about 30 s of the live connection dropping), and no library data stays on screen
 
 **Title bar.** The desktop window has no native title bar; the app draws one across the top, in the
 sidebar's colors (so it follows the theme and accent). On the left are the Packrat logo and name, the
-sidebar toggle and **Back** / **Forward**; on the right **Minimize**, **Maximize** (**Restore** while maximized, however the window got
-there) and **Close**, which turns red on hover. The empty space, the logo and the name drag the window,
+sidebar toggle and **Back** / **Forward**; on the right the server switcher (signed-in screens only, see below), a little space, then
+**Minimize**, **Maximize** (**Restore** while maximized, however the window got there) and **Close**, which turns red on hover. The empty space, the logo and the name drag the window,
 and a double click on them maximizes or restores; the name is not a link and cannot be selected. The bar
 is the only place for the brand: the sidebar starts at **Browse Library**, and the menu header and drawer
 of a narrow window have no logo or name either. Close does what the native button did, so with **Close to tray** on it hides
@@ -51,11 +51,21 @@ Browse header's icon, with a tooltip), which goes to the Dashboard like the web 
 disabled while a dialog, panel or menu is open, and **Back** / **Forward** don't move. The title bar's search
 is the only search; Browse home is reached with **Back** or from the search (**Browse Library**).
 
+**Server switcher.** Every signed-in screen, including Browse, the item player and compare play, has the
+switcher in the title bar just before **Minimize**: a server icon, the current server's name and up/down
+chevrons from 1024 px of window width, the icon alone below that. A long name is cut off with "…" and never
+reaches the search box or the window buttons. Its tooltip and accessible name are **Switch server (name)**,
+and renaming the server updates it at once. The menu opens downwards, aligned to the button's right edge: the
+saved servers (the current one ticked), **Add server…** and **Manage servers** (Settings → Desktop, from Browse
+too). Escape, or a press on the page or elsewhere on the bar, closes it, and focus returns to the button. It is
+disabled while a dialog, panel or menu is open. It is not on the connect, login (which has its own **Change
+server**), loading or error screens. The sidebar and the narrow window's drawer have no switcher.
+
 **Collapsible sidebar.** In the desktop app a button in the title bar, between the name and **Back**
 (**Collapse sidebar** / **Expand sidebar**), or **Ctrl+B**, turns the sidebar into a narrow icon rail
 (52 px) and back; the choice is remembered on this device. The rail has **Browse Library**, one icon per
 page (the same feature switches and settings hide pages), and at the bottom **Actions** (only when host
-actions are configured), the server switcher and **Log out**, which open the same menus and do the same
+actions are configured) and **Log out**, which open the same menus and do the same
 things. Every icon has a tooltip to its right and an accessible name. The status dots on **Downloads** and
 **AI Enhancement** stay on their icons, and the tooltip says what they mean. The version lines (with their update dot) show only when expanded. The rail scrolls if the window is too short.
 The button is disabled on screens without a sidebar (compare play, login,
@@ -91,11 +101,11 @@ typed text is dropped. It is not on the connect, login, loading or error screens
 
 **Several servers.** The app keeps a list of saved servers ("profiles": a name, an address and when it
 was last used) and talks to one at a time; each profile has its own login, so switching back to a
-server you were signed in to needs no password. The sidebar footer shows the current server's name
-and version; below it a **Desktop** line shows the app's own version (no update dot; it links to Settings → Desktop — the
-web UI's "Packrat" line, which shows the server version with an update dot and releases link, is
-replaced by it in the app); its menu lists the saved servers (the current one ticked), **Add server…** and **Manage
-servers**. Picking another server reloads the app on it. **Add server…** opens the connect screen
+server you were signed in to needs no password. The title bar's server switcher (above) shows the current
+server's name; its menu lists the saved servers (the current one ticked), **Add server…** and **Manage
+servers**. Picking another server reloads the app on it. In the sidebar footer a **Desktop** line shows the app's
+own version (no update dot; it links to Settings → Desktop). It replaces the web UI's "Packrat" line, which shows
+the server version with an update dot and releases link. **Add server…** opens the connect screen
 (address, an optional name — the host if left empty — and a **Cancel** back to the current server;
 connecting to an address that is already saved just switches to it). The login screen's and the
 "Can't reach the server" screen's **Change server** open the same list. Settings → Desktop → **Servers**

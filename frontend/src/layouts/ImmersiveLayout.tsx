@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom"
 import { Toaster } from "@/components/ui/sonner"
 import { TitleSearch } from "@/components/desktop/search/TitleSearch"
+import { TitleServerSwitcher } from "@/components/desktop/TitleServerSwitcher"
 import { useAuthStatus } from "@/hooks/useAuth"
 import { isBrowseOnlyApp } from "@/lib/appMode"
 import { BrowseOnlyRedirect } from "@/components/BrowseOnlyRedirect"
@@ -37,6 +38,7 @@ function AuthedImmersiveLayout() {
       <Outlet />
       <Toaster />
       <TitleSearch />
+      <TitleServerSwitcher />
     </div>
   )
 }

@@ -244,8 +244,6 @@ export function LoginPage() {
                 {getActiveProfileName() ?? getServerUrl()}
               </span>
               <ServerSwitcherMenu
-                side="bottom"
-                align="end"
                 trigger={
                   <Button variant="link" size="sm" className="h-auto shrink-0 p-0 text-xs">
                     Change server

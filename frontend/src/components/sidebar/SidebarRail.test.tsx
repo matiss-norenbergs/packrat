@@ -69,8 +69,8 @@ describe("desktop sidebar", () => {
     expect(toggle()).toHaveAccessibleName("Expand sidebar")
     expect(isCollapsed()).toBe(true)
     expect(rail()).not.toHaveTextContent(/Packrat|Dashboard|yt-dlp|Desktop|Log out/)
-    for (const name of ["Browse Library", "Dashboard", "Library", "Settings", "Actions", "Switch server (Home)", "Log out"]) {
-      expect(screen.getByRole(name === "Actions" || name.startsWith("Switch") || name === "Log out" ? "button" : "link", { name })).toBeInTheDocument()
+    for (const name of ["Browse Library", "Dashboard", "Library", "Settings", "Actions", "Log out"]) {
+      expect(screen.getByRole(name === "Actions" || name === "Log out" ? "button" : "link", { name })).toBeInTheDocument()
     }
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page")
     expect(await screen.findByRole("link", { name: "Downloads. Proxy is configured and reachable" })).toContainElement(

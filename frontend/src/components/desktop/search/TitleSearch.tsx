@@ -4,7 +4,7 @@ import { useLocation, useNavigationType } from "react-router-dom"
 import { Search } from "lucide-react"
 import { isLayerOpen, watchLayers } from "@/lib/openLayer"
 import { showsTitleBar } from "@/lib/titleBar"
-import { getTitleSearchSlot, subscribeTitleSearchSlot } from "@/lib/titleSearch"
+import { titleSearchSlot } from "@/lib/titleSlot"
 import type { SearchPanelHandle } from "./SearchPanel"
 
 // Its own chunk: only the desktop app ever opens it.
@@ -14,11 +14,11 @@ const LISTBOX_ID = "title-search-results"
 
 /**
  * The desktop title bar's search box. Each signed-in layout renders one, which puts the box into the
- * bar's slot (lib/titleSearch), so it has the app's router, queries and reveal state. Nothing on the
+ * bar's slot (lib/titleSlot), so it has the app's router, queries and reveal state. Nothing on the
  * web or Android.
  */
 export function TitleSearch() {
-  const slot = useSyncExternalStore(subscribeTitleSearchSlot, getTitleSearchSlot)
+  const slot = useSyncExternalStore(titleSearchSlot.subscribe, titleSearchSlot.get)
   if (!showsTitleBar() || !slot) return null
   return createPortal(<SearchBox />, slot)
 }

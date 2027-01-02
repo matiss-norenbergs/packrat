@@ -8,7 +8,7 @@ const tokenKeys = (ls) => Object.keys(ls).filter((k) => k.startsWith("packrat.to
 const menuItem = (text) => By.xpath(`//*[@role='menuitem' and contains(normalize-space(.), '${text}')]`)
 
 async function chooseServer(app, name) {
-  await app.click(By.css('[aria-label="Switch server"]'))
+  await app.click(By.css('[aria-label^="Switch server"]'))
   await app.click(menuItem(name))
   await app.waitSignedIn()
 }
@@ -28,7 +28,7 @@ scenario("3. two servers: switch, stay signed in, rename, remove", async (s) => 
   await app.createAdmin(ADMIN)
 
   // "Add server…" from the switcher, then a second, separate account on the other server.
-  await app.click(By.css('[aria-label="Switch server"]'))
+  await app.click(By.css('[aria-label^="Switch server"]'))
   await app.click(menuItem("Add server"))
   await app.waitForText("Add a server")
   await app.connect(beta.url, "Beta")

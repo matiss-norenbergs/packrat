@@ -230,7 +230,7 @@ export class App {
   async openSettingsDesktopTab() {
     // The server switcher's "Manage servers" goes straight to this tab (the tab strip itself
     // scrolls sideways, which WebDriver can't click reliably).
-    await this.click(By.css('[aria-label="Switch server"]'))
+    await this.click(By.css('[aria-label^="Switch server"]'))
     await this.click(By.xpath("//*[@role='menuitem' and contains(normalize-space(.), 'Manage servers')]"))
     await this.waitForText("Startup")
     await this.installHooks()
