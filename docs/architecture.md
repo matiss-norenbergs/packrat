@@ -2413,12 +2413,21 @@ it when nothing is stored; a stored choice wins everywhere.
   list view, Collections, Artists, Tags, Subscriptions and History all use it without changes.
 - **Page header** (`components/ui/page-header.tsx`): every page title is a `PageHeader`, not a hand-rolled `<h1>`. Its root
   is `shrink-0` (the list-page layout rule: header fixed, only the content region scrolls) and holds a `flex items-center gap-2`
-  title row: exactly one `<h1 class="text-2xl font-semibold">` whose text is the `title`, then the optional slots. `info` renders
+  title row: the page's sidebar icon (18 px, `text-ring`, `aria-hidden`; the `NAV_PAGES` entry whose label equals the title, so
+  there is no second list and a test fails on a title that matches none), exactly one `<h1 class="text-lg font-semibold">` whose
+  text is the `title`, then the optional slots. An inner wrapper's negative margins tighten the space above and below the row
+  without changing any page's `gap` / `space-y`. `info` renders
   an `md` `InfoPopover` named "About <title>" (`infoLabel` overrides it); it is a *sibling* of the `<h1>`, never inside it, so
   the heading's accessible name stays exactly the title. `badge` sits next to the title (AI Enhancement's instance status),
   `actions` at the right edge (`ml-auto`; Dashboard's settings popover) and `children` under the title row (AI Enhancement's
-  active-item line). With no slots it renders exactly like the bare `<h1>` it replaced. The root carries
-  `data-slot="page-header"` for tests. Six pages have an info icon instead of a subtitle (at most two short sentences each):
+  active-item line). The root carries `data-slot="page-header"` (used by tests and the glow).
+  **Title glow:** `main:has([data-slot="page-header"])` in `globals.css` paints an elliptical `--page-glow` gradient
+  (760 x 100 px, narrower on phones) from `<main>`'s top-left corner. It is a background rather than an element, so it sits
+  outside the page padding, behind everything, takes no clicks, adds no height or scroll width, needs no `z-index` (sticky
+  headers, side panels and the dock are untouched) and, with `background-attachment: local`, scrolls away with the title on
+  pages that scroll as a whole. Peak alpha: 14 % light (13 % Monochrome), 20 % dark. Muted text and the translucent status
+  badge can't take that in light mode, so the badge slot has an opaque backing and muted lines under titles use
+  `text-foreground/75`; `contrast.test.ts` covers both. Six pages have an info icon instead of a subtitle (at most two short sentences each):
   Compare list, Frame Matching, History, File Import, Logs (System view only, "About System logs") and AI Enhancement
   (normal state; its wording is one constant, `AI_ENHANCEMENT_INFO`, in `ThumbnailEnhancementPage.tsx`). Every other page has neither.
   Browse's hero titles, its "Results for…" heading and the Compare player heading keep their own styles.

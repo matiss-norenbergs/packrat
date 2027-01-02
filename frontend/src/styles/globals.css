@@ -182,6 +182,9 @@
     /* Keyboard focus ring: the current accent as a solid ring (tracks Settings -> Appearance), >= 4.5:1 on the
        page and cards in light mode (Monochrome: black). The old gray at 50 % was 1.5:1. */
     --ring: var(--primary);
+    /* The soft accent glow in the top-left corner behind a page title (see the main:has rule below): the peak
+       alpha, at the very corner. Monochrome's black/white primary makes it a neutral gray. */
+    --page-glow: color-mix(in oklab, var(--primary) 14%, transparent);
     /* Dashboard charts' "first/single series" color (Library Growth,
        Items by Resolution, Top Tags/Artists, Storage's "Packrat" segment,
        Video vs Audio's "Video" segment) — tracks the current accent instead
@@ -237,6 +240,7 @@
     /* The accent lightened 20 % toward white: >= 3.8:1 even on the muted surface (the raw primary is 2.9:1 on
        cards for the default purple). */
     --ring: color-mix(in oklab, var(--primary), white 20%);
+    --page-glow: color-mix(in oklab, var(--primary) 20%, transparent);
     --chart-1: var(--primary);
     --chart-2: #d95926;
     --chart-3: #199e70;
@@ -372,6 +376,8 @@
 [data-accent="mono"] {
     --primary: oklch(0 0 0);
     --primary-foreground: oklch(1 0 0);
+    /* 13 %, not 14: at 14 muted toolbar text over the black-tinted glow is 4.49:1. */
+    --page-glow: color-mix(in oklab, var(--primary) 13%, transparent);
     --primary-hover: color-mix(in oklab, var(--primary), var(--primary-foreground) 15%);
     --chart-2: #eb6834;
     --chart-3: #1baf7a;
@@ -381,6 +387,7 @@
 .dark[data-accent="mono"] {
     --primary: oklch(1 0 0);
     --primary-foreground: oklch(0 0 0);
+    --page-glow: color-mix(in oklab, var(--primary) 20%, transparent);
     --primary-hover: color-mix(in oklab, var(--primary), var(--primary-foreground) 15%);
     --chart-2: #d95926;
     --chart-3: #199e70;
@@ -521,6 +528,17 @@
   html {
     @apply font-sans;
     }
+}
+
+/* The page-title glow. It is a background of <main>, not an element, so it starts at the content area's very edge
+   (outside the page padding), stays behind everything, takes no clicks and adds no height or scroll width;
+   `local` makes it scroll away with the title on pages that scroll as a whole. Only pages with a PageHeader. */
+main:has([data-slot="page-header"]) {
+    /* The width is capped by background-size: Chromium rejects min() with a % as a gradient radius. */
+    background-image: radial-gradient(100% 100% at 0 0, var(--page-glow), transparent);
+    background-size: min(760px, 100%) 100px;
+    background-repeat: no-repeat;
+    background-attachment: local;
 }
 
 @layer utilities {

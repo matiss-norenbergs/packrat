@@ -136,7 +136,7 @@ function ActiveItemLine({ libraryItemId, itemTitle }: { libraryItemId: number; i
   const item = useLibraryItem(libraryItemId)
   const hidden = !revealAll && (item.isError || !item.data || item.data.blurred)
   return (
-    <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+    <p className="mt-1 flex items-center gap-1.5 text-sm text-foreground/75">
       <Loader2 className="h-3.5 w-3.5 animate-spin" />
       Enhancing: {hidden ? hashText(itemTitle) : itemTitle}
     </p>
@@ -337,7 +337,7 @@ export function ThumbnailEnhancementPage() {
     return (
       <div className="space-y-6">
         <PageHeader title="AI Enhancement" />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-foreground/75">
           This feature is disabled. Enable it in{" "}
           <Link to="/settings" className="underline underline-offset-2 hover:text-foreground">
             Settings → AI Enhancement

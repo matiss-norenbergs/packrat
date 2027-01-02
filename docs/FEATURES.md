@@ -8,6 +8,14 @@ Packrat requires signing in — the first time you open it, a one-time setup wiz
 single admin account (there's no multi-user support). See "Auth and CSRF" in
 [`architecture.md`](architecture.md) for the session/CSRF mechanics.
 
+## Page titles
+
+Every management page (Dashboard through Settings, web, desktop and phone widths) starts with a small title next to
+the icon that page has in the sidebar, in the accent color, over a soft glow of that color in the top-left corner
+(neutral gray with Monochrome). The glow is decoration only: it follows theme and accent live, sits behind
+everything and scrolls away with the title on pages that scroll as a whole. Browse, login and connect screens have
+no such title.
+
 ## Desktop app (client mode)
 
 Platform support and testing: Windows is the primary target (tested by hand against a checklist), Linux

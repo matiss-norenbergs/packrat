@@ -119,6 +119,8 @@ shadcn frontend, shipped as one Docker image. Single admin user, session auth + 
   without changing mouse rendering; layouts use `dvh` (`h-dvh`), never `vh`/`h-screen`; hover-only information needs a tap path
   (`useHoverPopover` opens on a *mouse* hover only; a tap toggles it). Details: `docs/architecture.md` → "Touch rules".
 - Page titles use `PageHeader` (`components/ui/page-header.tsx`), not a hand-rolled h1 (an optional `info` icon replaces a subtitle).
+  It shows the page's sidebar icon (found by title, so the title must equal the label in `navItems.ts`) over a soft accent
+  glow; muted text directly under a title uses `text-foreground/75` (`text-muted-foreground` fails contrast on the glow).
 - Label/value lists (info panels, details) use `DetailList` (`components/ui/detail-list.tsx`); don't hand-roll a <dl>.
 - **Accessible names:** an icon-only button or link uses `TooltipIconButton` (`components/ui/tooltip-icon-button.tsx`; one `label` is both
   the tooltip and the `aria-label`: a tooltip alone is never read on touch or by TalkBack). A label never contains an unmasked private name:

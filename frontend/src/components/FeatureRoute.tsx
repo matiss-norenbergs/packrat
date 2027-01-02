@@ -14,7 +14,7 @@ export function FeatureRoute({ feature, name }: { feature: FeatureKey; name: str
     return (
       <div className="space-y-6 p-6">
         <PageHeader title={name} />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-foreground/75">
           This feature is turned off. Turn it on in{" "}
           <Link to="/settings?tab=features" className="underline underline-offset-2 hover:text-foreground">
             Settings → Features

@@ -1,9 +1,14 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
+import { NAV_PAGES } from "@/components/sidebar/navItems"
 import { PageHeader } from "@/components/ui/page-header"
 
 const h1 = () => screen.getByRole("heading", { level: 1 })
+const titleIcon = () => h1().previousElementSibling
+
+// Every source file, to find the titles the pages actually pass.
+const sources = import.meta.glob<string>(["/src/**/*.tsx", "!/src/**/*.test.tsx"], { query: "?raw", import: "default", eager: true })
 
 describe("PageHeader", () => {
   it("renders one h1 named exactly the title, in a shrink-0 root, with no info icon by default", () => {
@@ -11,7 +16,7 @@ describe("PageHeader", () => {
     expect(screen.getAllByRole("heading")).toHaveLength(1)
     expect(h1()).toHaveAccessibleName("Downloads")
     expect(h1()).toHaveTextContent(/^Downloads$/)
-    expect(h1()).toHaveClass("text-2xl", "font-semibold")
+    expect(h1()).toHaveClass("text-lg", "font-semibold")
     expect(container.firstElementChild).toHaveClass("shrink-0")
     expect(h1().parentElement).toHaveClass("flex", "items-center", "gap-2")
     expect(screen.queryByRole("button")).toBeNull()
@@ -52,5 +57,28 @@ describe("PageHeader", () => {
     expect(row).not.toContainElement(child)
     expect(row.parentElement).toContainElement(child)
     expect(h1()).toHaveAccessibleName("AI Enhancement")
+  })
+})
+
+describe("PageHeader icon", () => {
+  it.each(NAV_PAGES)("shows the sidebar's icon for $label, hidden from screen readers", ({ label, icon: Icon }) => {
+    const expected = render(<Icon />).container.querySelector("svg")!.innerHTML
+    const { container, unmount } = render(<PageHeader title={label} />)
+    const svg = container.querySelector("svg")!
+    expect(svg).toBe(titleIcon())
+    expect(svg.innerHTML).toBe(expected)
+    expect(svg).toHaveAttribute("aria-hidden", "true")
+    expect(svg).toHaveClass("size-4.5", "text-ring")
+    expect(h1()).toHaveAccessibleName(label)
+    unmount()
+  })
+
+  // The icon is found by title, so a page (or a route's FeatureRoute name) whose title drifts from its sidebar
+  // label would silently lose it.
+  it("every title a page passes is a sidebar label", () => {
+    const titles = Object.values(sources).flatMap((code) =>
+      [...code.matchAll(/<PageHeader\s+title="([^"]+)"/g), ...code.matchAll(/<FeatureRoute\b[^>]*\bname="([^"]+)"/g)].map((m) => m[1]),
+    )
+    expect(new Set(titles)).toEqual(new Set(NAV_PAGES.map((page) => page.label)))
   })
 })

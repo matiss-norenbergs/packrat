@@ -37,6 +37,8 @@ const playerMinimal = rule(".player-skin .player-minimal")
 const ACCENTS =["default", "blue", "red", "green", "yellow", "mono"] as const
 // The video wave only. It is decorative, so it has to be visible but not the 3:1 a meaningful graphic needs.
 const WAVE_MIN = 1.5
+// The height of the page-title glow (main:has in globals.css).
+const GLOW_HEIGHT = 100
 type Mode = "light" | "dark"
 
 function tokens(mode: Mode, accent: string) {
@@ -218,6 +220,33 @@ describe("color contrast (globals.css tokens)", () => {
       const rules = [...css.matchAll(/([^{}]*player-(?:minimal|pill|bottom-fade)[^{}]*)\{([^{}]*)\}/g)]
       expect(rules.length).toBeGreaterThan(4) // the sentinel: the rules were found
       for (const r of rules) expect(r[2], r[1]).not.toContain("backdrop")
+    })
+
+    // The page-title glow (main:has in globals.css). Its alpha is the token's at the very corner and falls linearly
+    // to 0 at GLOW_HEIGHT px down. The title row starts within a few px of the corner, so the title and its icons are
+    // checked at the peak. Text under the title (AI Enhancement, "feature is off") is text-foreground/75 because
+    // muted-foreground fails there in light mode; it is checked at the peak too.
+    it.each(ACCENTS)("%s: title, its icons and the text under it pass over the page-title glow", (accent) => {
+      const t = tokens(mode, accent)
+      const background = color(t, "background")
+      const glow = over(color(t, "page-glow"), background)
+      expect(ratio(color(t, "foreground"), glow), "title").toBeGreaterThanOrEqual(4.5)
+      expect(ratio(color(t, "ring"), glow), "sidebar icon").toBeGreaterThanOrEqual(3)
+      expect(ratio(color(t, "muted-foreground"), glow), "info icon").toBeGreaterThanOrEqual(3)
+      expect(ratio(over(color(t, "foreground"), glow, 0.75), glow), "text under the title").toBeGreaterThanOrEqual(4.5)
+    })
+
+    // A page's toolbar starts below the title; muted text in its transparent controls is centred about 68 px down.
+    it.each(ACCENTS)("%s: muted toolbar text passes over what is left of the page-title glow", (accent) => {
+      const t = tokens(mode, accent)
+      const [r, g, b, peak] = color(t, "page-glow")
+      const glow = over([r, g, b, peak * (1 - 68 / GLOW_HEIGHT)], color(t, "background"))
+      expect(ratio(color(t, "muted-foreground"), glow)).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it("the page-title glow is as tall as the test assumes", () => {
+      expect(css).toContain("radial-gradient(100% 100% at 0 0, var(--page-glow), transparent)")
+      expect(css).toContain(`background-size: min(760px, 100%) ${GLOW_HEIGHT}px;`)
     })
 
     it("--border stays a soft decorative edge (not turned into a control border)", () => {
