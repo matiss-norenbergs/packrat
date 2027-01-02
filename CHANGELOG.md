@@ -13,6 +13,7 @@ Maintenance notes:
 -->
 
 ## 2027-01-02
+- **Page titles are smaller and can be hidden** (web, desktop and mobile widths): management pages have a smaller title with less space around it, and **Settings → Appearance → Show page titles** turns them off on this device. Screen readers still hear the title, and info icons, badges and buttons beside it stay. No API change.
 - **The desktop app's server switcher is in the title bar**, before the window buttons, instead of the sidebar, so it is there on Browse and the players too. The server's version, which was part of the old button, is now under the current server in the switcher's menu. The web and Android apps are unchanged.
 - **Browse has no header of its own in the desktop app**: content starts under the title bar, which shows **Manage library** where the sidebar toggle was. **See all results** in the title bar search now filters Browse when you are on it, and a **Clear** button beside "Results for …" removes the filter. The web and Android apps are unchanged, and there is no API change.
 - **The desktop app's name is in its title bar**, next to the logo; the logo and name row is gone from the sidebar, which starts at **Browse Library**. The narrow-window menu header and drawer drop them too. The web and Android apps are unchanged.
