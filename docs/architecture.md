@@ -2413,12 +2413,19 @@ it when nothing is stored; a stored choice wins everywhere.
   list view, Collections, Artists, Tags, Subscriptions and History all use it without changes.
 - **Page header** (`components/ui/page-header.tsx`): every page title is a `PageHeader`, not a hand-rolled `<h1>`. Its root
   is `shrink-0` (the list-page layout rule: header fixed, only the content region scrolls) and holds a `flex items-center gap-2`
-  title row: exactly one `<h1 class="text-2xl font-semibold">` whose text is the `title`, then the optional slots. `info` renders
+  title row: exactly one `<h1 class="text-lg leading-6 font-semibold">` (plain text, no bar, icon or underline) whose text is the `title`, then the optional slots. `info` renders
   an `md` `InfoPopover` named "About <title>" (`infoLabel` overrides it); it is a *sibling* of the `<h1>`, never inside it, so
   the heading's accessible name stays exactly the title. `badge` sits next to the title (AI Enhancement's instance status),
   `actions` at the right edge (`ml-auto`; Dashboard's settings popover) and `children` under the title row (AI Enhancement's
-  active-item line). With no slots it renders exactly like the bare `<h1>` it replaced. The root carries
-  `data-slot="page-header"` for tests. Six pages have an info icon instead of a subtitle (at most two short sentences each):
+  active-item line). The root carries `data-slot="page-header"` for tests, and pulls itself closer to the page edge and
+  content (`-mt-1 md:-mt-2`, 12px instead of 24px below). Pages space their parts with `gap-6` or `space-y-6`, so the
+  root has one parent-selector variant for each (`[.gap-6>&]:-mb-3`, `[.space-y-6>&]:mb-3`).
+  *Hiding titles:* Settings → Appearance → "Show page titles" is a client-only preference (`hooks/usePageTitles.ts`,
+  localStorage `packrat:show-page-titles`, only `"false"` hides; read through `lib/safeStorage`). It is deliberately not
+  part of `user_preferences`: it is per device, and in the desktop app one value for the whole app, not per saved server.
+  Only `PageHeader` reads it, so it never depends on the sidebar or window size. Hidden means `sr-only` on the `<h1>`;
+  the slots stay in a right-aligned compact row, and a header with none of them is `sr-only` as a whole (out of flow, so
+  no margin or gap). Six pages have an info icon instead of a subtitle (at most two short sentences each):
   Compare list, Frame Matching, History, File Import, Logs (System view only, "About System logs") and AI Enhancement
   (normal state; its wording is one constant, `AI_ENHANCEMENT_INFO`, in `ThumbnailEnhancementPage.tsx`). Every other page has neither.
   Browse's hero titles, its "Results for…" heading and the Compare player heading keep their own styles.

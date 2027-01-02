@@ -2065,7 +2065,7 @@ This compares images (perceptual hashing across the whole video, refined around 
 Settings is a row of tabs — General, Account, Downloads, Library, Features, Privacy, History,
 Backup, Jellyfin, Notifications, AI Enhancement, yt-dlp, Appearance (and Desktop in the desktop
 app). Each tab groups its controls into cards, with one Save per tab where it has one (the
-Notifications tab is a per-device preference and Appearance is saved to your account; both apply
+Notifications tab is a per-device preference and Appearance applies as you change it; both apply
 immediately).
 If the settings can't be loaded, a tab shows an error with a **Retry** button instead of its form.
 Explanations sit behind ⓘ info icons (one or two short sentences each): next to a field's label, or next
@@ -2157,11 +2157,11 @@ destructive actions and the 2FA setup steps stay visible.
   (`socks5://`/`http://`/`https://`) is used by `yt-dlp` itself and by every image download/preview
   fetch (see Downloads above) — a sidebar dot next to **Downloads** shows its live state at a
   glance: grey (not set), green (reachable), red (configured but not reachable).
-- **Appearance** — light / dark / system theme, plus a primary color
+- **Appearance** — a **Show page titles** switch (see below), light / dark / system theme, plus a primary color
   (Default/Blue/Red/Green/Yellow/Monochrome — Monochrome is black in light mode, white in dark)
   applied to buttons, badges, switches, the sidebar/login logo, and the Dashboard's charts (the
   primary series tracks the chosen accent; the other series get their own hand-picked, colorblind-
-  validated palette per accent). Default matches the app's own logo purple. Both are saved to
+  validated palette per accent). Default matches the app's own logo purple. Theme and color are saved to
   the signed-in **account** (not the browser) and apply instantly — there is no Save button; if the
   background save fails a toast says so and the choice stays applied on this device. They follow the
   account across browsers and devices: after signing in, the server's values are applied once per
@@ -2170,6 +2170,12 @@ destructive actions and the 2FA setup steps stay visible.
   (Completed/Success/Done tags, "update available" dots, resolution/quality-tier colors) are
   deliberately **not** themed by the accent — they always use a fixed green/amber/red so they read
   the same regardless of which accent is active.
+  **Show page titles** (on by default) turns the title at the top of the management pages (Dashboard, Library, History,
+  Settings and so on) on or off. Unlike theme and color it **applies to this device only**: it is kept in the browser or
+  app, applies at once, and survives reloads, signing out and switching accounts; in the desktop app it is one choice for
+  the whole app, whichever server is connected. With titles off, info icons, status badges, the Dashboard's settings
+  button and AI Enhancement's active item stay, in a small row aligned right; other pages start with their toolbar or
+  content. Screen readers still hear the title. Browse, sign-in and connect pages are not affected.
 - **Downloads** — default download type and quality for new downloads; "I trust this source" (skip
   the New Download preview fetch and queue immediately); how long to keep the download log
   (Downloads/Logs pages) before automatic pruning, plus a "Clear all now" button. An **Images** card
@@ -2254,5 +2260,5 @@ destructive actions and the 2FA setup steps stay visible.
 
 Every server-settings tab (General, Downloads, Library, Features, Privacy, History, Backup,
 Jellyfin, AI Enhancement, yt-dlp) buffers its edits behind one **Save** button at the bottom of the
-tab. Only Notifications (this device), Appearance (your account), Account (its own actions) and
+tab. Only Notifications (this device), Appearance (your account; page titles this device), Account (its own actions) and
 Desktop (this device, desktop app) apply immediately, with no Save step.
