@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
-import { ArrowLeft, ArrowRight, Copy, Minus, PanelLeftClose, PanelLeftOpen, Square, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, Copy, LayoutDashboard, Minus, PanelLeftClose, PanelLeftOpen, Square, X } from "lucide-react"
 import { PackratLogo } from "@/components/PackratLogo"
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button"
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed"
@@ -8,6 +8,7 @@ import { isLayerOpen, watchLayers } from "@/lib/openLayer"
 import { isTauri, showsConnectScreen } from "@/lib/server"
 import { installSidebarShortcut } from "@/lib/sidebarShortcut"
 import { hasSidebar, subscribeSidebar, toggleSidebar } from "@/lib/sidebarState"
+import { getManageAction, subscribeManageAction } from "@/lib/titleBarManage"
 import { setTitleSearchSlot } from "@/lib/titleSearch"
 import { cn } from "@/lib/utils"
 
@@ -68,7 +69,7 @@ function useModalOpen() {
   return open
 }
 
-// Unlike Back and Forward, the sidebar toggle also waits for non-modal menus to close.
+// Unlike Back and Forward, the sidebar toggle (and Manage library, in its place) also waits for non-modal menus to close.
 function useLayerOpen() {
   return useSyncExternalStore(watchLayers, isLayerOpen)
 }
@@ -112,6 +113,7 @@ export function TitleBar() {
   const collapsed = useSidebarCollapsed()
   const sidebar = useSyncExternalStore(subscribeSidebar, hasSidebar)
   const layerOpen = useLayerOpen()
+  const manage = useSyncExternalStore(subscribeManageAction, getManageAction)
   useEffect(() => installSidebarShortcut(), [])
 
   return (
@@ -129,19 +131,36 @@ export function TitleBar() {
           <PackratLogo className="size-4 shrink-0" />
           <span className="text-[13px] font-semibold">Packrat</span>
         </div>
-        <TooltipIconButton
-          label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          tooltipSide="bottom"
-          variant="ghost"
-          size="icon-sm"
-          className="pointer-coarse:size-11"
-          aria-keyshortcuts="Control+B"
-          disabled={!sidebar || layerOpen}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={toggleSidebar}
-        >
-          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-        </TooltipIconButton>
+        {/* One slot, one size, so Back and Forward don't move: Browse pages have no sidebar, and offer the way to the
+            management pages here instead. */}
+        {manage ? (
+          <TooltipIconButton
+            label="Manage library"
+            tooltipSide="bottom"
+            variant="ghost"
+            size="icon-sm"
+            className="pointer-coarse:size-11"
+            disabled={layerOpen}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={manage}
+          >
+            <LayoutDashboard />
+          </TooltipIconButton>
+        ) : (
+          <TooltipIconButton
+            label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            tooltipSide="bottom"
+            variant="ghost"
+            size="icon-sm"
+            className="pointer-coarse:size-11"
+            aria-keyshortcuts="Control+B"
+            disabled={!sidebar || layerOpen}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={toggleSidebar}
+          >
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </TooltipIconButton>
+        )}
         <TooltipIconButton
           label="Back"
           tooltipSide="bottom"

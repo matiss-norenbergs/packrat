@@ -1,4 +1,6 @@
 import { useSearchParams } from "react-router-dom"
+import { X } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { QueryErrorNotice } from "@/components/QueryErrorNotice"
 import { BrowseHero } from "@/components/browse/BrowseHero"
@@ -17,6 +19,7 @@ import {
   type CollectionTreeNode,
 } from "@/lib/collectionTree"
 import { buildShowSummary, type ShowSummary } from "@/lib/browseShows"
+import { showsTitleBar } from "@/lib/titleBar"
 
 const RECENTLY_ADDED_COUNT = 24
 const CONTINUE_WATCHING_COUNT = 24
@@ -34,7 +37,7 @@ const CONTINUE_WATCHING_MIN_SECONDS = 5
 const CONTINUE_WATCHING_MAX_FRACTION = 0.95
 
 export function BrowsePage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const search = searchParams.get("q") ?? ""
 
   const { data: collections, isLoading: collectionsLoading, isError: collectionsError, refetch: refetchCollections } = useCollections()
@@ -63,6 +66,13 @@ export function BrowsePage() {
     !search,
   )
 
+  // Replaces the filtered entry, as clearing the web header's field does.
+  const clearSearch = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete("q")
+    setSearchParams(next, { replace: true })
+  }
+
   const tree = collections ? buildCollectionTree(collections) : []
 
   // Any collection anywhere in the tree (not just roots) flagged
@@ -86,7 +96,16 @@ export function BrowsePage() {
     return (
       <RevealAllProvider>
         <div className="space-y-6 p-4 md:p-8">
-          <h1 className="text-lg font-semibold">Results for "{search}"</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="min-w-0 break-words text-lg font-semibold">Results for "{search}"</h1>
+            {/* The desktop app has no header field to empty. */}
+            {showsTitleBar() && (
+              <Button type="button" variant="outline" size="sm" className="shrink-0 pointer-coarse:min-h-11" onClick={clearSearch}>
+                <X />
+                Clear
+              </Button>
+            )}
+          </div>
           {searchResults.isLoading ? (
             <BrowseRowSkeleton />
           ) : searchResults.isError ? (

@@ -45,6 +45,12 @@ fullscreen. It is 38 px tall, 44 px on a touch screen. The window title (taskbar
 before. Windows 11 **Snap Layouts** do not appear when hovering Maximize; snapping by dragging to a
 screen edge or with Win+arrows works. The web UI and the Android app have no such bar.
 
+**Browse pages** (home, show, artist and item pages) have no header of their own in the desktop app: the
+content starts directly under the title bar. There the sidebar toggle's place holds **Manage library** (the
+Browse header's icon, with a tooltip), which goes to the Dashboard like the web header's **Manage**. It is
+disabled while a dialog, panel or menu is open, and **Back** / **Forward** don't move. The title bar's search
+is the only search; Browse home is reached with **Back** or from the search (**Browse Library**).
+
 **Collapsible sidebar.** In the desktop app a button in the title bar, between the name and **Back**
 (**Collapse sidebar** / **Expand sidebar**), or **Ctrl+B**, turns the sidebar into a narrow icon rail
 (52 px) and back; the choice is remembered on this device. The rail has **Browse Library**, one icon per
@@ -52,9 +58,10 @@ page (the same feature switches and settings hide pages), and at the bottom **Ac
 actions are configured), the server switcher and **Log out**, which open the same menus and do the same
 things. Every icon has a tooltip to its right and an accessible name. The status dots on **Downloads** and
 **AI Enhancement** stay on their icons, and the tooltip says what they mean. The version lines (with their update dot) show only when expanded. The rail scrolls if the window is too short.
-The button is disabled on screens without a sidebar (Browse and its player, compare play, login,
+The button is disabled on screens without a sidebar (compare play, login,
 connect, error screens, and a window zoomed in so far that the menu drawer replaces the sidebar) and
-while a dialog, panel or menu is open; **Ctrl+B** does nothing then, nor while typing in a text field.
+while a dialog, panel or menu is open; **Ctrl+B** does nothing then, nor while typing in a text field. On
+Browse pages **Manage library** takes its place and **Ctrl+B** does nothing.
 The drawer of a narrow window is always full width with labels. The web UI and the Android app have no
 collapsing.
 
@@ -69,7 +76,8 @@ typed text is dropped. It is not on the connect, login, loading or error screens
   then **Go to** (Downloads, Library, Collections, Browse Library, Settings).
 - With text: **Pages** (names that match; the same pages the sidebar shows), **Library** (the top 3 of the
   Library's own search, in the Library's sort order), **Collections**, **Artists** and **Tags** (up to 3 each,
-  names that contain the text, with their item counts), then **See all results** (`/library?q=…`). Empty
+  names that contain the text, with their item counts), then **See all results** (in the Library, `/library?q=…`; on a Browse page it says **in Browse** and
+  filters Browse instead, `/browse?q=…`). Empty
   groups are hidden. While the search runs the Library group says **Searching…**; a failed request offers
   **Try again**.
 - An item opens its page (the Browse player when you are on Browse). A collection opens in the Library
@@ -195,6 +203,11 @@ browsing below — a hero banner plus horizontally-scrolling rows: **Continue Wa
 with saved playback progress — see the Library player below), **Recently Added**, and rows grouped
 by show/collection and by artist. Meant for casual "what do I watch next" browsing rather than
 searching/filtering, which is what the Library page is for.
+
+Browse has a minimal header of its own (logo, search, **Manage**) on the web and in the Android app; the
+desktop app has [no Browse header](#desktop-app-client-mode). A search (`/browse?q=…`) replaces the rows
+with **Results for "…"**; in the desktop app a **Clear** button beside that heading returns to the
+unfiltered page.
 
 The hero banner loads the item's thumbnail as a resized WebP from `GET /api/image` rather than the
 full-size file: the `<img>` carries a `srcset` of 720/1080/1280/1920 px candidates with
