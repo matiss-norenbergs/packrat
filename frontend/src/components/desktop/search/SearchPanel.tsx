@@ -204,11 +204,14 @@ export function SearchPanel({
         options: [
           {
             key: "all",
-            run: () => toLibrary({ q: typed }),
+            // On Browse it filters Browse, which has no header field of its own here.
+            run: () => (inBrowse ? go(`/browse?${new URLSearchParams({ q: typed })}`) : toLibrary({ q: typed })),
             content: (
               <>
                 <RowIcon icon={Search} />
-                <span className="min-w-0 flex-1 truncate">See all results for “{typed}” in Library</span>
+                <span className="min-w-0 flex-1 truncate">
+                  See all results for “{typed}” in {inBrowse ? "Browse" : "Library"}
+                </span>
               </>
             ),
           },

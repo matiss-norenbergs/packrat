@@ -235,6 +235,12 @@ describe("grouping and order", () => {
     expect(options("All results")[0]).toHaveTextContent("See all results for “alpha” in Library")
   })
 
+  it("says See all filters Browse on a Browse page", async () => {
+    await start("/browse/collection/4")
+    await openWith("alpha")
+    await waitFor(() => expect(options("All results")[0]).toHaveTextContent("See all results for “alpha” in Browse"))
+  })
+
   it("asks the Library's own search for the top 3, uncached", async () => {
     await start()
     await openWith("alpha")
@@ -430,6 +436,10 @@ describe("opening a result", () => {
     ["/browse", /Alpha one/, "/browse/1"],
     ["/browse", /Alpha shelf/, "/browse/collection/4"],
     ["/browse", /Alpha band/, "/browse/artist/5"],
+    ["/browse", /See all/, "/browse?q=alpha"],
+    ["/browse/1", /See all/, "/browse?q=alpha"],
+    ["/browse/artist/5", /See all/, "/browse?q=alpha"],
+    ["/browse?q=old", /See all/, "/browse?q=alpha"],
   ])("from %s, %s opens %s", async (from, name, to) => {
     const location = await pick(from, name)
     expect(location.pathname + location.search).toBe(to)

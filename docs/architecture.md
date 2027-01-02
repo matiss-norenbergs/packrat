@@ -3137,6 +3137,10 @@ The desktop window is undecorated and the frontend draws the bar (desktop/README
   it: non-modal menus don't set the former. **Ctrl+B** is installed by the title bar
   (`lib/sidebarShortcut`). The floating action dock reads the same state to offset itself.
 
+- **Browse's Manage library** replaces the toggle on Browse pages the same way (`lib/titleBarManage`): the
+  Browse layout registers the action (it has the router; the bar doesn't) instead of rendering its header.
+  No list of routes in the bar.
+
 - **Search is rendered by the app into a slot in the bar.** The box needs the router, the query client,
   the reveal state and the Library sort, which the bar's root has none of. Instead of a second copy of
   those (a second reveal state above all could disagree with the page's), the bar exposes an empty slot

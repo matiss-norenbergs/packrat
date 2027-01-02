@@ -125,6 +125,9 @@ isn't wired up yet.
 - **Collapsible sidebar** — the bar's toggle and **Ctrl+B** switch the sidebar between full and an icon
   rail (behaviour in [`docs/FEATURES.md`](../docs/FEATURES.md#desktop-app-client-mode)). It is frontend only:
   no shell command, capability or Rust change, and the state is a `localStorage` value in the webview.
+- **Browse pages** — they drop their own header in the desktop app, and the bar shows **Manage library**
+  where the sidebar toggle is. The Browse layout hands the bar that action (`lib/titleBarManage`). Frontend
+  only.
 - **Search** — the bar's box (**Ctrl+K**) is rendered into it by the signed-in app
   (`components/desktop/search`, see [`docs/architecture.md`](../docs/architecture.md#desktop-title-bar)).
   Frontend only: no shell command, capability or Rust change. The search request is sent `no-store`, so

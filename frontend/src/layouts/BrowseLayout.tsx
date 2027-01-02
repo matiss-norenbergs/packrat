@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect } from "react"
-import { matchPath, Navigate, Outlet, useLocation } from "react-router-dom"
+import { matchPath, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { Toaster } from "@/components/ui/sonner"
 import { TitleSearch } from "@/components/desktop/search/TitleSearch"
 import { useAuthStatus } from "@/hooks/useAuth"
 import { useSyncAppearance } from "@/hooks/useAppearance"
 import { useDownloadsSocket } from "@/hooks/useDownloadsSocket"
+import { showsTitleBar } from "@/lib/titleBar"
+import { registerManageAction } from "@/lib/titleBarManage"
 import { BrowseHeader } from "@/components/browse/BrowseHeader"
 import { MiniPlayerProvider, useMiniPlayer } from "@/components/browse/MiniPlayerContext"
 
@@ -35,6 +37,16 @@ function AuthedBrowseLayout() {
   useDownloadsSocket()
   useSyncAppearance() // same rationale: /browse can be the first page opened, so it applies the account's theme/accent too
   const location = useLocation()
+  const navigate = useNavigate()
+  // The desktop app has no Browse header: its title bar holds "Manage library" and the search.
+  const titleBar = showsTitleBar()
+  useEffect(() => {
+    if (!titleBar) return
+    return registerManageAction(() => void navigate("/"))
+  }, [titleBar, navigate])
+  // The title bar's search can filter (and Clear unfilter) while scrolled down, without a route change. The
+  // web header searches as you type, so there the page stays where it is.
+  const desktopFilter = titleBar ? new URLSearchParams(location.search).get("q") : null
 
   // This layout scrolls the document itself (no internal main scroll
   // container like AppLayout), so a route change needs an explicit
@@ -44,10 +56,10 @@ function AuthedBrowseLayout() {
     window.scrollTo(0, 0)
     // The desktop app scrolls #root instead, below its title bar (globals.css); a no-op elsewhere.
     document.getElementById("root")?.scrollTo?.(0, 0)
-  }, [location.pathname])
+  }, [location.pathname, desktopFilter])
 
   // The single-item player (/browse/:id) goes edge-to-edge, full viewport
-  // — everything else in Browse keeps the header. This stays a conditional
+  // — everything else in Browse keeps the header (on the web and Android). This stays a conditional
   // within one layout, rather than a separate route branch, specifically so
   // MiniPlayerProvider/MiniPlayerDock (below) keep working exactly as they
   // do today: pulling /browse/:id out into its own branch would either break
@@ -65,7 +77,7 @@ function AuthedBrowseLayout() {
     <MiniPlayerProvider>
       {/* dvh: a phone's collapsing browser bars make the large viewport (vh) taller than what is visible. */}
       <div className="min-h-app w-full bg-background text-foreground">
-        {!isSingleItemView && <BrowseHeader />}
+        {!isSingleItemView && !titleBar && <BrowseHeader />}
         <BrowseMain />
         <Toaster />
         <TitleSearch />
