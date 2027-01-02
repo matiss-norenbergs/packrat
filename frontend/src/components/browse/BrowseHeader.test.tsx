@@ -71,13 +71,14 @@ describe("BrowseHeader in the Android app", () => {
 
   it("Change server offers Add server… but not Manage servers (no Settings in the app)", async () => {
     setupServers()
-    mockFetch(() => ({ status: 200 }))
+    mockFetch(() => ({ status: 200, body: { version: "1.8.0" } }))
     renderHeader()
     const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "App menu" }))
     await user.click(await screen.findByRole("menuitem", { name: "Change server" }))
     expect(await screen.findByRole("menuitem", { name: "Add server…" })).toBeInTheDocument()
     expect(screen.queryByRole("menuitem", { name: "Manage servers" })).toBeNull()
+    expect(screen.queryByText(/^Server v/)).toBeNull() // the title bar's menu only
     await user.click(screen.getByRole("menuitem", { name: "Back" }))
     expect(await screen.findByRole("menuitem", { name: "Sign out" })).toBeInTheDocument()
   })

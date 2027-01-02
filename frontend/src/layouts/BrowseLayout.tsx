@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react"
 import { matchPath, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { Toaster } from "@/components/ui/sonner"
 import { TitleSearch } from "@/components/desktop/search/TitleSearch"
+import { TitleServerSwitcher } from "@/components/desktop/TitleServerSwitcher"
 import { useAuthStatus } from "@/hooks/useAuth"
 import { useSyncAppearance } from "@/hooks/useAppearance"
 import { useDownloadsSocket } from "@/hooks/useDownloadsSocket"
@@ -81,6 +82,7 @@ function AuthedBrowseLayout() {
         <BrowseMain />
         <Toaster />
         <TitleSearch />
+        <TitleServerSwitcher />
         <MiniPlayerHost />
       </div>
     </MiniPlayerProvider>

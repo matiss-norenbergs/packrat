@@ -47,8 +47,6 @@ export function DesktopGate({ children }: { children: ReactNode }) {
             {isFetching ? "Retrying…" : "Retry"}
           </Button>
           <ServerSwitcherMenu
-            side="bottom"
-            align="end"
             trigger={
               <Button variant="outline" className="flex-1">
                 Change server

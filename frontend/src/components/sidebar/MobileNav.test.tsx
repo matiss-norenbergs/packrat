@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { mockFetch, renderWithProviders } from "@/test/mockApi"
 
-vi.mock("@/components/ServerSwitcher", () => ({ SidebarServerSwitcher: () => null }))
 vi.mock("@/components/sidebar/HostActionsMenu", () => ({ HostActionsMenu: () => null }))
 
 import { MobileNav } from "./MobileNav"

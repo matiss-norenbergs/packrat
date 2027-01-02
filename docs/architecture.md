@@ -3144,13 +3144,16 @@ The desktop window is undecorated and the frontend draws the bar (desktop/README
 - **Search is rendered by the app into a slot in the bar.** The box needs the router, the query client,
   the reveal state and the Library sort, which the bar's root has none of. Instead of a second copy of
   those (a second reveal state above all could disagree with the page's), the bar exposes an empty slot
-  (`lib/titleSearch`) and each signed-in layout renders `TitleSearch` into it with a portal. So it exists
+  (`lib/titleSlot`) and each signed-in layout renders `TitleSearch` into it with a portal. So it exists
   exactly while a signed-in page does: the connect, login, loading and error screens leave the slot empty
   with no list of routes to keep, and the bar still works if the app crashes. `AppLayout` renders it under
   its shared `RevealAllProvider`; Browse and compare play have only per-page providers, so there results
   are always masked. The result list is portaled to `<body>`, outside the header's drag region, and has no
   dialog or menu role, so `lib/openLayer` doesn't count it. `rootScrollKeys` leaves a text field in the
   bar its own Home, End and arrows.
+- **The server switcher uses a second slot** (`titleServerSlot`, `components/desktop/TitleServerSwitcher`):
+  "Manage servers" needs the router, and only signed-in layouts fill the slot, so it stays off the connect and
+  login screens. Its menu closes itself on a press on the bar, which the bar keeps from Radix.
 - **Search data** comes from existing endpoints: the Library query (`q`, page size 3; `lastWatchedAt` for
   **Recently played**, never-played rows dropped in the client) and the cached collections, artists and tags
   lists filtered in the client. Items are shown only for the text currently in the box. The page list is

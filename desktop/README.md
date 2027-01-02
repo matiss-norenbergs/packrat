@@ -132,6 +132,8 @@ isn't wired up yet.
   (`components/desktop/search`, see [`docs/architecture.md`](../docs/architecture.md#desktop-title-bar)).
   Frontend only: no shell command, capability or Rust change. The search request is sent `no-store`, so
   typed text does not reach the webview's disk cache.
+- **Server switcher** — before the window buttons, rendered into the bar by the signed-in app the same way as
+  the search box (`components/desktop/TitleServerSwitcher`, slot in `lib/titleSlot`). Its menu shows the current server's version. Frontend only.
 - **Window** — built in `src-tauri/src/lib.rs` (not just declared in `tauri.conf.json`) so it can
   carry a download handler: downloads land in the download folder (the OS Downloads folder unless one
   was chosen in Settings → Desktop → Downloads; never overwriting an existing file, and keeping the name the server sent: WebView2 numbers a name that
@@ -158,14 +160,13 @@ isn't wired up yet.
   across the three webviews), `opener` (http(s) links open in the system browser —
   `frontend/src/lib/desktop.ts`), `window-state` (remembers size/position), `single-instance` (a
   second launch focuses the running window instead of opening another).
-- **Sidebar versions** — the footer's server switcher shows the server's version; the line below it,
-  "Desktop", shows the app's own version (Tauri `getVersion()`, same as Settings → Desktop → "App x.y.z"),
+- **Sidebar versions** — the footer's "Desktop" line shows the app's own version (Tauri `getVersion()`, same as Settings → Desktop → "App x.y.z"),
   with no update dot or link.
 - **Tray and close-to-tray** — `src/tray.rs` builds the tray icon (left click or "Show Packrat"
   restores the window, "Quit" exits). With saved servers the menu starts with a **Servers** submenu
   (the active one checked, the tooltip reads "Packrat — <name>"); picking one shows the window and
   emits `tray-switch-server` with the profile id, and `frontend/src/hooks/useTrayServers.ts`
-  switches through the same `openProfile` as the sidebar switcher. Profiles stay in the webview's
+  switches through the same `openProfile` as the title bar's switcher. Profiles stay in the webview's
   localStorage, so the frontend pushes `{servers: [{id, name}], activeId}` to the `tray_set_servers`
   command on start and on every profile change; Rust rebuilds the whole menu (`tray.set_menu`, since
   in-place updates are unreliable on Linux) and ignores ids outside `[A-Za-z0-9_-]{1,64}`. Listening

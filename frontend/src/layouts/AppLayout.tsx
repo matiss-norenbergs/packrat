@@ -8,6 +8,7 @@ import { MobileNav } from "@/components/sidebar/MobileNav"
 import { Sidebar } from "@/components/sidebar/Sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { TitleSearch } from "@/components/desktop/search/TitleSearch"
+import { TitleServerSwitcher } from "@/components/desktop/TitleServerSwitcher"
 import { useAuthStatus } from "@/hooks/useAuth"
 import { isBrowseOnlyApp } from "@/lib/appMode"
 import { BrowseOnlyRedirect } from "@/components/BrowseOnlyRedirect"
@@ -56,6 +57,7 @@ function AuthedAppLayout() {
               <ScrollToTopOnRoute scrollRef={mainRef} />
               <Toaster />
               <TitleSearch />
+              <TitleServerSwitcher />
             </div>
           </FloatingActionDock>
         </LibraryReturnProvider>

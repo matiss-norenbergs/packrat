@@ -9,8 +9,7 @@ vi.mock("@/lib/server", async (importOriginal) => ({
 }))
 const getVersion = vi.fn()
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: () => getVersion() }))
-// The switcher has its own tests and needs profiles; keep this file about the version rows.
-vi.mock("@/components/ServerSwitcher", () => ({ SidebarServerSwitcher: () => null }))
+// Keep this file about the version rows.
 vi.mock("@/components/sidebar/HostActionsMenu", () => ({ HostActionsMenu: () => null }))
 
 import { SidebarContent } from "@/components/sidebar/Sidebar"
